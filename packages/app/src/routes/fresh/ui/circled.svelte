@@ -172,24 +172,6 @@
         button.removeEventListener("focus", focus);
       };
     });
-
-  // The pencil can come and go (the nav drops it while you're drawing). It
-  // comes back with a new move; leaving, the loop just stays as it is.
-  let had: boolean | undefined;
-  $effect(() => {
-    const has = pencil;
-    untrack(() => {
-      if (had === false && has && pick) {
-        pick = { ...pick, move: pickIndex(MOVES.length, pick.move) };
-        void play();
-      } else if (had && !has) {
-        run++;
-        running = false;
-        ink(loop, 1);
-      }
-      had = has;
-    });
-  });
 </script>
 
 <svg

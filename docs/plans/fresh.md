@@ -43,6 +43,7 @@ are (the shelf on look) and hover.
   touch) or keyboard focus, which also presses it harder. The pencil starts
   with no line, then does one of five things: squiggle, curls, underline the
   word, a tiny face, or draw the loop itself. Reduced motion: drawn already.
+  On the draw page the header "draw" keeps its marks, faded, and isn't a link.
 - Layout: everything is centred horizontally. One-sheet pages (home and
   creature, the draw page's pick step, the section page's player) sit in
   the middle of the space under the header (`.middle`), slightly above true

@@ -91,7 +91,8 @@
     <nav>
       <a class="squiggle" href="/fresh/look" aria-current={looking ? "page" : undefined}>look</a>
       <!-- the one call to action, on every page -->
-      <a class="circled cta" href="/fresh/draw" aria-current={drawing ? "page" : undefined}>draw<Circled pencil={!drawing} /></a>
+      <!-- no href while you're there: it would only ask to leave, then stay -->
+      <a class="circled cta" href={drawing ? undefined : "/fresh/draw"} aria-current={drawing ? "page" : undefined}>draw<Circled pencil /></a>
     </nav>
   </header>
 
@@ -329,8 +330,8 @@
     font-weight: 600;
   }
 
-  /* already drawing: the loop stays, but it doesn't invite you again */
-  nav .cta[aria-current="page"] :global(.loop) {
+  /* already drawing: the marks stay, faded; they don't invite you again */
+  nav .cta[aria-current="page"] :global(:is(.loop, .holder)) {
     opacity: 0.45;
   }
 
@@ -400,7 +401,7 @@
     stroke-width: 3.4;
   }
 
-  .fresh :global(.circled:not(:disabled):active) {
+  .fresh :global(.circled:not(:disabled, [aria-current="page"]):active) {
     scale: 0.96;
   }
 
