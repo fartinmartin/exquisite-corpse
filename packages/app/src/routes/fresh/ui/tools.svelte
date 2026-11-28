@@ -236,7 +236,7 @@
   }
 
   .word:disabled {
-    opacity: 0.35;
+    color: var(--off);
   }
 
   .word[aria-pressed="true"] {

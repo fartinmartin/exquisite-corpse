@@ -222,7 +222,7 @@
   }
 
   .loop path {
-    stroke: var(--orange);
+    stroke: var(--loop, var(--orange));
     stroke-width: 2.1;
   }
 

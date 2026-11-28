@@ -120,6 +120,9 @@
     --red: #f44e3b;
     --green: #a4dd00;
     --marker: rgba(252, 218, 0, 0.6);
+    /* states get their own colour, not a fade: where you are, and not yet */
+    --here: var(--blue);
+    --off: #9aabd0;
 
     --sans: "IBM Plex Sans", system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -317,7 +320,7 @@
 
   /* the page you're on keeps its squiggle in blue */
   nav .squiggle[aria-current="page"] {
-    color: var(--blue);
+    color: var(--here);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='4' viewBox='0 0 16 4'%3E%3Cpath d='M0 2 Q 4 0.2 8 2 T 16 2' fill='none' stroke='%230064ff' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
   }
 
@@ -330,9 +333,10 @@
     font-weight: 600;
   }
 
-  /* already drawing: the marks stay, faded; they don't invite you again */
-  nav .cta[aria-current="page"] :global(:is(.loop, .holder)) {
-    opacity: 0.45;
+  /* already drawing: all in blue, like "look" on its own page */
+  nav .cta[aria-current="page"] {
+    --loop: var(--here);
+    color: var(--here);
   }
 
   .content {
@@ -372,6 +376,11 @@
     }
   }
 
+  /* the old site fades disabled buttons (lib/styles); here they change colour */
+  .fresh :global(button[disabled]) {
+    opacity: 1;
+  }
+
   /*
    * Links and buttons, one job each:
    *   .circled   the one thing to do next: circled by hand (ui/circled.svelte, inside it)
@@ -406,7 +415,8 @@
   }
 
   .fresh :global(.circled:disabled) {
-    opacity: 0.35;
+    --loop: var(--off);
+    color: var(--off);
   }
 
   .fresh :global(.squiggle) {
@@ -464,6 +474,12 @@
     color: var(--red);
     border-color: rgba(244, 78, 59, 0.6);
     rotate: -6deg;
+  }
+
+  .fresh :global(.stamp:disabled) {
+    color: var(--off);
+    background: none;
+    border-color: var(--sky-line);
   }
 
   .fresh :global(.stamp:focus-visible) {

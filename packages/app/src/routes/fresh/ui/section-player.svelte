@@ -232,8 +232,10 @@
     margin: 0;
   }
 
-  .step:disabled {
-    opacity: 0.25;
+  .player .step:disabled {
+    color: var(--off);
+    background: none;
+    border-color: var(--sky-line);
     rotate: 0deg;
   }
 
