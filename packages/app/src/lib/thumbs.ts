@@ -1,5 +1,5 @@
 import type { Collection } from "@ecc/firestore";
-import { OG_HEIGHT, OG_WIDTH, type OgImage } from "#lib/compose.ts";
+import { Compose } from "@ecc/core";
 
 /** Set at build time from Netlify's `NETLIFY=true` build env (see vite.config.ts). */
 declare const __NETLIFY_IMAGE_CDN__: boolean;
@@ -56,10 +56,10 @@ export function thumbAttrs(collection: Collection, item: ThumbRef) {
  * Absolute image URL for link previews (og:image): a 1200×630 card with the
  * drawing framed on the site background, so embeds fill their 1.91:1 area.
  */
-export function ogImage(collection: Collection, item: ThumbRef, origin: string): OgImage {
+export function ogImage(collection: Collection, item: ThumbRef, origin: string): Compose.OgImage {
   return {
     url: `${origin}/og/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion}`,
-    width: OG_WIDTH,
-    height: OG_HEIGHT,
+    width: Compose.OG_WIDTH,
+    height: Compose.OG_HEIGHT,
   };
 }

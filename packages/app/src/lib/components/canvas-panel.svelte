@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { DrawingData } from "@ecc/lexicons";
   import { drawState } from "#lib/draw/state.svelte.ts";
-  import { blit, renderDrawing, replay } from "#lib/render.ts";
+  import { blit, renderDrawing, replay } from "@ecc/core/browser";
   import Panel from "./panel.svelte";
 
   type Mode = "draw" | "display" | "pixelate";

@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "varlock run -- vite dev",
-    "build": "pnpm --filter @ecc/lexicons build && pnpm --filter @ecc/firestore build && vite build",
+    "build": "pnpm --filter @ecc/lexicons build && pnpm --filter @ecc/firestore build && pnpm --filter @ecc/core build && vite build",
     "preview": "varlock run -- vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },
   "dependencies": {
+    "@ecc/core": "workspace:*",
     "@ecc/firestore": "workspace:*",
     "@ecc/lexicons": "workspace:*",
     "@fartinmartin/canvas-paint": "^1.2.0",

@@ -2,14 +2,14 @@ import type { DrawingData } from "@ecc/lexicons";
 import type { Canvas, SKRSContext2D } from "@napi-rs/canvas";
 import type { CanvasFactory, RenderData } from "@fartinmartin/canvas-paint/render";
 import * as errore from "errore";
-import { OG_HEIGHT, OG_WIDTH, stack, THUMB_WIDTH } from "#lib/compose.ts";
+import { OG_HEIGHT, OG_WIDTH, stack, THUMB_WIDTH } from "./compose.js";
 
 export class OgRenderError extends errore.createTaggedError({
   name: "OgRenderError",
   message: "Rendering og image $key failed",
 }) {}
 
-/** Brand colors, copied from `:root` in `lib/styles/global.scss`. */
+/** Brand colors, copied from `:root` in the app's `lib/styles/global.scss`. */
 const COLORS = {
   paper: "#ffffff",
   bg: "#deebff",
@@ -23,7 +23,7 @@ const JPEG_QUALITY = 88;
 /** Breathing room between the frame and the edge of the card. */
 const MARGIN = 48;
 
-/** The panel look from `components/panel.svelte`: white mat, border, hard offset shadow. */
+/** The panel look from the app's `components/panel.svelte`: white mat, border, hard offset shadow. */
 const MAT = 18;
 const BORDER = 3;
 const SHADOW = 5;
@@ -33,26 +33,24 @@ const DOT_GAP = 16;
 const DOT_SIZE = 4;
 
 /**
- * Cards are drawn with `@napi-rs/canvas`, which is already needed to render the
- * drawing itself, so the artwork and the panel chrome happen in a single pass
- * instead of handing a PNG off to an image library.
+ * Cards are drawn with the caller's canvas factory, which is already needed to
+ * render the drawing itself, so the artwork and the panel chrome happen in a
+ * single pass instead of handing a PNG off to an image library.
  *
  * No text on the card: previews already print the title and description beside
  * the image, so the drawing gets the whole 1.91:1 area.
  */
 export async function renderOg(
   drawings: DrawingData[],
-  { key }: { key: string }
+  { key, createCanvas }: { key: string; createCanvas: CanvasFactory }
 ): Promise<Uint8Array<ArrayBuffer> | OgRenderError> {
   try {
-    const { createCanvas } = await import("@napi-rs/canvas");
     const { render } = await import("@fartinmartin/canvas-paint/render");
-    const factory = createCanvas as unknown as CanvasFactory;
 
     const sources = drawings.map((drawing) =>
-      render(drawing as unknown as RenderData, { createCanvas: factory })
+      render(drawing as unknown as RenderData, { createCanvas })
     );
-    const artwork = stack(sources, { width: THUMB_WIDTH, createCanvas: factory });
+    const artwork = stack(sources, { width: THUMB_WIDTH, createCanvas });
 
     const canvas = createCanvas(OG_WIDTH, OG_HEIGHT);
     const ctx = canvas.getContext("2d");

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import type { OgImage } from "#lib/compose.ts";
+  import type { Compose } from "@ecc/core";
 
   type Props = {
     /** Page-specific part of the title; the site name is added in front. */
     title?: string;
     description?: string;
     /** Image for link previews. Defaults to the site banner. */
-    image?: OgImage;
+    image?: Compose.OgImage;
     /** Keep the page out of search results (admin, errors). */
     noindex?: boolean;
   };
@@ -20,7 +20,7 @@
   const fullTitle = $derived(title ? `${SITE} ▪ ${title}` : SITE);
   // Query strings don't change page content here, so they're left out of the canonical URL.
   const url = $derived(`${page.url.origin}${page.url.pathname}`);
-  const banner = $derived<OgImage>({
+  const banner = $derived<Compose.OgImage>({
     url: `${page.url.origin}/banner.png`,
     width: 1200,
     height: 627,

@@ -5,8 +5,6 @@
     "dev": "pnpm --filter @ecc/app dev",
     "build": "pnpm --filter @ecc/app build",
     "check": "pnpm -r check",
-    "db:generate": "pnpm --filter @ecc/core db:generate",
-    "db:migrate": "pnpm --filter @ecc/core db:migrate",
     "lexicons:generate": "pnpm --filter @ecc/lexicons generate"
   },
   "engines": {

@@ -1,7 +1,8 @@
 import { error } from "@sveltejs/kit";
+import { Og } from "@ecc/core";
 import { Thumbs, type Collection } from "@ecc/firestore";
 import { isAdmin } from "#lib/server/admin.ts";
-import { renderOg } from "#lib/server/og.ts";
+import { serverCanvas } from "#lib/server/canvas.ts";
 import { readCached, writeCached } from "#lib/server/thumbs.ts";
 import type { RequestHandler } from "./$types";
 
@@ -37,7 +38,10 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   if (source instanceof Thumbs.ThumbNotFoundError) error(404, "not found");
   if (source instanceof Error) error(500, source.message);
 
-  const rendered = await renderOg(source.drawings, { key });
+  const rendered = await Og.renderOg(source.drawings, {
+    key,
+    createCanvas: await serverCanvas(),
+  });
   if (rendered instanceof Error) {
     console.error(rendered.message, rendered.cause);
     error(500, "og render failed");

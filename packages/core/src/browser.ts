@@ -1,6 +1,6 @@
 import type { RenderData } from "@fartinmartin/canvas-paint/render";
 import type { DrawingData } from "@ecc/lexicons";
-import { stack } from "#lib/compose.ts";
+import { stack } from "./compose.js";
 
 // canvas-paint touches `document` at module scope, so it can only be imported
 // in the browser.
