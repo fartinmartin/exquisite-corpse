@@ -6,6 +6,17 @@ type Source = { width: number; height: number };
 /** Gallery/link-preview thumbnails are rendered this wide; the Image CDN serves smaller sizes. */
 export const THUMB_WIDTH = 1080;
 
+/** Link preview cards: 1200×630 is 1.91:1, the ratio X, Bluesky, Slack and Discord crop to. */
+export const OG_WIDTH = 1200;
+export const OG_HEIGHT = 630;
+
+/** An image plus the size previews need to reserve space for it (`og:image:*`). */
+export interface OgImage {
+  url: string;
+  width: number;
+  height: number;
+}
+
 /**
  * Stacks rendered drawings top to bottom, each scaled to `width`, on white.
  * Shared by the browser (download button) and the server (`/thumbs`), so both

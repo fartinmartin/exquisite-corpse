@@ -5,7 +5,7 @@
   import MetaMenu from "#lib/components/meta-menu.svelte";
   import Panel from "#lib/components/panel.svelte";
   import RadioButton from "#lib/components/radio-button.svelte";
-  import { thumbAttrs, thumbOgImage } from "#lib/thumbs.ts";
+  import { ogImage, thumbAttrs } from "#lib/thumbs.ts";
   import { getSection } from "./section.remote";
 
   const TYPE_NAMES = { top: "top", mid: "middle", bot: "bottom" } as const;
@@ -21,7 +21,7 @@
 <Seo
   title={`${result.section.title} by ${result.section.artist}`}
   description={`a ${TYPE_NAMES[result.section.type]} third of an exquisite corpse!`}
-  image={thumbOgImage("sections", result.section, page.url.origin)}
+  image={ogImage("sections", result.section, page.url.origin)}
 />
 
   <div class="wrap">
