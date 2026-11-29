@@ -23,7 +23,7 @@ reads its credentials from 1Password. The next phase is the atproto data move, o
 - [x] Corpse + section detail pages (like, permalink, download; related grids)
 - [x] Admin (password login, make corpse from section, delete section/corpse, update thumb, reset likes, export paths)
 - [x] Fixture mode (`ECC_FIXTURES=1`) for developing without credentials
-- [x] Netlify config + env docs (`netlify.toml`, `.env.schema`, README, app CLAUDE.md)
+- [x] Netlify config + env docs (`netlify.toml`, `.env.schema`, README, app AGENTS.md)
 - [x] Verify against live Firestore data (ADC with the service account; home/gallery/section render real records)
 - [x] Backfill decision: keep the read-time adapter; optional `pnpm convert:drawings` script added
 - [x] Reuse the existing Netlify site (`exquisite-corpse-club`, `00f3062d-7e5d-4686-9dda-136bcb1f07d9`); remote Linux builds work, functions bundle, fixture draft verified

@@ -22,15 +22,16 @@ branch. This branch ports it to:
   normalized at read time
 - **Netlify** — SSR (not a static SPA: remote functions need a server)
 
-The atproto rewrite lives on the `atproto` branch and comes next.
+The atproto rewrite lives on the `archive/atproto` tag (and the old Nuxt app on
+`archive/firebase`) and comes next.
 
 ## Packages
 
 ```
 packages/
-  firestore/  @ecc/firestore  — Firestore domains (Sections, Corpses, Likes, Admin, Drawing)
+  firestore/  @ecc/firestore  — Firestore domains (Sections, Corpses, Likes, Admin, Drawing, Thumbs)
+  core/       @ecc/core       — image composition + rendering, admin token signing
   lexicons/   @ecc/lexicons   — Valibot schemas shared with the atproto branch
-  core/       @ecc/core       — atproto/db work, unused on this branch
   app/        @ecc/app        — SvelteKit app
   scripts/    @ecc/scripts    — one-off tooling
 ```
