@@ -23,6 +23,19 @@ const PUBLIC_CACHE = {
 };
 
 /**
+ * Hypertext TV frames the site on `hypertext.tv/ch/*`. `X-Frame-Options` stays
+ * out on purpose: it can't express an allowlist, and Firefox blocks the frame
+ * when it is sent next to this directive. Netlify's `[[headers]]` rules only
+ * reach static files, so SSR responses get it here instead.
+ */
+const FRAME_ANCESTORS = "frame-ancestors 'self' https://hypertext.tv;";
+
+function allowFraming(response: Response): Response {
+  response.headers.set("content-security-policy", FRAME_ANCESTORS);
+  return response;
+}
+
+/**
  * Always reachable, whatever the mode: admin (to reopen), the budget hook and
  * thumbs. Signed-in admins bypass the gate entirely, so they can check the
  * site while it's closed.
@@ -66,7 +79,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   // write commands themselves (`requireWritable`).
   if (!isExempt(event)) {
     const state = await getSiteState(event.platform);
-    if (state.mode === "closed") return closedPage(state);
+    if (state.mode === "closed") return allowFraming(closedPage(state));
   }
 
   // The draw page shows this as the default artist name. Other pages don't
@@ -79,7 +92,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     });
   }
 
-  const response = await resolve(event);
+  const response = allowFraming(await resolve(event));
 
   if (isPublic(event) && response.ok && !response.headers.has("set-cookie")) {
     for (const [name, value] of Object.entries(PUBLIC_CACHE)) response.headers.set(name, value);
