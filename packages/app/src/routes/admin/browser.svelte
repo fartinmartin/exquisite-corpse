@@ -1,6 +1,11 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+  import { untrack } from "svelte";
   import type { Collection, SectionType } from "@ecc/firestore";
   import { SvelteSet } from "svelte/reactivity";
+  import Sheet from "./ui/sheet.svelte";
+  import Chip from "./ui/chip.svelte";
   import { adminThumb, filterItems, isSection, type Item, type Sort, type Visibility } from "./admin-items.ts";
   import { setHidden, summaries } from "./admin.remote";
   import ItemPanel from "./item-panel.svelte";
@@ -10,45 +15,96 @@
   /** `setHidden` accepts at most this many ids per call. */
   const BATCH = 100;
 
-  const COLLECTIONS: { value: Collection; label: string }[] = [
+  const COLLECTIONS = [
     { value: "sections", label: "sections" },
     { value: "corpses", label: "corpses" },
-  ];
+  ] as const satisfies readonly { value: Collection; label: string }[];
   const VISIBILITIES: Visibility[] = ["all", "visible", "hidden"];
   const TYPES: (SectionType | "all")[] = ["all", "top", "mid", "bot"];
   const SORTS: Sort[] = ["newest", "likes"];
   const SHORTCUTS = "j/k move ▪ enter open ▪ x select ▪ h hide/unhide ▪ / search ▪ esc close";
 
-  let collection = $state<Collection>("sections");
-  let visibility = $state<Visibility>("all");
-  let type = $state<SectionType | "all">("all");
-  let sort = $state<Sort>("newest");
-  let search = $state("");
+  const params = $derived(page.url.searchParams);
+
+  function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
+    return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+  }
+
+  // The URL is the filter state: views are linkable, reloadable and can be
+  // pointed at from the dashboard's counts.
+  const collection: Collection = $derived(params.get("c") === "corpses" ? "corpses" : "sections");
+  const visibility: Visibility = $derived(oneOf(params.get("v"), VISIBILITIES, "all"));
+  const type = $derived(oneOf(params.get("t"), TYPES, "all"));
+  const sort: Sort = $derived(params.get("s") === "likes" ? "likes" : "newest");
+  const search = $derived(params.get("q") ?? "");
+
+  /** The input keeps its own copy while typing; the URL lags a navigation behind. */
+  let searchText = $state(page.url.searchParams.get("q") ?? "");
+  $effect(() => {
+    const next = search;
+    untrack(() => {
+      if (next !== searchText) searchText = next;
+    });
+  });
+
+  const open = $derived.by((): { collection: Collection; id: string } | null => {
+    const value = params.get("open");
+    if (!value) return null;
+    const [target, id] = value.split(":");
+    if ((target === "sections" || target === "corpses") && id) return { collection: target, id };
+    return null;
+  });
+
   let limit = $state(PAGE);
   let focus = $state(0);
-  let open = $state<{ collection: Collection; id: string } | null>(null);
+  let sheet = $state(false);
   let message = $state<string | null>(null);
   let busy = $state(false);
   const selected = new SvelteSet<string>();
 
   const data = $derived(await summaries());
   const source = $derived<Item[]>(collection === "sections" ? data.sections : data.corpses);
-  const items = $derived(filterItems(source, { collection, visibility, type, sort, search }));
+  const items = $derived(filterItems(source, { collection, visibility, type, sort, search: searchText }));
   const shown = $derived(items.slice(0, limit));
+
+  const hiddenIn = (list: Item[]) => list.filter((item) => item.hidden).length;
   const counts = $derived({
     sections: data.sections.length,
     corpses: data.corpses.length,
-    hidden: data.sections.filter((item) => item.hidden).length + data.corpses.filter((item) => item.hidden).length,
+    hidden: hiddenIn(data.sections) + hiddenIn(data.corpses),
+    visible: source.length - hiddenIn(source),
+    all: source.length,
+    currentHidden: hiddenIn(source),
+    top: data.sections.filter((item) => item.type === "top").length,
+    mid: data.sections.filter((item) => item.type === "mid").length,
+    bot: data.sections.filter((item) => item.type === "bot").length,
   });
+
+  const activeFilters = $derived(
+    [params.has("c"), params.has("v"), params.has("t"), params.has("s"), params.has("q")].filter(Boolean).length
+  );
 
   /** The open item, looked up fresh so it updates after hide/unhide. */
   const openItem = $derived.by(() => {
     if (!open) return null;
     const list: Item[] = open.collection === "sections" ? data.sections : data.corpses;
-    return list.find((item) => item.id === open!.id) ?? null;
+    return list.find((item) => item.id === open.id) ?? null;
   });
 
-  /** Changing a filter starts over: first page, first card, nothing selected. */
+  function setParams(patch: Record<string, string | null>) {
+    const params = new URLSearchParams(page.url.search);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === null || value === "" || (key === "t" && value === "all")) params.delete(key);
+      else params.set(key, value);
+    }
+    const query = params.toString();
+    goto(`${page.url.pathname}${query ? `?${query}` : ""}`, {
+      replace: true,
+      reset: false,
+    });
+  }
+
+  /** Changing a filter starts over: first page, first card, nothing selected, panel closed. */
   function filter(change: () => void) {
     change();
     limit = PAGE;
@@ -56,31 +112,59 @@
     selected.clear();
   }
 
+  function showCollection(value: Collection) {
+    filter(() => setParams({ c: value === "sections" ? null : value, open: null }));
+  }
+
+  function showVisibility(value: Visibility) {
+    filter(() => setParams({ v: value === "all" ? null : value, open: null }));
+  }
+
+  function showType(value: SectionType | "all") {
+    filter(() => setParams({ t: value === "all" ? null : value, open: null }));
+  }
+
+  function showSort(value: Sort) {
+    filter(() => setParams({ s: value === "newest" ? null : value, open: null }));
+  }
+
+  function searchFor(value: string) {
+    searchText = value;
+    filter(() => setParams({ q: value || null, open: null }));
+  }
+
+  function clearFilters() {
+    filter(() => setParams({ c: null, v: null, t: null, s: null, q: null, open: null }));
+  }
+
   function showArtist(artist: string) {
-    filter(() => {
-      collection = "sections";
-      search = artist;
-    });
+    filter(() => setParams({ c: null, v: null, t: null, q: artist, open: null }));
   }
 
   /**
-   * Opens an item from outside the browser (activity log, data check): shows
-   * its collection with every filter cleared and opens it in the panel.
+   * Opens an item from outside the browser (dashboard counts, activity log,
+   * data check): shows its collection with every filter cleared and opens it.
    */
   export function reveal(target: Collection, id: string) {
-    filter(() => {
-      collection = target;
-      visibility = "all";
-      type = "all";
-      search = "";
-    });
-    open = { collection: target, id };
+    filter(() =>
+      setParams({
+        c: target === "sections" ? null : target,
+        v: null,
+        t: null,
+        q: null,
+        open: `${target}:${id}`,
+      })
+    );
     document.querySelector(".workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function openAt(index: number) {
     const item = shown[index];
-    if (item) open = { collection, id: item.id };
+    if (item) setParams({ open: `${collection}:${item.id}` });
+  }
+
+  function openItemAt(target: Collection, id: string) {
+    setParams({ open: `${target}:${id}` });
   }
 
   function toggleSelect(id: string) {
@@ -126,7 +210,7 @@
 
     if (event.key === "Escape") {
       if (typing) target.blur();
-      else if (open) open = null;
+      else if (open) setParams({ open: null });
       else selected.clear();
       return;
     }
@@ -159,71 +243,162 @@
     }
     document.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
   });
+
+  // A filter change from outside (dashboard links, a pasted URL) starts over.
+  // Opening/closing the panel does not count: it only changes `open`.
+  const filterKey = $derived(
+    [params.get("c"), params.get("v"), params.get("t"), params.get("s"), params.get("q")].join("|")
+  );
+  let lastFilterKey: string | undefined;
+  $effect(() => {
+    const key = filterKey;
+    if (lastFilterKey === undefined) {
+      lastFilterKey = key;
+      return;
+    }
+    if (key !== lastFilterKey) {
+      lastFilterKey = key;
+      limit = PAGE;
+      focus = 0;
+      selected.clear();
+    }
+  });
 </script>
 
 <svelte:window {onkeydown} />
 
-<section class="paper browser-controls">
-  <div class="controls">
-    <p class="counts mono">
-      {counts.sections} sections ▪ {counts.corpses} corpses ▪ {counts.hidden} hidden
-    </p>
-
-    <div class="row">
-      {#each COLLECTIONS as option (option.value)}
-        <button
-          class="chip"
-          class:active={collection === option.value}
-          aria-pressed={collection === option.value}
-          onclick={() => filter(() => (collection = option.value))}>{option.label}</button
-        >
-      {/each}
-      <span class="sep"></span>
-      {#each VISIBILITIES as option (option)}
-        <button
-          class="chip"
-          class:active={visibility === option}
-          aria-pressed={visibility === option}
-          onclick={() => filter(() => (visibility = option))}>{option}</button
-        >
-      {/each}
-      <span class="sep"></span>
-      {#each SORTS as option (option)}
-        <button
-          class="chip"
-          class:active={sort === option}
-          aria-pressed={sort === option}
-          onclick={() => filter(() => (sort = option))}>{option}</button
-        >
-      {/each}
-    </div>
-
-    {#if collection === "sections"}
-      <div class="row">
-        {#each TYPES as option (option)}
-          <button
-            class="chip"
-            class:active={type === option}
-            aria-pressed={type === option}
-            onclick={() => filter(() => (type = option))}>{option}</button
-          >
+<section class="paper workbar">
+  <div class="bar">
+    <div class="groups">
+      <div class="group">
+        {#each COLLECTIONS as option (option.value)}
+          <Chip
+            label={option.value}
+            count={option.value === "sections" ? counts.sections : counts.corpses}
+            active={collection === option.value}
+            onclick={() => showCollection(option.value)}
+          />
         {/each}
       </div>
-    {/if}
 
+      <span class="divider"></span>
+
+      <div class="group">
+        {#each VISIBILITIES as option (option)}
+          <Chip
+            label={option}
+            count={option === "all" ? counts.all : option === "visible" ? counts.visible : counts.currentHidden}
+            active={visibility === option}
+            onclick={() => showVisibility(option)}
+          />
+        {/each}
+      </div>
+
+      <span class="divider"></span>
+
+      <div class="group">
+        {#each SORTS as option (option)}
+          <Chip label={option} active={sort === option} onclick={() => showSort(option)} />
+        {/each}
+      </div>
+    </div>
+
+    <button class="stamp filters" onclick={() => (sheet = true)}>
+      filters{activeFilters ? ` (${activeFilters})` : ""}
+    </button>
+
+    <p class="mono view-summary">
+      {collection} ▪ {visibility} ▪ {sort}{type !== "all" ? ` ▪ ${type}` : ""}
+    </p>
+  </div>
+
+  <div class="searchrow">
     <input
       id="admin-search"
       type="search"
       placeholder="search title, artist or id (or paste a link)"
-      value={search}
-      oninput={(event) => filter(() => (search = event.currentTarget.value))}
+      value={searchText}
+      oninput={(event) => searchFor(event.currentTarget.value)}
     />
-
-    <p class="hint mono">
-      {items.length} shown <span class="keys">▪ {SHORTCUTS}</span>
-    </p>
+    {#if searchText}
+      <button class="clear mono" onclick={() => searchFor("")}>clear</button>
+    {/if}
   </div>
+
+  {#if collection === "sections"}
+    <div class="types">
+      {#each TYPES as option (option)}
+        <Chip
+          label={option}
+          count={counts[option]}
+          active={type === option}
+          onclick={() => showType(option)}
+        />
+      {/each}
+    </div>
+  {/if}
+
+  <p class="hint mono">
+    {items.length} shown <span class="keys">▪ {SHORTCUTS}</span>
+  </p>
 </section>
+
+<Sheet open={sheet} title="filters" onclose={() => (sheet = false)}>
+  <div class="sheet-group">
+    <p class="mono label">show</p>
+    <div class="sheet-chips">
+      {#each COLLECTIONS as option (option.value)}
+        <Chip
+          label={option.value}
+          count={option.value === "sections" ? counts.sections : counts.corpses}
+          active={collection === option.value}
+          onclick={() => showCollection(option.value)}
+        />
+      {/each}
+    </div>
+  </div>
+
+  <div class="sheet-group">
+    <p class="mono label">view</p>
+    <div class="sheet-chips">
+      {#each VISIBILITIES as option (option)}
+        <Chip
+          label={option}
+          count={option === "all" ? counts.all : option === "visible" ? counts.visible : counts.currentHidden}
+          active={visibility === option}
+          onclick={() => showVisibility(option)}
+        />
+      {/each}
+    </div>
+  </div>
+
+  {#if collection === "sections"}
+    <div class="sheet-group">
+      <p class="mono label">third</p>
+      <div class="sheet-chips">
+        {#each TYPES as option (option)}
+          <Chip
+            label={option}
+            count={counts[option]}
+            active={type === option}
+            onclick={() => showType(option)}
+          />
+        {/each}
+      </div>
+    </div>
+  {/if}
+
+  <div class="sheet-group">
+    <p class="mono label">sort</p>
+    <div class="sheet-chips">
+      {#each SORTS as option (option)}
+        <Chip label={option} active={sort === option} onclick={() => showSort(option)} />
+      {/each}
+    </div>
+  </div>
+
+  <button class="stamp done" onclick={() => (sheet = false)}>done</button>
+</Sheet>
 
 {#if selected.size > 0}
   <section class="paper bulk">
@@ -270,7 +445,10 @@
         </label>
       </div>
     {:else}
-      <p>nothing matches</p>
+      <div class="paper empty">
+        <p class="mono">nothing matches</p>
+        <button class="stamp" onclick={clearFilters}>clear filters</button>
+      </div>
     {/each}
   </div>
 
@@ -279,9 +457,9 @@
       <ItemPanel
         collection={open.collection}
         item={openItem}
-        onopen={(next, id) => (open = { collection: next, id })}
+        onopen={openItemAt}
         onartist={showArtist}
-        onclose={() => (open = null)}
+        onclose={() => setParams({ open: null })}
       />
     </aside>
   {/if}
@@ -294,57 +472,70 @@
 {/if}
 
 <style>
-  .browser-controls {
+  .workbar {
     padding: 14px 16px 16px;
   }
 
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .counts {
-    margin: 0;
-  }
-
-  .row {
+  .bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
 
-  .sep {
-    width: 8px;
+  .groups {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
   }
 
-  /* a filter is an underline, not a button: it changes what you're looking at */
-  .chip {
-    padding: 2px 7px;
-    font-family: var(--mono);
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .divider {
+    width: 1px;
+    height: 16px;
+    background: var(--sky-line);
+    align-self: center;
+  }
+
+  .filters {
+    padding: 3px 12px;
     font-size: 0.75rem;
-    color: var(--ink-soft);
-    border-bottom: 2px solid transparent;
     cursor: pointer;
-    transition:
-      color 150ms,
-      border-color 150ms;
   }
 
-  .chip:hover {
-    color: var(--ink);
+  .view-summary {
+    margin: 0;
+    color: var(--ink-soft);
   }
 
-  .chip.active {
-    color: var(--blue);
-    border-color: var(--blue);
+  @media (min-width: 880px) {
+    .groups {
+      display: flex;
+    }
+
+    .filters,
+    .view-summary {
+      display: none;
+    }
+  }
+
+  .searchrow {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 8px;
   }
 
   input[type="search"] {
     width: 100%;
-    padding: 7px 0;
+    padding: 6px 0;
     font: inherit;
     font-size: 0.9375rem;
     border-bottom: 1.5px dashed var(--sky-line);
@@ -360,7 +551,33 @@
     color: var(--ink-soft);
   }
 
+  .clear {
+    flex: none;
+    color: var(--ink-soft);
+    text-decoration: underline dotted;
+    cursor: pointer;
+  }
+
+  .clear:hover {
+    color: var(--blue);
+  }
+
+  .types {
+    display: none;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  @media (min-width: 880px) {
+    .types {
+      display: flex;
+    }
+  }
+
   .hint {
+    margin: 6px 0 0;
     opacity: 0.7;
   }
 
@@ -368,10 +585,33 @@
     display: none;
   }
 
-  @media (min-width: 820px) {
+  @media (min-width: 900px) {
     .keys {
       display: inline;
     }
+  }
+
+  .sheet-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sheet-group .label {
+    margin: 0;
+  }
+
+  .sheet-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+
+  .done {
+    align-self: flex-start;
+    padding: 4px 14px;
+    font-size: 0.8125rem;
+    cursor: pointer;
   }
 
   .bulk {
@@ -425,11 +665,6 @@
     }
   }
 
-  aside {
-    position: sticky;
-    top: 16px;
-  }
-
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -437,9 +672,23 @@
     align-content: start;
   }
 
-  .grid > p {
-    font-family: var(--mono);
-    color: var(--ink-soft);
+  .empty {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+  }
+
+  .empty p {
+    margin: 0;
+  }
+
+  .empty .stamp {
+    padding: 3px 12px;
+    font-size: 0.75rem;
+    cursor: pointer;
   }
 
   .card {

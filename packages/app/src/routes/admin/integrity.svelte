@@ -28,7 +28,7 @@
   }
 </script>
 
-<section class="paper">
+<section class="paper" id="health">
   <div class="integrity">
     <p class="mono eyebrow">data check</p>
     {#if !requested}

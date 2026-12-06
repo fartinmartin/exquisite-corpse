@@ -59,6 +59,30 @@
   });
 
   let headerHeight = $state(72);
+
+  /*
+   * The name is three words, like a creature is three thirds. Each hover deals
+   * every word a new corner of Recursive (CASL, MONO, wght); the folded copy
+   * unfolds over the plain one, which lifts away for the duration.
+   */
+  const WORDS = ["exquisite", "corpse", "club"] as const;
+  type WordAxes = { casl: number; mono: number; wght: number };
+  const settle: WordAxes[] = [
+    { casl: 0.4, mono: 0, wght: 600 },
+    { casl: 0, mono: 0, wght: 600 },
+    { casl: 0, mono: 0, wght: 500 },
+  ];
+  let axes = $state<WordAxes[]>(settle.map((word) => ({ ...word })));
+  const between = (min: number, max: number) => min + Math.random() * (max - min);
+
+  /** A new corner of the font for every word, on every hover. */
+  function reroll() {
+    axes = WORDS.map(() => ({
+      casl: between(0, 1),
+      mono: between(0, 0.45),
+      wght: between(400, 880),
+    }));
+  }
   const drawing = $derived(page.url.pathname.startsWith("/draw"));
   const looking = $derived(page.url.pathname.startsWith("/gallery"));
 
@@ -94,7 +118,21 @@
     <DoodleField doodles={field} density={looking ? "sparse" : "full"} />
 
     <header bind:clientHeight={headerHeight}>
-      <a class="mark" href="/">exquisite corpse club</a>
+      <a class="mark" href="/" aria-label="exquisite corpse club" onpointerenter={reroll} onfocus={reroll}>
+        {#each WORDS as word, index (word)}
+          {@const axesFor = axes[index]}
+          <span class="word" style:--d="{index * 55}ms">
+            <span class="rest" aria-hidden="true">{word}</span>
+            <span
+              class="ghost"
+              aria-hidden="true"
+              style:--g-casl={axesFor.casl}
+              style:--g-mono={axesFor.mono}
+              style:--g-wght={axesFor.wght}>{word}</span
+            >
+          </span>
+        {/each}
+      </a>
       <nav>
         <a class="squiggle" href="/gallery" aria-current={looking ? "page" : undefined}>look</a>
         <!-- the one call to action, on every page -->
@@ -322,10 +360,80 @@
   }
 
   .mark {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.28em;
     font-weight: 600;
     font-size: 1rem;
     text-decoration: none;
     letter-spacing: -0.01em;
+  }
+
+  /* the name is a mark, not a link in a sentence: keep it ink, let the fold be the cue */
+  .site .mark:hover,
+  .site .mark:focus-visible {
+    color: var(--ink);
+    outline: none;
+  }
+
+  .site .mark:focus-visible {
+    outline: 2px dashed var(--blue);
+    outline-offset: 4px;
+  }
+
+  .word {
+    position: relative;
+    display: inline-block;
+  }
+
+  .rest,
+  .ghost {
+    display: inline-block;
+    transform-origin: 50% 100%;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+  }
+
+  .rest {
+    transition: opacity 150ms ease;
+  }
+
+  /*
+   * The folded copy sits over the word, hinged at the baseline. Closed it is
+   * edge-on and invisible; hover unfolds it up into place while the plain word
+   * lifts away. Its axes come from the hover (--g-*).
+   */
+  .ghost {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    white-space: pre;
+    font-variation-settings: "CASL" var(--g-casl, 0), "MONO" var(--g-mono, 0);
+    font-weight: var(--g-wght, 600);
+    opacity: 0;
+    transform: perspective(520px) rotateX(92deg);
+    pointer-events: none;
+    transition:
+      transform 460ms cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 140ms ease;
+    transition-delay: var(--d, 0ms);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .mark:hover .rest,
+    .mark:focus-visible .rest {
+      opacity: 0;
+      transition-delay: calc(var(--d, 0ms) + 210ms);
+    }
+
+    .mark:hover .ghost,
+    .mark:focus-visible .ghost {
+      opacity: 1;
+      transform: perspective(520px) rotateX(0deg);
+      transition-delay: var(--d, 0ms);
+    }
   }
 
   nav {
