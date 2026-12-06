@@ -1,8 +1,4 @@
 .svelte-kit/
 build/
 node_modules/
-*.db
-*.db-shm
-*.db-wal
 .env
-drizzle/

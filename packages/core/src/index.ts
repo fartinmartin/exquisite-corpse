@@ -1,29 +1,8 @@
-// DB
-export { db } from "./db/index.js";
-export * from "./db/index.js"; // drizzle-orm helpers (eq, and, sql, etc.)
-export { useTransaction, createTransaction, afterTx } from "./db/transaction.js";
+// Environment-neutral pieces of the domain: image composition, server-side
+// rendering, and admin token signing. Anything that needs a browser, Netlify or
+// SvelteKit stays in the app.
 
-// Tables
-export * from "./atproto/oauth.sql.js";
-export * from "./section/section.sql.js";
-export * from "./gallery/gallery.sql.js";
-export * from "./corpse/corpse.sql.js";
-
-// Errors
-export * from "./atproto/atproto.errors.js";
-export * from "./section/section.errors.js";
-export * from "./gallery/gallery.errors.js";
-export * from "./corpse/corpse.errors.js";
-
-// Business logic
-export { getOAuthClient } from "./atproto/oauth.js";
-export { Pds } from "./atproto/pds.js";
-export { Section } from "./section/index.js";
-export { Gallery } from "./gallery/index.js";
-export { Corpse } from "./corpse/index.js";
-export { Render } from "./render/index.js";
-
-// Utilities
-export { createID, prefixes } from "./util/id.js";
-export { Log } from "./util/log.js";
-export { createContext } from "./util/context.js";
+export * as Compose from "./compose.js";
+export * as Thumb from "./thumb.js";
+export * as Og from "./og.js";
+export * as Admin from "./admin.js";

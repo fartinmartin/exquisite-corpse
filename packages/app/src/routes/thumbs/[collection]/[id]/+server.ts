@@ -1,7 +1,9 @@
 import { error } from "@sveltejs/kit";
+import { Thumb } from "@ecc/core";
 import { Thumbs, type Collection } from "@ecc/firestore";
 import { isAdmin } from "#lib/server/admin.ts";
-import { readCached, renderThumb, writeCached } from "#lib/server/thumbs.ts";
+import { serverCanvas } from "#lib/server/canvas.ts";
+import { readCached, writeCached } from "#lib/server/thumbs.ts";
 import type { RequestHandler } from "./$types";
 
 const COLLECTIONS: Collection[] = ["sections", "corpses"];
@@ -41,7 +43,10 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   if (source instanceof Thumbs.ThumbNotFoundError) error(404, "thumb not found");
   if (source instanceof Error) error(500, source.message);
 
-  const rendered = await renderThumb(source.drawings, key);
+  const rendered = await Thumb.renderThumb(source.drawings, {
+    key,
+    createCanvas: await serverCanvas(),
+  });
   if (!(rendered instanceof Error) && source.hidden) {
     // Admin viewing a hidden item: never cached, never shared.
     const noStore = "private, no-store";

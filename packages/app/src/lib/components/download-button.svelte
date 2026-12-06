@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DrawingData } from "@ecc/lexicons";
-  import { drawingsToPng } from "#lib/render.ts";
+  import { drawingsToPng } from "@ecc/core/browser";
   import Icon from "./icon.svelte";
 
   type Props = {

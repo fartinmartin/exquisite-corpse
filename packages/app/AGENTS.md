@@ -1,0 +1,94 @@
+# @ecc/app — SvelteKit app
+
+The live site's Nuxt/Vue app was replaced by this SvelteKit app, reading and
+writing the **existing Firebase project** (`exquisite-corpse-club`). atproto is
+frozen at tag `archive/atproto`; this branch is the release line.
+
+## SvelteKit 3 config
+
+All config is passed to the `sveltekit()` plugin in `vite.config.ts`; there is no
+`svelte.config.js`. Import app code with `#lib/…` and the file extension
+(`#lib/server/admin.ts`). Redirects to another origin need `{ external: true }`.
+TypeScript stays on 6 (SvelteKit 3's peer range).
+
+Two experimental flags are enabled:
+- `compilerOptions.experimental.async` — `await` in components and `$derived`
+- `experimental.remoteFunctions` — `.remote.ts` files (`query`, `command` from `$app/server`)
+
+## Data flow
+
+- **Reads** — `query` in a colocated `*.remote.ts` (e.g. `draw/draw.remote.ts`).
+- **Writes** — `command` in the same place, called from event handlers. Every
+  visitor-facing write calls `requireWritable()` first (`src/lib/server/writable.ts`);
+  it can't live in the `handle` hook because remote requests carry a
+  client-controlled page URL.
+- **SSR** — page data uses `$derived(await query(...))` **without** a
+  `<svelte:boundary pending>` wrapper: a boundary with a `pending` snippet renders
+  only that snippet on the server. Use boundaries only for intentionally
+  client-loaded UI.
+- **Auth-less identity** — `hooks.server.ts` sets `ecc_guest_handle` on `/draw`;
+  `ecc_guest_token` (httpOnly) is issued on first like. Likes are keyed by the
+  token; the handle is the default artist name.
+- **Caching** — `hooks.server.ts` marks public pages and the public remote
+  queries (`listGallery`, `getSection`, `getCorpse`) as CDN-cacheable; per-visitor
+  state (like counts) comes from `getLikeState` after hydration.
+- **Admin** — `/admin` is guarded in `+page.server.ts`. The cookie is a signed
+  timestamp keyed by `ECC_ADMIN_PASSWORD`; signing/verification lives in
+  `@ecc/core` (`Admin`), the cookie and `error(401)` plumbing in
+  `src/lib/server/admin.ts`. `requireAdmin(cookies)` guards admin remote commands.
+- **Site mode** — open / read-only / closed, stored per deploy in Netlify Blobs
+  (`src/lib/server/site-mode.ts`) and changed from `/admin` or the budget hook.
+
+## Firestore
+
+All reads/writes go through `@ecc/firestore`; the app never builds a
+`firebase-admin` query itself. See `packages/firestore/AGENTS.md` for the domains,
+the legacy drawing adapter and credentials.
+
+## Drawing (canvas-paint)
+
+`@fartinmartin/canvas-paint` touches `document` at module scope, so it is imported
+**dynamically inside `$effect`** (see `src/lib/components/canvas-panel.svelte`).
+Only the active panel mounts a `Paint` instance.
+
+Paint measures its own canvas before CSS applies and can initialize at the document
+width (1080px) instead of the CSS width. `canvas-panel.svelte` calls
+`paint.resize({ target: host })` after creating it, and on host resize.
+
+## Rendering
+
+Display, replay and download use `@ecc/core/browser` (`renderDrawing`, `replay`,
+`blit`, `drawingsToPng`); the pixels come from `render()` /
+`drawPaths()` in `canvas-paint/render`.
+
+Server images come from `@ecc/core` too, but the app supplies the canvas:
+
+```ts
+import { Thumb, Og } from "@ecc/core";
+import { serverCanvas } from "#lib/server/canvas.ts";
+
+await Thumb.renderThumb(drawings, { key, createCanvas: await serverCanvas() });
+```
+
+`src/lib/server/thumbs.ts` keeps only the Netlify Blobs cache (`readCached`,
+`writeCached`, `forgetThumbs`); `src/lib/thumbs.ts` builds URLs. Bump
+`RENDER_VERSION` in `lib/thumbs.ts` whenever rendered output changes — it is part
+of every thumb/OG URL and blob key.
+
+## Dev
+
+```bash
+pnpm dev                  # varlock injects secrets, then vite
+ECC_FIXTURES=1 pnpm dev   # in-memory sample data, no Firebase credentials needed
+```
+
+Fixture mode lives in `packages/firestore/src/fixtures.ts` and is only active when
+`ECC_FIXTURES=1`. Firestore emulator: set `FIRESTORE_EMULATOR_HOST` +
+`GCLOUD_PROJECT` instead of the service-account variables.
+
+## Deploy
+
+Netlify (SSR functions) via `@sveltejs/adapter-netlify`; `netlify.toml` at the repo
+root sets `base = packages/app`. The `firestore` branch is production. Netlify
+holds `FIREBASE_SERVICE_ACCOUNT` and `ECC_ADMIN_PASSWORD`; Firebase keeps the data
+but no longer serves the app. `netlify/edge-functions/` rate limits saves and likes.

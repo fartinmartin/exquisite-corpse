@@ -3,11 +3,6 @@ node_modules/
 build/
 dist/
 
-# SQLite
-*.db
-*.db-shm
-*.db-wal
-
 # Generated lexicon JSON (derived from Valibot schemas)
 packages/lexicons/generated/
 

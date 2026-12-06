@@ -24,3 +24,12 @@
   [headers.values]
     Cache-Control = "public, max-age=86400"
     Netlify-CDN-Cache-Control = "public, max-age=31536000"
+
+# SSR responses set this in `packages/app/src/hooks.server.ts`: Netlify only
+# applies header rules to files it serves itself, not to the server function.
+# No `X-Frame-Options` — it can't express an allowlist, and Firefox blocks the
+# frame when it is sent next to frame-ancestors.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'self' https://hypertext.tv;"

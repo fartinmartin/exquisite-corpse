@@ -5,7 +5,7 @@
   import CanvasPanel from "#lib/components/canvas-panel.svelte";
   import MetaMenu from "#lib/components/meta-menu.svelte";
   import Panel from "#lib/components/panel.svelte";
-  import { thumbOgImage } from "#lib/thumbs.ts";
+  import { ogImage } from "#lib/thumbs.ts";
   import { getCorpse } from "./corpse.remote";
 
   const TYPES: SectionType[] = ["top", "mid", "bot"];
@@ -27,7 +27,7 @@
 <Seo
   title={corpse.title}
   description={`an exquisite corpse drawn by ${artists}!`}
-  image={thumbOgImage("corpses", corpse, page.url.origin)}
+  image={ogImage("corpses", corpse, page.url.origin)}
 />
 
   <div class="wrap">
