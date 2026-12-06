@@ -64,8 +64,9 @@ Settled details:
   mark). Each hover deals a new corner of Recursive and the word tweens into
   it; the pointer leans that hand further — right for width, up for weight. The
   title's slot is frozen at its resting width and the whole line is centred, so
-  it grows around its middle and the spaces between words stay spaces. Reduced
-  motion and touch leave it alone (`routes/+layout.svelte`).
+  it grows around its middle and the spaces between words stay spaces. The
+  hover area has a small invisible halo around the letters. Reduced motion and
+  touch leave it alone (`routes/+layout.svelte`).
 - Folds (`lib/corpse/folds.ts`, picked in the fold lab): physically possible, flaps open only once their
   parent is flat (`staysInSquare`), and folded sheets show the back of the
   paper (`showsBack`) — except your own third in the draw reveal.
