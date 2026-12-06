@@ -2,6 +2,8 @@
 
 **Status:** done: all planned phases shipped and checked in production; the report button is deferred to the atproto version. Updated 2026-11-27.
 
+**2026-12-05:** re-skinned and restructured for the new brand on `fresh-promote` — own admin layout, dashboard row for site mode + counts, cards for browse/activity/data-check, and a login sheet. Behaviour, commands and the audit log are unchanged. Old `button`/`panel`/`input` components are gone.
+
 ## Resume here
 
 Everything planned has shipped (Phase 4: `dd0c7ef`) and the production checks passed on 2026-11-27. Click-to-copy ids in /admin shipped the same day (`646a326`). Known bug: the "made corpse …" message never shows, because the item panel remounts when it switches to the new corpse. The report button waits for the atproto version (see Open question 3).

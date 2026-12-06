@@ -1,7 +1,5 @@
 <script lang="ts">
   import type { Collection, Corpse, Section } from "@ecc/firestore";
-  import Button from "#lib/components/button.svelte";
-  import Panel from "#lib/components/panel.svelte";
   import { adminThumb, isSection, publicHref, type Item } from "./admin-items.ts";
   import {
     corpseDeletePreview,
@@ -108,12 +106,11 @@
   }
 </script>
 
-<Panel class="item-panel" color={item.hidden ? "red" : "yellow"}>
-  <div class="layout">
-    <header>
-      <h1>{item.title}</h1>
-      <button class="close" onclick={onclose} aria-label="close">✕</button>
-    </header>
+<aside class="paper item" data-hidden={item.hidden || undefined}>
+  <header>
+    <h1>{item.title}</h1>
+    <button class="close" onclick={onclose} aria-label="close">✕</button>
+  </header>
 
     <img
       class:corpse={collection === "corpses"}
@@ -167,22 +164,19 @@
       {/if}
     </dl>
 
-    <p><a href={publicHref(collection, item.id)} target="_blank" rel="noopener">open public page ↗</a></p>
+    <p><a class="squiggle" href={publicHref(collection, item.id)} target="_blank" rel="noopener">open public page ↗</a></p>
 
     <div class="actions">
-      <Button
-        color={item.hidden ? "green" : "yellow"}
-        disabled={busy}
-        onclick={toggleHidden}
-        text={item.hidden ? "unhide" : "hide"}
-      />
+      <button class="stamp" class:good={item.hidden} disabled={busy} onclick={toggleHidden}>
+        {item.hidden ? "unhide" : "hide"}
+      </button>
       {#if isSection(item)}
-        <Button disabled={busy} onclick={corpseFrom} text="make corpse" />
-        <Button disabled={busy} onclick={exportPaths} text="download paths" />
+        <button class="stamp" disabled={busy} onclick={corpseFrom}>make corpse</button>
+        <button class="stamp" disabled={busy} onclick={exportPaths}>download paths</button>
       {:else}
-        <Button disabled={busy} onclick={rerender} text="re-render thumb" />
+        <button class="stamp" disabled={busy} onclick={rerender}>re-render thumb</button>
       {/if}
-      <Button color="red" disabled={busy} onclick={previewDelete} text="delete…" />
+      <button class="stamp danger" disabled={busy} onclick={previewDelete}>delete…</button>
     </div>
 
     {#if pendingDelete}
@@ -204,45 +198,65 @@
           {/each}
         </div>
         <div class="actions">
-          <Button color="red" disabled={busy} onclick={confirmDelete} text="delete" />
-          <Button onclick={() => (pendingDelete = null)} text="cancel" />
+          <button class="stamp danger" disabled={busy} onclick={confirmDelete}>delete</button>
+          <button class="stamp" onclick={() => (pendingDelete = null)}>cancel</button>
         </div>
       </div>
     {/if}
 
     {#if message}
-      <p class="message" role="status">
+      <p class="message mono" role="status">
         {message.text}
         {#if message.id}<CopyId id={message.id} />{message.after}{/if}
       </p>
     {/if}
-  </div>
-</Panel>
+</aside>
 
-<style lang="scss">
-  .layout {
+<style>
+  .item {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    width: 100%;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  /* hidden reads as a red stamp on the whole sheet */
+  .item[data-hidden] {
+    border-color: var(--red);
+    box-shadow: 2px 2px 0 0 var(--red);
   }
 
   header {
     display: flex;
     justify-content: space-between;
     align-items: start;
-    gap: 1rem;
+    gap: 12px;
+  }
 
-    h1 {
-      overflow-wrap: anywhere;
-    }
+  h1 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .close {
+    padding: 2px 6px;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .close:hover {
+    color: var(--red);
   }
 
   img {
     width: 100%;
     height: auto;
-    border: 2px solid var(--black);
-    background: var(--white);
+    background: var(--paper);
+    border: 2px solid var(--light-blue);
   }
 
   img.corpse {
@@ -252,12 +266,15 @@
   dl {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 0.25rem 1rem;
-    font-size: 0.875rem;
+    gap: 5px 12px;
+    font-size: 0.8125rem;
   }
 
   dt {
-    opacity: 0.6;
+    padding-top: 2px;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   dd {
@@ -265,49 +282,89 @@
   }
 
   .link {
-    text-decoration: underline;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--ink);
+    text-decoration: underline dotted;
+    cursor: pointer;
+  }
+
+  .link:hover {
+    color: var(--blue);
   }
 
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 0.75rem;
+    gap: 4px 12px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 8px;
+  }
 
-    > :global(button) {
-      flex: 1 1 auto;
-    }
+  .actions .stamp {
+    flex: 1 1 auto;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    text-align: center;
   }
 
   .delete-preview {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding-top: 1rem;
-    border-top: 2px dashed var(--red);
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 2px dashed rgba(244, 78, 59, 0.5);
+  }
 
-    h2 {
-      font-size: 0.875rem;
-    }
+  .delete-preview h2 {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
   }
 
   .preview-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 0.5rem;
+    gap: 8px;
   }
 
-  figure figcaption {
-    font-size: 0.75rem;
-    opacity: 0.7;
+  .preview-grid img {
+    border-width: 1.5px;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--red);
   }
 
   .message {
-    font-size: 0.875rem;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--blue);
+  }
+
+  .stamp.danger {
+    color: var(--red);
+    border-color: rgba(244, 78, 59, 0.55);
+  }
+
+  .stamp.danger:hover {
+    background: rgba(244, 78, 59, 0.06);
+  }
+
+  .stamp.good {
+    color: #4f7a00;
+    border-color: rgba(79, 122, 0, 0.45);
   }
 </style>

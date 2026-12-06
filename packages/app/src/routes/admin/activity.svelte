@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { Collection } from "@ecc/firestore";
-  import Panel from "#lib/components/panel.svelte";
   import { recentActions, undoAction } from "./admin.remote";
   import CopyId from "./copy-id.svelte";
 
@@ -42,10 +41,10 @@
   }
 </script>
 
-<Panel class="admin-index">
+<section class="paper activity">
   <div class="activity">
-    <h1>recent activity</h1>
-    {#if message}<p role="status">{message}</p>{/if}
+    <p class="mono eyebrow">recent activity ▪ {entries.length}</p>
+    {#if message}<p class="mono status" role="status">{message}</p>{/if}
     <ol>
       {#each entries as entry (entry.id)}
         <li class:undone={entry.undoneBy}>
@@ -71,67 +70,93 @@
             {#if entry.undoneBy}<small>undone</small>{/if}
           </span>
           {#if entry.undoable}
-            <button class="chip" disabled={busy !== null} onclick={() => undo(entry.id)}>
+            <button class="stamp undo" disabled={busy !== null} onclick={() => undo(entry.id)}>
               {busy === entry.id ? "…" : "undo"}
             </button>
           {/if}
         </li>
       {:else}
-        <li>nothing yet</li>
+        <li class="mono">nothing yet</li>
       {/each}
     </ol>
   </div>
-</Panel>
+</section>
 
-<style lang="scss">
+<style>
   .activity {
-    width: 100%;
+    padding: 14px 16px 16px;
+  }
+
+  .eyebrow {
+    margin: 0 0 8px;
+  }
+
+  .status {
+    margin: 0 0 8px;
+    color: var(--red);
   }
 
   ol {
     list-style: none;
-    margin-top: 0.75rem;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
-    font-size: 0.875rem;
+    gap: 6px;
+    font-size: 0.8125rem;
     max-height: 320px;
     overflow-y: auto;
   }
 
   li {
     display: grid;
-    grid-template-columns: 11rem 1fr auto;
-    gap: 0.75rem;
+    grid-template-columns: 10.5rem 1fr auto;
+    gap: 12px;
     align-items: baseline;
-
-    &.undone span {
-      opacity: 0.5;
-    }
-
-    @media (max-width: 600px) {
-      grid-template-columns: 1fr auto;
-
-      time {
-        grid-column: 1 / -1;
-      }
-    }
+    padding-bottom: 6px;
+    border-bottom: 1px dashed var(--sky-line);
   }
 
-  time,
-  small {
-    opacity: 0.6;
+  li:last-child {
+    border-bottom: none;
+  }
+
+  li.undone span {
+    color: var(--ink-soft);
+  }
+
+  time {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   span {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 0.375rem;
+    gap: 0 6px;
     overflow-wrap: anywhere;
   }
 
-  .chip {
-    padding: 0 0.5rem;
-    border: 2px solid var(--black);
+  small {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+  }
+
+  .undo {
+    --r: 0deg;
+    flex: none;
+    padding: 0 8px;
+    font-size: 0.6875rem;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    li {
+      grid-template-columns: 1fr auto;
+    }
+
+    time {
+      grid-column: 1 / -1;
+    }
   }
 </style>

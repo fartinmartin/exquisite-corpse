@@ -53,17 +53,18 @@
   </span>
 </span>
 
-<style lang="scss">
+<style>
   .copy-id {
     position: relative;
     display: inline-flex;
     align-items: baseline;
-    gap: 0.25rem;
+    gap: 4px;
     max-width: 100%;
   }
 
   button:focus-visible {
-    outline: 2px solid var(--blue);
+    outline: 2px dashed var(--blue);
+    outline-offset: 2px;
   }
 
   .copy {
@@ -73,15 +74,22 @@
   }
 
   code {
-    font-family: inherit;
-    text-decoration: underline dotted;
-    // Ids are case-sensitive; the site lowercases everything else.
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.01em;
+    text-decoration: underline dotted var(--sky-line);
+    /* ids are case-sensitive; the site lowercases everything else */
     text-transform: none;
     overflow-wrap: anywhere;
     user-select: text;
+    color: var(--ink-soft);
   }
 
-  // Laid over the id, so nothing around it moves.
+  .copy:hover code {
+    color: var(--ink);
+  }
+
+  /* laid over the id, so nothing around it moves */
   .feedback {
     position: absolute;
     inset: 0;
@@ -89,15 +97,25 @@
     align-items: center;
     justify-content: center;
     white-space: nowrap;
-    background: var(--black);
-    color: var(--white);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    background: var(--ink);
+    color: #fff;
   }
 
   .open {
-    padding: 0 0.25rem;
-    border: 2px solid var(--black);
-    line-height: 1.1;
+    padding: 0 0.3rem;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--blue);
+    border: 1.5px solid var(--sky-line);
+    border-radius: 3px;
+    line-height: 1.3;
     cursor: pointer;
+  }
+
+  .open:hover {
+    border-color: var(--blue);
   }
 
   .announce {

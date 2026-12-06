@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import Seo from "#lib/components/seo.svelte";
+  import Seo from "#lib/seo.svelte";
 
   const notFound = $derived(page.status === 404);
 </script>
