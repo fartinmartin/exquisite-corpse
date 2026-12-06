@@ -61,18 +61,16 @@
   let headerHeight = $state(72);
 
   /*
-   * The name is three words, like a creature is three thirds. Each hover deals
-   * every word a new corner of Recursive (CASL, MONO, wght) and the word tweens
-   * into it. Moving the pointer leans that hand further; leaving settles back.
+   * The name is three words, like a creature is three thirds. At rest every
+   * word sits at the same static axes as the admin mark. Each hover deals a new
+   * corner of Recursive (CASL, MONO, wght); moving the pointer leans that hand
+   * further. The whole title is centred in a fixed slot, so it grows around its
+   * middle and the spaces between the words stay spaces.
    */
   const WORDS = ["exquisite", "corpse", "club"] as const;
   type WordAxes = { casl: number; mono: number; wght: number };
-  const settle: WordAxes[] = [
-    { casl: 0.4, mono: 0, wght: 600 },
-    { casl: 0, mono: 0, wght: 600 },
-    { casl: 0, mono: 0, wght: 500 },
-  ];
-  let seeds = $state<WordAxes[]>(settle.map((word) => ({ ...word })));
+  const REST: WordAxes = { casl: 0.4, mono: 0, wght: 600 };
+  let seeds = $state<WordAxes[]>(WORDS.map(() => ({ ...REST })));
   let pointer = $state<{ x: number; y: number } | null>(null);
   const between = (min: number, max: number) => min + Math.random() * (max - min);
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -107,10 +105,14 @@
     };
   }
 
-  /** Freeze a word at its resting width, so it tweens around its own centre. */
-  function fit(node: HTMLElement) {
+  /**
+   * Freeze the whole title at its resting width. A wider hand then overflows
+   * equally on both sides (the flex line is centred), instead of pushing the
+   * words right.
+   */
+  function fitTitle(node: HTMLElement) {
     const apply = () => {
-      if (node.closest(".mark")?.matches(":hover, :focus-visible")) return;
+      if (node.matches(":hover, :focus-visible")) return;
       node.style.width = "auto";
       node.style.width = `${node.getBoundingClientRect().width}px`;
     };
@@ -159,6 +161,10 @@
         class="mark"
         href="/"
         aria-label="exquisite corpse club"
+        use:fitTitle
+        style:--rest-casl={REST.casl}
+        style:--rest-mono={REST.mono}
+        style:--rest-wght={REST.wght}
         onpointerenter={(event) => {
           reroll();
           track(event);
@@ -168,15 +174,10 @@
         onfocus={reroll}
       >
         {#each WORDS as word, index (word)}
-          {@const base = settle[index]}
           {@const turn = axes[index]}
           <span
             class="word"
-            use:fit
             style:--d="{index * 25}ms"
-            style:--rest-casl={base.casl}
-            style:--rest-mono={base.mono}
-            style:--rest-wght={base.wght}
             style:--h-casl={turn.casl}
             style:--h-mono={turn.mono}
             style:--h-wght={turn.wght}>{word}</span
@@ -412,6 +413,8 @@
   .mark {
     position: relative;
     display: inline-flex;
+    justify-content: center;
+    flex-wrap: nowrap;
     align-items: baseline;
     gap: 0.28em;
     font-weight: 600;
@@ -434,12 +437,12 @@
   }
 
   /*
-   * `fit` freezes each word at its resting width, so a wider MONO setting
-   * grows around the word's centre instead of pushing the rest of the name.
+   * `fitTitle` freezes the title's slot at its resting width, so a wider MONO
+   * setting grows around the title's centre instead of pushing it right. The
+   * words keep their natural widths, so the spaces stay spaces.
    */
   .word {
-    display: inline-flex;
-    justify-content: center;
+    display: inline-block;
     white-space: nowrap;
     font-variation-settings: "CASL" var(--rest-casl, 0), "MONO" var(--rest-mono, 0);
     font-weight: var(--rest-wght, 600);
