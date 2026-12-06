@@ -141,23 +141,6 @@
     filter(() => setParams({ c: null, v: null, t: null, q: artist, open: null }));
   }
 
-  /**
-   * Opens an item from outside the browser (dashboard counts, activity log,
-   * data check): shows its collection with every filter cleared and opens it.
-   */
-  export function reveal(target: Collection, id: string) {
-    filter(() =>
-      setParams({
-        c: target === "sections" ? null : target,
-        v: null,
-        t: null,
-        q: null,
-        open: `${target}:${id}`,
-      })
-    );
-    document.querySelector(".workspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
   function openAt(index: number) {
     const item = shown[index];
     if (item) setParams({ open: `${collection}:${item.id}` });

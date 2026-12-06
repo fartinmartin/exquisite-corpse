@@ -1,13 +1,8 @@
 <script lang="ts">
-  import type { Collection } from "@ecc/firestore";
+  import { goto } from "$app/navigation";
   import { integrityReport, repairReferences } from "./admin.remote";
+  import { browseHref } from "./admin-items.ts";
   import CopyId from "./copy-id.svelte";
-
-  type Props = {
-    onreveal: (collection: Collection, id: string) => void;
-  };
-
-  let { onreveal }: Props = $props();
 
   // Loaded only when asked for: it reads every document's summary.
   let requested = $state(false);
@@ -47,7 +42,7 @@
         <ul>
           {#each report.featuredIn as item (item.sectionId)}
             <li>
-              <CopyId id={item.sectionId} onopen={() => onreveal("sections", item.sectionId)} />
+              <CopyId id={item.sectionId} onopen={() => goto(browseHref("sections", item.sectionId))} />
               {#if item.extra.length}
                 <!-- keyed by index: a bad list can name the same corpse twice -->
                 <small>extra: {#each item.extra as id, index (index)}<CopyId {id} />{/each}</small>
@@ -67,7 +62,7 @@
         <ul>
           {#each report.brokenPanels as item (item.corpseId + item.type)}
             <li>
-              <CopyId id={item.corpseId} onopen={() => onreveal("corpses", item.corpseId)} />
+              <CopyId id={item.corpseId} onopen={() => goto(browseHref("corpses", item.corpseId))} />
               <small>
                 {item.type} →
                 {#if item.sectionId}<CopyId id={item.sectionId} />{/if}
@@ -83,7 +78,7 @@
         <p class="note">not an error (left behind when a corpse is deleted). "make corpse" gives them a new one.</p>
         <ul>
           {#each report.unused as id (id)}
-            <li><CopyId {id} onopen={() => onreveal("sections", id)} /></li>
+            <li><CopyId {id} onopen={() => goto(browseHref("sections", id))} /></li>
           {/each}
         </ul>
       {/if}

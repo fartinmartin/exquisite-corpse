@@ -52,10 +52,10 @@ the legacy drawing adapter and credentials.
 - `/` home (a random creature), `/gallery` (the wall), `/gallery/corpse/[id]`,
   `/gallery/section/[id]`, `/draw`, `/admin`.
 - The site shell — header, doodles, toss transitions, tokens, Recursive font —
-  is `routes/+layout.svelte`. `/admin` has its own layout
-  (`routes/admin/+layout.svelte`) in the same brand primitives (`.paper`,
-  `.stamp`, `.squiggle`) with no doodles; `lib/styles/global.scss` stays as the
-  base reset + dotted background for both.
+  is `routes/+layout.svelte`. `/admin` has its own layout with a sidebar
+  (overview, browse, activity, data check) in the same brand primitives with no
+  doodles; `lib/styles/global.scss` stays as the base reset + dotted background
+  for both.
 - Page UI lives in `lib/fresh/`; corpse composition and folds in `lib/corpse/`;
   the drawing surface and touch input in `lib/draw/`.
 

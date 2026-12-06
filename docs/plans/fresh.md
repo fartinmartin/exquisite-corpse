@@ -60,9 +60,11 @@ marking where you are (the shelf on look) and hover.
 
 Settled details:
 - The name is three words, like a creature is three thirds. Each hover deals
-  every word a new corner of Recursive (CASL, MONO, wght) and the word tweens
-  into it, staggered; it settles back on leave. Reduced motion and touch leave
-  it alone (`routes/+layout.svelte`).
+  every word a new corner of Recursive (CASL, MONO, wght); the word tweens into
+  it (settling back on leave) and the pointer leans the hand further — right for
+  width, up for weight. Each word's box is frozen at its resting width, so it
+  grows around its centre and the baseline never moves. Reduced motion and
+  touch leave it alone (`routes/+layout.svelte`).
 - Folds (`lib/corpse/folds.ts`, picked in the fold lab): physically possible, flaps open only once their
   parent is flat (`staysInSquare`), and folded sheets show the back of the
   paper (`showsBack`) — except your own third in the draw reveal.

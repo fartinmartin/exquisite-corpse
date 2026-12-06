@@ -63,7 +63,7 @@
   /*
    * The name is three words, like a creature is three thirds. Each hover deals
    * every word a new corner of Recursive (CASL, MONO, wght) and the word tweens
-   * into it. The settle values are what it returns to.
+   * into it. Moving the pointer leans that hand further; leaving settles back.
    */
   const WORDS = ["exquisite", "corpse", "club"] as const;
   type WordAxes = { casl: number; mono: number; wght: number };
@@ -72,16 +72,50 @@
     { casl: 0, mono: 0, wght: 600 },
     { casl: 0, mono: 0, wght: 500 },
   ];
-  let axes = $state<WordAxes[]>(settle.map((word) => ({ ...word })));
+  let seeds = $state<WordAxes[]>(settle.map((word) => ({ ...word })));
+  let pointer = $state<{ x: number; y: number } | null>(null);
   const between = (min: number, max: number) => min + Math.random() * (max - min);
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
   /** A new corner of the font for every word, on every hover. */
   function reroll() {
-    axes = WORDS.map(() => ({
+    seeds = WORDS.map(() => ({
       casl: between(0, 1),
       mono: between(0, 0.45),
       wght: between(400, 880),
     }));
+  }
+
+  /** The hand, leaned by the pointer: right adds width, up adds weight. */
+  const axes = $derived(
+    seeds.map((seed, index) => {
+      if (!pointer) return seed;
+      const lean = 0.6 + index * 0.2;
+      return {
+        casl: clamp(seed.casl + (pointer.x - 0.5) * 0.8 * lean, 0, 1),
+        mono: clamp(seed.mono + (pointer.x - 0.5) * 0.35, 0, 0.45),
+        wght: clamp(seed.wght + (0.5 - pointer.y) * 300 * (1.2 - index * 0.15), 300, 1000),
+      };
+    })
+  );
+
+  function track(event: PointerEvent) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    pointer = {
+      x: clamp((event.clientX - rect.left) / rect.width, 0, 1),
+      y: clamp((event.clientY - rect.top) / rect.height, 0, 1),
+    };
+  }
+
+  /** Freeze a word at its resting width, so it tweens around its own centre. */
+  function fit(node: HTMLElement) {
+    const apply = () => {
+      if (node.closest(".mark")?.matches(":hover, :focus-visible")) return;
+      node.style.width = "auto";
+      node.style.width = `${node.getBoundingClientRect().width}px`;
+    };
+    apply();
+    document.fonts?.ready.then(apply);
   }
 
   // A hand is dealt after hydration, so the first hover already has its axes.
@@ -121,13 +155,25 @@
     <DoodleField doodles={field} density={looking ? "sparse" : "full"} />
 
     <header bind:clientHeight={headerHeight}>
-      <a class="mark" href="/" aria-label="exquisite corpse club" onpointerenter={reroll} onfocus={reroll}>
+      <a
+        class="mark"
+        href="/"
+        aria-label="exquisite corpse club"
+        onpointerenter={(event) => {
+          reroll();
+          track(event);
+        }}
+        onpointermove={track}
+        onpointerleave={() => (pointer = null)}
+        onfocus={reroll}
+      >
         {#each WORDS as word, index (word)}
           {@const base = settle[index]}
           {@const turn = axes[index]}
           <span
             class="word"
-            style:--d="{index * 55}ms"
+            use:fit
+            style:--d="{index * 25}ms"
             style:--rest-casl={base.casl}
             style:--rest-mono={base.mono}
             style:--rest-wght={base.wght}
@@ -370,6 +416,7 @@
     gap: 0.28em;
     font-weight: 600;
     font-size: 1rem;
+    line-height: 1.2;
     text-decoration: none;
     letter-spacing: -0.01em;
   }
@@ -386,14 +433,19 @@
     outline-offset: 4px;
   }
 
+  /*
+   * `fit` freezes each word at its resting width, so a wider MONO setting
+   * grows around the word's centre instead of pushing the rest of the name.
+   */
   .word {
-    display: inline-block;
+    display: inline-flex;
+    justify-content: center;
+    white-space: nowrap;
     font-variation-settings: "CASL" var(--rest-casl, 0), "MONO" var(--rest-mono, 0);
     font-weight: var(--rest-wght, 600);
     transition:
-      font-variation-settings 560ms cubic-bezier(0.3, 1.15, 0.4, 1),
-      font-weight 560ms cubic-bezier(0.3, 1.15, 0.4, 1),
-      transform 560ms cubic-bezier(0.3, 1.15, 0.4, 1);
+      font-variation-settings 240ms cubic-bezier(0.2, 0.9, 0.25, 1),
+      font-weight 240ms cubic-bezier(0.2, 0.9, 0.25, 1);
     transition-delay: var(--d, 0ms);
     will-change: font-variation-settings, font-weight;
   }
@@ -404,7 +456,6 @@
     .mark:focus-visible .word {
       font-variation-settings: "CASL" var(--h-casl, 0), "MONO" var(--h-mono, 0);
       font-weight: var(--h-wght, 600);
-      transform: translateY(-1px);
     }
   }
 

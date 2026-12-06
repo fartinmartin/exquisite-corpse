@@ -2,7 +2,7 @@
 
 **Status:** done: all planned phases shipped and checked in production; the report button is deferred to the atproto version. Updated 2026-11-27.
 
-**2026-12-05:** re-skinned and restructured for the new brand on `fresh-promote` — own admin layout, a status rail (site mode with an inline confirm, counts as links, the last action), a workbench whose filters live in the URL, activity + data check side by side, and a login sheet. New `Chip` and `Sheet` (bottom drawer for phone filters); behaviour, commands and the audit log are unchanged. Old `button`/`panel`/`input` components are gone.
+**2026-12-05:** re-skinned and restructured for the new brand on `fresh-promote`. The admin is its own small app: a sidebar layout (`overview`, `browse`, `activity`, `data check`), an overview with mode + counts as links + browse/activity/health cards, a workbench whose filters live in the URL (`/admin/browse`), and a login sheet. New `Chip` and `Sheet` components. The auth gate moved to `+layout.server.ts`; activity/health link into `/admin/browse?open=…` instead of reaching across components. Behaviour, commands and the audit log are unchanged. Old `button`/`panel`/`input` components are gone.
 
 ## Resume here
 
