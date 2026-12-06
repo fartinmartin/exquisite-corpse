@@ -431,6 +431,13 @@
     outline: none;
   }
 
+  /* a little halo around the name: the hand starts before the letters do */
+  .mark::before {
+    content: "";
+    position: absolute;
+    inset: -10px -14px;
+  }
+
   .site .mark:focus-visible {
     outline: 2px dashed var(--blue);
     outline-offset: 4px;
