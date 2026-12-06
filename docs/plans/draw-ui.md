@@ -4,7 +4,8 @@
 
 **How we work (2026-11-28):** one question per round. Distinct options on a
 temporary, uncommitted page under `routes/fresh/lab/`, each one usable (a real
-canvas), picked by letter, applied, then the page is deleted.
+canvas), picked by letter, applied, then the page is deleted. (The workshop was
+committed to `fresh` and removed at promotion, on `fresh-promote`.)
 
 **Fixed:** the 3:1 third and the saved stroke format, so existing creatures
 keep working. (Pencil pressure would be the exception: format and thumbnail
@@ -22,6 +23,6 @@ renderer.)
 
 ## Resume here
 
-- [ ] Round 1: pick from `lab/tools`, apply to `ui/tools.svelte` (desktop line
-      and phone dock) and the draw page.
+- [ ] Round 1: pick from the `routes/fresh/lab` workshop (on `fresh`), apply to
+      `lib/fresh/tools.svelte` (desktop line and phone dock) and the draw page.
 - [ ] Owner playtest on phone, iPad and laptop; note what bugs them.

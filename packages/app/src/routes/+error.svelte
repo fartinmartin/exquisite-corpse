@@ -1,42 +1,32 @@
 <script lang="ts">
-  import Seo from "#lib/components/seo.svelte";
   import { page } from "$app/state";
-  import Panel from "#lib/components/panel.svelte";
+  import Seo from "#lib/components/seo.svelte";
 
   const notFound = $derived(page.status === 404);
 </script>
 
 <Seo title={notFound ? "not found" : "error"} noindex />
 
-<div class="container">
-  <Panel color="red" class="error-msg">
-    <h1 class="mb">
-      oop,
-      {#if notFound}
-        <span>this page does not exist!</span>
-      {:else}
-        <span>an error occurred!</span>
-      {/if}
-    </h1>
-    <span>best head back <a href="/">home</a></span>
-  </Panel>
+<div class="middle">
+  <div class="paper error">
+    <p class="mono">oop,</p>
+    <p>{notFound ? "this page does not exist!" : "an error occurred!"}</p>
+    <p>best head back <a class="squiggle" href="/">home</a></p>
+  </div>
 </div>
 
-<style lang="scss">
-  .container {
-    display: grid;
-    place-items: center;
-    min-height: 100vh;
+<style>
+  .error {
+    width: min(100%, 420px);
+    padding: 22px 26px;
+    text-align: center;
   }
 
-  :global(.error-msg) {
-    :global(.content) {
-      flex-direction: column;
-    }
+  .error p {
+    margin: 0;
+  }
 
-    :global(a) {
-      text-decoration: underline;
-      color: var(--blue);
-    }
+  .error p + p {
+    margin-top: 8px;
   }
 </style>

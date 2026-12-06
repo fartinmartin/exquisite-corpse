@@ -59,7 +59,7 @@
     <Printed no={corpse.id} title={corpse.title} date={date(corpse.date)}>
       {#each credits as panel (panel.id)}
         <p>
-          <a class="squiggle" href={`/fresh/s/${panel.id}`} tabindex={turned ? 0 : -1}>{panel.title}</a>
+          <a class="squiggle" href={`/gallery/section/${panel.id}`} tabindex={turned ? 0 : -1}>{panel.title}</a>
           <span class="by">by</span>
           <Artist name={panel.artist} tabindex={turned ? 0 : -1} />
         </p>

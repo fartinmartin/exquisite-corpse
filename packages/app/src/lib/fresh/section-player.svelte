@@ -7,7 +7,7 @@
   import Fold from "#lib/corpse/fold.svelte";
   import { hash, prng, randomFold } from "#lib/corpse/folds.ts";
   import type { Panels } from "#lib/corpse/types.ts";
-  import { getCorpse } from "../../gallery/corpse/[id]/corpse.remote";
+  import { getCorpse } from "#lib/corpses.remote.ts";
   import Arrow from "./arrow.svelte";
   import { swipe } from "./swipe.ts";
 
@@ -180,7 +180,7 @@
     {#if failed}
       couldn't unfold that one, try again?
     {:else if current}
-      in <a class="squiggle" href={`/fresh/c/${current.id}`}>{current.title}</a>
+      in <a class="squiggle" href={`/gallery/corpse/${current.id}`}>{current.title}</a>
       <span class="count">{step} of {last}</span>
     {:else if last > 0}
       in {last} {last === 1 ? "creature" : "creatures"}<span class="touch">, <span class="together">swipe to see {last === 1 ? "it" : "them"}</span></span>

@@ -3,7 +3,7 @@
   import type { DrawingData } from "@ecc/lexicons";
   import type { Snippet } from "svelte";
   import { getLikeState, toggleLike } from "#lib/likes.remote.ts";
-  import { drawingsToPng } from "#lib/render.ts";
+  import { drawingsToPng } from "@ecc/core/browser";
   import { copyText } from "./copy.ts";
   import Swap from "./swap.svelte";
 

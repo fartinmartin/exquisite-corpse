@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DrawingData } from "@ecc/lexicons";
-  import { blit, renderDrawing, replay as replayDrawing } from "#lib/render.ts";
+  import { blit, renderDrawing, replay as replayDrawing } from "@ecc/core/browser";
 
   type Props = {
     drawing: DrawingData;

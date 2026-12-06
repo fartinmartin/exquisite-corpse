@@ -1,5 +1,5 @@
 /**
- * Shared state for the background doodles on /fresh pages. How they look was
+ * Shared state for the background doodles across the site. How they look was
  * settled in the doodle lab (archived with feat/layout-lab): tint, nine of them,
  * a slow drift, and out of the way while you draw.
  *

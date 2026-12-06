@@ -6,11 +6,11 @@ declare global {
     // interface PageData {}
     // interface Platform {}
     interface PageState {
-      /** /fresh: this creature was dealt by "random", and came in from this side. */
+      /** Home: this creature was dealt by "random", and came in from this side. */
       another?: "left" | "right";
-      /** /fresh home, left via "random": the creature it was showing, so back returns to it. */
+      /** Home, left via "random": the creature it was showing, so back returns to it. */
       pinned?: string;
-      /** /fresh/c/[id], arriving from the draw page: the third this visitor just drew. */
+      /** /gallery/corpse/[id], arriving from the draw page: the third this visitor just drew. */
       drawn?: "top" | "mid" | "bot";
     }
   }

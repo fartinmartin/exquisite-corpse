@@ -4,8 +4,8 @@
   import type { CorpseWithSections } from "@ecc/firestore";
   import { playbackPlan } from "#lib/corpse/playback.ts";
   import { LABELS, TYPES } from "#lib/corpse/types.ts";
-  import { getCorpse } from "../../gallery/corpse/[id]/corpse.remote";
-  import { anotherCorpseId } from "../../home.remote";
+  import { getCorpse } from "#lib/corpses.remote.ts";
+  import { anotherCorpseId } from "#lib/corpses.remote.ts";
   import Actions from "./actions.svelte";
   import CreatureSheet from "./creature-sheet.svelte";
   import { learned } from "./learned.svelte.ts";
@@ -18,12 +18,12 @@
   let { corpse }: Props = $props();
 
   /*
-   * One view for a creature, on home (a random one, URL stays /fresh so a
+   * One view for a creature, on home (a random one, URL stays / so a
    * reload deals a new one) and on its own page. "random" (internally
    * `another`) navigates to the next creature's own URL, so every creature you
    * land on is shareable and the back button walks back through them.
    */
-  const href = $derived(`/fresh/c/${corpse.id}`);
+  const href = $derived(`/gallery/corpse/${corpse.id}`);
 
   /** Arriving straight from the draw page: the third this visitor just drew. */
   const drawn = $derived(page.state.drawn);
@@ -63,7 +63,7 @@
    * buttons wait until that's happened (their space is kept, with the hint in
    * it). Other creature pages always have them.
    */
-  const home = $derived(page.route.id === "/fresh");
+  const home = $derived(page.route.id === "/");
   const waiting = $derived(home && learned.needs("turn"));
 
   // Turning a sheet over once is enough to know how.
@@ -88,7 +88,7 @@
         if (corpse.id !== current) return;
         const next = { from: current, id, corpse: getCorpse(id) };
         upcoming = next;
-        await Promise.all([next.corpse, preloadCode("/fresh/c/[id]")]);
+        await Promise.all([next.corpse, preloadCode("/gallery/corpse/[id]")]);
       } catch {
         upcoming = null; // "another" falls back to asking when pressed
       }
@@ -108,9 +108,9 @@
       const id = upcoming?.from === corpse.id ? upcoming.id : await anotherCorpseId(corpse.id);
       // Leaving home: pin its history entry to this creature, so back returns
       // to it rather than dealing a different random one.
-      if (page.route.id === "/fresh") await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
+      if (page.route.id === "/") await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
       toss.next = from;
-      await goto(`/fresh/c/${id}`, { state: { another: from } });
+      await goto(`/gallery/corpse/${id}`, { state: { another: from } });
     } catch {
       failed = true;
     } finally {

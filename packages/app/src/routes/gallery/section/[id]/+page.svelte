@@ -1,227 +1,148 @@
 <script lang="ts">
-  import Seo from "#lib/components/seo.svelte";
   import { page } from "$app/state";
-  import CanvasPanel from "#lib/components/canvas-panel.svelte";
-  import MetaMenu from "#lib/components/meta-menu.svelte";
-  import Panel from "#lib/components/panel.svelte";
-  import RadioButton from "#lib/components/radio-button.svelte";
-  import { ogImage, thumbAttrs } from "#lib/thumbs.ts";
-  import { getSection } from "./section.remote";
-
-  const TYPE_NAMES = { top: "top", mid: "middle", bot: "bottom" } as const;
+  import Seo from "#lib/components/seo.svelte";
+  import { thumbUrl, ogImage } from "#lib/thumbs.ts";
+  import { tiltFor } from "#lib/corpse/folds.ts";
+  import { LABELS } from "#lib/corpse/types.ts";
+  import Actions from "#lib/fresh/actions.svelte";
+  import Artist from "#lib/fresh/artist.svelte";
+  import SectionPlayer from "#lib/fresh/section-player.svelte";
+  import { getSection, getSectionCreatures } from "#lib/sections.remote.ts";
 
   const id = $derived(page.params.id ?? "");
-
-  let related = $state<"featuredIn" | "moreBy">("featuredIn");
-
-  const result = $derived(await getSection(id));
-  const drawings = $derived([result.section.drawing]);
+  const [result, creatures] = $derived(await Promise.all([getSection(id), getSectionCreatures(id)]));
+  const section = $derived(result.section);
 </script>
 
 <Seo
-  title={`${result.section.title} by ${result.section.artist}`}
-  description={`a ${TYPE_NAMES[result.section.type]} third of an exquisite corpse!`}
-  image={ogImage("sections", result.section, page.url.origin)}
+  title={`${section.title} by ${section.artist}`}
+  description={`a ${LABELS[section.type]} third of an exquisite corpse!`}
+  image={ogImage("sections", section, page.url.origin)}
 />
 
-  <div class="wrap">
-    <div class="canvas-stack mw-canvas">
-      <CanvasPanel
-        id={result.section.type}
-        mode="display"
-        drawing={result.section.drawing}
-        meta={{ title: result.section.title, artist: result.section.artist, href: `/gallery/section/${result.section.id}` }}
+<main class="section">
+  <div class="head">
+    <SectionPlayer {section} {creatures} />
+
+    <div class="below">
+      <h1>{section.title}</h1>
+      <!-- one artist per third, so the name is in plain sight (creatures hide theirs on the back) -->
+      <p class="byline">a {LABELS[section.type]} by <Artist name={section.artist} /></p>
+      <Actions
+        collection="sections"
+        {id}
+        likes={section.likes}
+        drawings={[section.drawing]}
+        filename={`${section.title}.png`}
+        href={`/gallery/section/${section.id}`}
       />
     </div>
-
-    <Panel class="mt meta">
-      <h1>
-        {result.section.title} <span><br class="br" />by</span>
-        {result.section.artist}
-      </h1>
-      <MetaMenu
-        collection="sections"
-        id={result.section.id}
-        title={result.section.title}
-        {drawings}
-        likes={result.section.likes}
-        artist={result.section.artist}
-      />
-    </Panel>
-
-    <Panel class="mt mb related">
-      <form>
-        <RadioButton
-          group="related"
-          value="featuredIn"
-          active={related}
-          onselect={(value) => (related = value as typeof related)}
-        >
-          <span>featured in<span class="hom">...</span></span>
-        </RadioButton>
-        <RadioButton
-          group="related"
-          value="moreBy"
-          active={related}
-          onselect={(value) => (related = value as typeof related)}
-        >
-          <span>more <span class="hom">&nbsp;by this artist... </span></span>
-        </RadioButton>
-      </form>
-    </Panel>
-
-    {#if related === "featuredIn"}
-      {#if result.featuredIn.length === 0}
-        <div class="none-found">
-          <Panel color="blue" style="width: max-content; margin: 0 auto">no drawings found!</Panel>
-        </div>
-      {:else}
-        <div class="gallery mw-canvas">
-          {#each result.featuredIn as corpse (corpse.id)}
-            <a href={`/gallery/corpse/${corpse.id}`}>
-              <Panel color="blue" interactive noPadding class="drawing">
-                <img {...thumbAttrs("corpses", corpse)} alt={corpse.title} loading="lazy" />
-              </Panel>
-            </a>
-          {/each}
-        </div>
-      {/if}
-    {:else if result.moreBy.length === 0}
-      <div class="none-found">
-        <Panel color="blue" style="width: max-content; margin: 0 auto">no drawings found!</Panel>
-      </div>
-    {:else}
-      <div class="gallery more-by mw-canvas">
-        {#each result.moreBy as other (other.id)}
-          <a href={`/gallery/section/${other.id}`}>
-            <Panel color="blue" interactive noPadding class="drawing">
-              <img {...thumbAttrs("sections", other)} alt={other.title} loading="lazy" />
-            </Panel>
-          </a>
-        {/each}
-      </div>
-    {/if}
   </div>
 
+  {#if result.moreBy.length}
+    <section>
+      <h2 class="mono">more by <Artist name={section.artist} /></h2>
+      <ul class="sections">
+        {#each result.moreBy as other (other.id)}
+          <li style:--tilt="{tiltFor(other.id, 2)}deg">
+            <a href={`/gallery/section/${other.id}`}>
+              <img src={thumbUrl("sections", other)} alt={other.title} loading="lazy" decoding="async" />
+              <span class="mono">{other.title} · {LABELS[other.type]}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+</main>
 
-<style lang="scss">
-  :global(.meta),
-  :global(.related) {
-    height: 60px;
+<style>
+  .section {
+    width: 100%;
+    max-width: 1000px;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
   }
 
-  :global(.meta) {
-    @media screen and (max-width: calc(544px + calc(40px / 2))) {
-      height: auto;
-    }
+  /* the player fills the first screen, centred; "more by" comes after a scroll */
+  .head {
+    min-height: calc(100svh - var(--header, 72px) - 64px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
 
-    :global(.content) {
-      justify-content: space-between;
-
-      > :global(*:nth-child(2)) {
-        margin-right: -6px;
-      }
-    }
+  .below {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
   }
 
   h1 {
-    max-width: 400px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-
-    span {
-      font-weight: normal;
-    }
-
-    @media screen and (max-width: calc(544px + calc(40px / 2))) {
-      white-space: normal;
-    }
+    font-weight: 600;
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
 
-  .br {
-    @media screen and (min-width: 444px) {
-      display: none;
-    }
+  .byline {
+    color: var(--ink-soft);
   }
 
-  :global(.related) {
-    margin-top: 120px;
-
-    @media screen and (max-width: calc(544px + calc(40px / 2))) {
-      margin-top: calc(40px / 3);
-    }
-
-    :global(.content) {
-      justify-content: flex-start;
-      margin-left: calc(-1rem - 7px);
-    }
+  .byline :global(.artist) {
+    color: var(--ink);
   }
 
-  form {
+  .below :global(.actions) {
+    margin-top: 6px;
+    justify-content: center;
+  }
+
+  h2 {
+    font-weight: 400;
+    margin-bottom: 20px;
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    gap: 40px 32px;
+  }
+
+  .sections {
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  }
+
+  li a {
     display: flex;
-
-    > :global(*:not(:last-child)) {
-      margin-right: 1rem;
-    }
+    flex-direction: column;
+    gap: 8px;
+    text-decoration: none;
   }
 
-  :global(.radio-wrap) {
-    span {
-      white-space: nowrap;
-    }
-  }
-
-  :global(.related .radio-wrap:not(.active)) {
-    filter: none;
-    opacity: 1;
-  }
-
-  :global(.related .radio-wrap.active) span {
-    font-weight: bold;
-  }
-
-  :global(.related .radio-wrap:not(.active)) span {
-    font-weight: normal;
-  }
-
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(3, calc(516px / 3));
-    grid-template-rows: repeat(1, calc(516px / 3));
-    grid-gap: calc(40px / 3);
-
-    @media screen and (max-width: calc(544px + calc(40px / 2))) {
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: calc(calc(100vw - 40px) / 3);
-    }
-  }
-
-  .gallery.more-by {
-    grid-template-rows: repeat(2, max-content);
-    min-height: 172px;
-    position: relative;
-
-    @media screen and (max-width: calc(544px + calc(40px / 2))) {
-      grid-template-rows: calc(calc(100vw - 40px) / 3);
-      min-height: initial;
-    }
-  }
-
-  :global(.drawing .content) {
-    height: 100%;
-  }
-
-  img {
+  li img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    aspect-ratio: 3 / 1;
+    background: #fff;
+    border: 2px solid var(--light-blue);
+    box-shadow: 3px 3px 0 0 var(--blue);
+    rotate: var(--tilt);
+    transition:
+      rotate 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  .none-found {
-    position: relative;
-    min-height: 172px;
-    display: grid;
-    place-items: center;
+  @media (hover: hover) {
+    li a:hover img {
+      rotate: 0deg;
+      box-shadow: 6px 6px 0 0 var(--orange);
+      border-color: var(--yellow);
+    }
   }
 </style>

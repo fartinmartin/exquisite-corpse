@@ -11,7 +11,7 @@ export const getSection = query(v.string(), async (id) => {
   return detail;
 });
 
-/** Every creature the section is in, newest first: the /fresh section page plays through them. */
+/** Every creature the section is in, newest first: the section page plays through them. */
 export const getSectionCreatures = query(v.string(), async (id) => {
   const corpses = await Sections.creatures(id);
   if (corpses instanceof Sections.SectionNotFoundError) error(404, "section not found");

@@ -17,7 +17,9 @@ Two experimental flags are enabled:
 
 ## Data flow
 
-- **Reads** — `query` in a colocated `*.remote.ts` (e.g. `draw/draw.remote.ts`).
+- **Reads** — `query` in a `*.remote.ts`: page-local ones sit next to the route
+  (`draw/draw.remote.ts`), shared ones in `lib/` (`lib/corpses.remote.ts`,
+  `lib/sections.remote.ts`, `lib/gallery.remote.ts`).
 - **Writes** — `command` in the same place, called from event handlers. Every
   visitor-facing write calls `requireWritable()` first (`src/lib/server/writable.ts`);
   it can't live in the `handle` hook because remote requests carry a
@@ -45,15 +47,25 @@ All reads/writes go through `@ecc/firestore`; the app never builds a
 `firebase-admin` query itself. See `packages/firestore/AGENTS.md` for the domains,
 the legacy drawing adapter and credentials.
 
+## Routes and shell
+
+- `/` home (a random creature), `/gallery` (the wall), `/gallery/corpse/[id]`,
+  `/gallery/section/[id]`, `/draw`, `/admin`.
+- The site shell — header, doodles, toss transitions, tokens, Recursive font —
+  is `routes/+layout.svelte`. `/admin` skips it and keeps the old
+  `lib/styles/global.scss` look until it is restyled.
+- Page UI lives in `lib/fresh/`; corpse composition and folds in `lib/corpse/`;
+  the drawing surface and touch input in `lib/draw/`.
+
 ## Drawing (canvas-paint)
 
 `@fartinmartin/canvas-paint` touches `document` at module scope, so it is imported
-**dynamically inside `$effect`** (see `src/lib/components/canvas-panel.svelte`).
-Only the active panel mounts a `Paint` instance.
+**dynamically inside `$effect`** (see `src/lib/draw/surface.svelte`). Only the
+active canvas mounts a `Paint` instance.
 
 Paint measures its own canvas before CSS applies and can initialize at the document
-width (1080px) instead of the CSS width. `canvas-panel.svelte` calls
-`paint.resize({ target: host })` after creating it, and on host resize.
+width (1080px) instead of the CSS width. `surface.svelte` calls
+`paint.resize({ target })` after creating it, and on host resize.
 
 ## Rendering
 

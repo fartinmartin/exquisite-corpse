@@ -1,114 +1,235 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import Seo from "#lib/components/seo.svelte";
-  import DateIcon from "#lib/components/date-icon.svelte";
-  import Icon from "#lib/components/icon.svelte";
-  import Panel from "#lib/components/panel.svelte";
-  import RadioButton from "#lib/components/radio-button.svelte";
-  import { MediaQuery } from "svelte/reactivity";
-  import GalleryGrid from "./gallery-grid.svelte";
+  import type { Corpse, Section } from "@ecc/firestore";
+  import Swap from "#lib/fresh/swap.svelte";
+  import { backFor } from "#lib/corpse/backs.ts";
+  import { tiltFor } from "#lib/corpse/folds.ts";
+  import { thumbUrl } from "#lib/thumbs.ts";
+  import { goto } from "$app/navigation";
+  import { swipe } from "#lib/fresh/swipe.ts";
+  import { listGallery } from "#lib/gallery.remote.ts";
 
-  type Filter = "corpses" | "top" | "mid" | "bot";
-  type Sort = "date" | "likes";
+  type Part = "corpses" | "top" | "mid" | "bot";
 
-  const FILTERS: { value: Filter; icon: string; tooltip: string }[] = [
-    { value: "corpses", icon: "icons/corpses", tooltip: "filter by full corpses" },
-    { value: "top", icon: "icons/tops", tooltip: "filter by tops" },
-    { value: "mid", icon: "icons/mids", tooltip: "filter by mids" },
-    { value: "bot", icon: "icons/bots", tooltip: "filter by bots" },
+  /** Paper a sheet shows until its drawing loads: the quiet fold backs. */
+  const PAPERS = ["dots", "graph", "ruled", "scuffs"] as const;
+
+  const PARTS: { value: Part; label: string }[] = [
+    { value: "corpses", label: "creatures" },
+    { value: "top", label: "tops" },
+    { value: "mid", label: "middles" },
+    { value: "bot", label: "bottoms" },
   ];
 
-  let filter = $state<Filter>("corpses");
-  let sort = $state<Sort>("date");
-  let page = $state(0);
+  const part = $derived(
+    (PARTS.find((entry) => entry.value === page.url.searchParams.get("part"))?.value ?? "corpses") as Part
+  );
+  const isCorpses = $derived(part === "corpses");
 
-  const mobileQuery = new MediaQuery("max-width: 571px", false);
-  const mobile = $derived(mobileQuery.current);
+  const first = $derived(await listGallery({ filter: part, sort: "date", page: 0 }));
 
-  // A new filter/sort always starts from the first page. Reset in the same
-  // update (not in an effect afterwards), so the grid never fetches the old page.
-  function select(next: { filter?: Filter; sort?: Sort }) {
-    filter = next.filter ?? filter;
-    sort = next.sort ?? sort;
-    page = 0;
+  /**
+   * Pages loaded past the first, tagged with the shelf they belong to. Derived
+   * rather than reset in an effect, so a shelf switch never renders the old
+   * shelf's items (with the wrong thumbnail collection) for a frame.
+   */
+  let loaded = $state<{ part: Part; items: (Corpse | Section)[]; nextPage: number; hasMore: boolean } | null>(null);
+  let loading = $state(false);
+
+  const extra = $derived(loaded?.part === part ? loaded : null);
+  const items = $derived([...(first.items as (Corpse | Section)[]), ...(extra?.items ?? [])]);
+  const hasMore = $derived(extra ? extra.hasMore : first.hasMore);
+
+  async function loadMore() {
+    const shelf = part;
+    const page = extra?.nextPage ?? 1;
+    loading = true;
+    try {
+      const result = await listGallery({ filter: shelf, sort: "date", page });
+      const before = loaded?.part === shelf ? loaded.items : [];
+      loaded = {
+        part: shelf,
+        items: [...before, ...(result.items as (Corpse | Section)[])],
+        nextPage: page + 1,
+        hasMore: result.hasMore,
+      };
+    } finally {
+      loading = false;
+    }
   }
+
+  // swipe between shelves: left goes on to the next (creatures → tops → middles → bottoms)
+  const shelfHref = (value: Part) => (value === "corpses" ? "/gallery" : `/gallery?part=${value}`);
+  const shelfIndex = $derived(PARTS.findIndex((entry) => entry.value === part));
+  const toShelf = (index: number) =>
+    index >= 0 && index < PARTS.length ? () => goto(shelfHref(PARTS[index].value)) : undefined;
+
+  const href = (item: Corpse | Section) => (isCorpses ? `/gallery/corpse/${item.id}` : `/gallery/section/${item.id}`);
 </script>
 
 <Seo title="gallery" description="checkout our masterpieces!" />
 
-<div class="wrap" class:section-wrap={filter !== "corpses"}>
-  <Panel class={`filters mb ${mobile ? "sticky" : ""}`}>
-    <form>
-      {#each FILTERS as option (option.value)}
-        <RadioButton
-          group="filter"
-          value={option.value}
-          active={filter}
-          onselect={(value) => select({ filter: value as Filter })}
-        >
-          <Icon svg={option.icon} tooltip={option.tooltip} />
-        </RadioButton>
-      {/each}
-    </form>
-
-    <form>
-      <RadioButton
-        group="sort"
-        value="date"
-        active={sort}
-        onselect={() => select({ sort: "date" })}
+<main class="look" {@attach swipe({ left: toShelf(shelfIndex + 1), right: toShelf(shelfIndex - 1), fade: "out", key: part })}>
+  <nav class="parts">
+    {#each PARTS as entry (entry.value)}
+      <a
+        href={entry.value === "corpses" ? "/gallery" : `/gallery?part=${entry.value}`}
+        aria-current={entry.value === part ? "page" : undefined}
+        data-sveltekit-reset="false"
       >
-        <Icon tooltip="sort by date">
-          <DateIcon />
-        </Icon>
-      </RadioButton>
-      <RadioButton
-        group="sort"
-        value="likes"
-        active={sort}
-        onselect={() => select({ sort: "likes" })}
-      >
-        <Icon svg="icons/heart_" tooltip="sort by likes" />
-      </RadioButton>
-    </form>
-  </Panel>
+        {entry.label}
+      </a>
+    {/each}
+  </nav>
 
-  {#key `${filter}-${sort}`}
-    <GalleryGrid {filter} {sort} {page} {mobile} onpage={(next) => (page = next)} />
-  {/key}
-</div>
+  <ul class="wall" data-part={part}>
+    {#each items as item (item.id)}
+      <li style:--tilt="{tiltFor(item.id)}deg">
+        <a href={href(item)}>
+          <img
+            src={thumbUrl(isCorpses ? "corpses" : "sections", item)}
+            alt={item.title}
+            loading="lazy"
+            decoding="async"
+            data-paper={backFor(item.id, PAPERS)}
+          />
+          <span class="mono">{item.title}</span>
+        </a>
+      </li>
+    {/each}
+  </ul>
 
-<style lang="scss">
-  :global(.filters) {
-    height: 60px;
+  {#if hasMore}
+    <button class="stamp more" onclick={loadMore} disabled={loading}><Swap labels={["more", "…"]} active={loading ? 1 : 0} /></button>
+  {/if}
+</main>
 
-    :global(.content) {
-      justify-content: space-between;
-
-      > *:nth-child(1) {
-        margin-left: -6px;
-      }
-
-      > *:nth-child(2) {
-        margin-right: -6px;
-      }
-    }
-  }
-
-  :global(.filters.sticky) {
-    position: sticky;
-    top: calc(40px / 3);
-  }
-
-  :global(.section-wrap .loading-wrap) {
-    padding-top: 92.1292831% !important;
-    margin-bottom: 56.15px;
-  }
-
-  form {
+<style>
+  .look {
+    max-width: 1100px;
+    margin: 0 auto;
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+  }
 
-    > :global(*:not(:last-child)) {
-      margin-right: 1rem;
+  .parts {
+    display: flex;
+    gap: 24px;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+
+  .parts a {
+    text-decoration: none;
+    color: var(--ink-soft);
+  }
+
+  .parts a[aria-current="page"] {
+    color: var(--ink);
+    background: linear-gradient(transparent 58%, var(--marker) 58%);
+  }
+
+  .wall {
+    list-style: none;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+    gap: 48px 40px;
+  }
+
+  /* phones: two creatures per row */
+  @media (max-width: 519px) {
+    .wall:not([data-part="top"], [data-part="mid"], [data-part="bot"]) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 32px 20px;
     }
+    .parts {
+      gap: 16px;
+      font-size: 1rem;
+    }
+  }
+
+  .wall[data-part="top"],
+  .wall[data-part="mid"],
+  .wall[data-part="bot"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  }
+
+  .wall a {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-decoration: none;
+  }
+
+  /* each drawing is a little sheet of paper, set down slightly askew */
+  .wall img {
+    width: 100%;
+    /* space reserved before the image arrives, so the wall doesn't jump */
+    aspect-ratio: 1;
+    object-fit: cover;
+    background-color: #fff;
+    border: 2px solid var(--light-blue);
+    box-shadow: 3px 3px 0 0 var(--blue);
+    rotate: var(--tilt);
+    transition:
+      rotate 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .wall[data-part="top"] img,
+  .wall[data-part="mid"] img,
+  .wall[data-part="bot"] img {
+    aspect-ratio: 3 / 1;
+  }
+
+  /* blank paper while loading (same textures as the backs of folded sheets);
+     the drawing covers it once it's in */
+  .wall img[data-paper="dots"] {
+    background-image: radial-gradient(circle, rgba(0, 100, 255, 0.16) 1px, transparent 1.3px);
+    background-size: 9px 9px;
+  }
+
+  .wall img[data-paper="graph"] {
+    background-image:
+      linear-gradient(rgba(0, 100, 255, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 100, 255, 0.1) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  .wall img[data-paper="ruled"] {
+    background-image:
+      linear-gradient(90deg, transparent 11%, rgba(244, 78, 59, 0.28) 11%, rgba(244, 78, 59, 0.28) calc(11% + 1px), transparent calc(11% + 1px)),
+      linear-gradient(transparent calc(100% - 1px), rgba(0, 100, 255, 0.16) calc(100% - 1px));
+    background-size:
+      100% 100%,
+      100% 16px;
+  }
+
+  .wall img[data-paper="scuffs"] {
+    background-image:
+      radial-gradient(ellipse 22% 30% at 18% 62%, rgba(35, 31, 32, 0.06), transparent 70%),
+      radial-gradient(ellipse 14% 22% at 82% 30%, rgba(35, 31, 32, 0.05), transparent 70%),
+      linear-gradient(168deg, transparent 47%, rgba(35, 31, 32, 0.1) 47.3%, transparent 47.8%),
+      linear-gradient(12deg, transparent 71%, rgba(35, 31, 32, 0.08) 71.2%, transparent 71.6%);
+  }
+
+  @media (hover: hover) {
+    .wall a:hover img {
+      rotate: 0deg;
+      box-shadow: 6px 6px 0 0 var(--orange);
+      border-color: var(--yellow);
+    }
+  }
+
+  .wall .mono {
+    padding-left: 2px;
+  }
+
+  .more {
+    font-size: 0.9375rem;
   }
 </style>

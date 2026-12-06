@@ -1,8 +1,16 @@
 import type { Collection } from "@ecc/firestore";
-import { Compose } from "@ecc/core";
+import type { Compose } from "@ecc/core";
 
 /** Set at build time from Netlify's `NETLIFY=true` build env (see vite.config.ts). */
 declare const __NETLIFY_IMAGE_CDN__: boolean;
+
+/**
+ * The card size lives in `@ecc/core`'s OG renderer. Restated here because this
+ * module also runs in the browser, and `@ecc/core`'s index pulls in the
+ * server-only admin code (`node:crypto`).
+ */
+const OG_WIDTH = 1200;
+const OG_HEIGHT = 630;
 
 const WIDTHS = [360, 720, 1080];
 
@@ -59,7 +67,7 @@ export function thumbAttrs(collection: Collection, item: ThumbRef) {
 export function ogImage(collection: Collection, item: ThumbRef, origin: string): Compose.OgImage {
   return {
     url: `${origin}/og/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion}`,
-    width: Compose.OG_WIDTH,
-    height: Compose.OG_HEIGHT,
+    width: OG_WIDTH,
+    height: OG_HEIGHT,
   };
 }

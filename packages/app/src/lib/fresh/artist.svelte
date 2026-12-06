@@ -10,7 +10,7 @@
   let { name, tabindex }: Props = $props();
 
   /*
-   * Every artist name on /fresh goes through here, so linking names to an
+   * Every artist name goes through here, so linking names to an
    * artist page later is one change. Names are free text today (anyone can
    * sign as anyone), so there's no page yet: see docs/plans/fresh.md,
    * "Artists". For now an @name links to Instagram, as on the old site, and
