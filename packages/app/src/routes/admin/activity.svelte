@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Collection } from "@ecc/firestore";
   import { recentActions, undoAction } from "./admin.remote";
+  import { ACTION_LABELS } from "./labels.ts";
   import CopyId from "./copy-id.svelte";
 
   type Props = {
@@ -9,17 +10,6 @@
   };
 
   let { onreveal }: Props = $props();
-
-  const LABELS: Record<string, string> = {
-    hide: "hid",
-    unhide: "unhid",
-    delete: "deleted",
-    "make-corpse": "made corpse",
-    "rerender-thumb": "re-rendered thumb",
-    "site-mode": "site mode →",
-    "reset-likes": "reset all likes",
-    "repair-refs": "repaired references",
-  };
 
   /** How a "make-corpse" entry's detail names its source section. */
   const FROM_SECTION = "from section ";
@@ -41,7 +31,7 @@
   }
 </script>
 
-<section class="paper activity">
+<section class="paper activity" id="activity">
   <div class="activity">
     <p class="mono eyebrow">recent activity ▪ {entries.length}</p>
     {#if message}<p class="mono status" role="status">{message}</p>{/if}
@@ -50,7 +40,7 @@
         <li class:undone={entry.undoneBy}>
           <time datetime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
           <span>
-            {entry.undoes ? "undo: " : ""}{LABELS[entry.action] ?? entry.action}
+            {entry.undoes ? "undo: " : ""}{ACTION_LABELS[entry.action] ?? entry.action}
             {#if entry.detail?.startsWith(FROM_SECTION)}
               {FROM_SECTION}<CopyId id={entry.detail.slice(FROM_SECTION.length)} />
             {:else if entry.detail}
