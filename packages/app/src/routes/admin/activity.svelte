@@ -1,15 +1,9 @@
 <script lang="ts">
-  import type { Collection } from "@ecc/firestore";
+  import { goto } from "$app/navigation";
   import { recentActions, undoAction } from "./admin.remote";
+  import { browseHref } from "./admin-items.ts";
   import { ACTION_LABELS } from "./labels.ts";
   import CopyId from "./copy-id.svelte";
-
-  type Props = {
-    /** Opens an item in the browser. */
-    onreveal: (collection: Collection, id: string) => void;
-  };
-
-  let { onreveal }: Props = $props();
 
   /** How a "make-corpse" entry's detail names its source section. */
   const FROM_SECTION = "from section ";
@@ -37,6 +31,7 @@
     {#if message}<p class="mono status" role="status">{message}</p>{/if}
     <ol>
       {#each entries as entry (entry.id)}
+        {@const collection = entry.collection}
         <li class:undone={entry.undoneBy}>
           <time datetime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
           <span>
@@ -49,8 +44,8 @@
             {#each entry.ids as id (id)}
               <CopyId
                 {id}
-                onopen={entry.collection && entry.action !== "delete"
-                  ? () => onreveal(entry.collection!, id)
+                onopen={collection && entry.action !== "delete"
+                  ? () => goto(browseHref(collection, id))
                   : undefined}
               />
             {/each}

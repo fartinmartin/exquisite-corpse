@@ -1,10 +1,7 @@
 <script lang="ts">
   import Seo from "#lib/seo.svelte";
   import type { SiteMode } from "#lib/site-mode.ts";
-  import type { Collection } from "@ecc/firestore";
-  import Activity from "./activity.svelte";
-  import Browser from "./browser.svelte";
-  import Integrity from "./integrity.svelte";
+  import { adminThumb, browseHref } from "./admin-items.ts";
   import { ACTION_LABELS } from "./labels.ts";
   import { recentActions, resetLikes, setSiteMode, siteMode, summaries } from "./admin.remote";
 
@@ -17,7 +14,7 @@
   const site = $derived(await siteMode());
   const data = $derived(await summaries());
   const recent = $derived(await recentActions());
-  const last = $derived(recent[0]);
+  const newest = $derived(data.corpses.slice(0, 3));
 
   const counts = $derived({
     creatures: data.corpses.length,
@@ -29,11 +26,6 @@
   /** Non-open modes ask once, inline, instead of a browser confirm(). */
   let pending = $state<SiteMode | null>(null);
   let message = $state<string | null>(null);
-  let browser = $state<ReturnType<typeof Browser>>();
-
-  function reveal(collection: Collection, id: string) {
-    browser?.reveal(collection, id);
-  }
 
   async function run(action: () => Promise<string>) {
     message = null;
@@ -69,11 +61,6 @@
 <Seo title="admin" noindex />
 
 <div class="desk">
-  <header class="head">
-    <h1>backstage</h1>
-    <p class="mono">the club's switchboard ▪ {new Date().toLocaleDateString()}</p>
-  </header>
-
   <section class="paper rail">
     <div class="cell mode-cell" data-mode={site.mode}>
       <p class="mono eyebrow">site</p>
@@ -111,26 +98,15 @@
     <div class="cell">
       <p class="mono eyebrow">at a glance</p>
       <div class="stats">
-        <a class="stat" href="?c=corpses"><span class="n">{counts.creatures}</span><span class="k">creatures</span></a>
-        <a class="stat" href="?c=sections"><span class="n">{counts.sections}</span><span class="k">sections</span></a>
-        <a class="stat" class:attention={counts.hidden > 0} href="?v=hidden"
+        <a class="stat" href="/admin/browse?c=corpses"
+          ><span class="n">{counts.creatures}</span><span class="k">creatures</span></a
+        >
+        <a class="stat" href="/admin/browse"><span class="n">{counts.sections}</span><span class="k">sections</span></a>
+        <a class="stat" class:attention={counts.hidden > 0} href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
-        <a class="stat" href="?s=likes"><span class="n">{counts.hearts}</span><span class="k">hearts</span></a>
+        <a class="stat" href="/admin/browse?s=likes"><span class="n">{counts.hearts}</span><span class="k">hearts</span></a>
       </div>
-    </div>
-
-    <div class="cell last-cell">
-      <p class="mono eyebrow">last</p>
-      {#if last}
-        <p class="last-line">
-          <time class="mono" datetime={last.at}>{new Date(last.at).toLocaleTimeString()}</time>
-          <span>{ACTION_LABELS[last.action] ?? last.action}</span>
-        </p>
-      {:else}
-        <p class="mono soft">nothing yet</p>
-      {/if}
-      <a class="squiggle mono all" href="#activity">all activity</a>
     </div>
   </section>
 
@@ -138,20 +114,54 @@
     <p class="paper message" role="status">{message}</p>
   {/if}
 
-  <Browser bind:this={browser} />
+  <div class="cards">
+    <section class="paper card">
+      <p class="mono eyebrow">browse</p>
+      <p class="card-note">{counts.sections} sections ▪ {counts.creatures} creatures</p>
+      <div class="thumbs">
+        {#each newest as item (item.id)}
+          <a href={browseHref("corpses", item.id)}
+            ><img
+              src={adminThumb("corpses", item)}
+              alt={item.title}
+              loading="lazy"
+              width={540}
+              height={540}
+            /></a
+          >
+        {/each}
+      </div>
+      <a class="squiggle more" href="/admin/browse">open the browser</a>
+    </section>
 
-  <div class="lower">
-    <Activity onreveal={reveal} />
-    <Integrity onreveal={reveal} />
+    <section class="paper card">
+      <p class="mono eyebrow">recent activity</p>
+      <ol class="mini">
+        {#each recent.slice(0, 4) as entry (entry.id)}
+          <li>
+            <time class="mono" datetime={entry.at}>{new Date(entry.at).toLocaleTimeString()}</time>
+            <span>{ACTION_LABELS[entry.action] ?? entry.action}</span>
+          </li>
+        {:else}
+          <li class="mono soft">nothing yet</li>
+        {/each}
+      </ol>
+      <a class="squiggle more" href="/admin/activity">all activity</a>
+    </section>
+
+    <section class="paper card">
+      <p class="mono eyebrow">data check</p>
+      <p class="card-note">
+        checks that sections and corpses point at each other. read-only until you repair.
+      </p>
+      <a class="squiggle more" href="/admin/health">open the check</a>
+    </section>
   </div>
 
   <details class="paper tools">
     <summary class="mono">tools</summary>
     <div class="tools-row">
       <button class="stamp danger" onclick={reset}>reset all likes</button>
-      <form method="POST" action="/admin/logout">
-        <button class="stamp" type="submit">sign out</button>
-      </form>
     </div>
   </details>
 </div>
@@ -163,33 +173,14 @@
     gap: 16px;
   }
 
-  .head {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-    margin-bottom: 2px;
-  }
-
-  .head h1 {
-    font-size: 2rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
-
-  .head p {
-    margin: 0;
-  }
-
   .eyebrow {
     margin: 0;
   }
 
-  /* one sheet, three jobs: the state, the numbers, the last thing that happened */
+  /* one sheet, two jobs: where the site is, and what is in it */
   .rail {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     padding: 0;
   }
 
@@ -324,31 +315,6 @@
     outline-offset: 3px;
   }
 
-  .last-cell {
-    gap: 6px;
-  }
-
-  .last-line {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
-  }
-
-  .last-line time {
-    color: var(--ink-soft);
-  }
-
-  .soft {
-    color: var(--ink-soft);
-  }
-
-  .all {
-    align-self: flex-start;
-  }
-
   .message {
     margin: 0;
     padding: 10px 16px;
@@ -357,11 +323,78 @@
     color: var(--blue);
   }
 
-  .lower {
+  .cards {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     align-items: start;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px 18px;
+    min-width: 0;
+  }
+
+  .card-note {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .thumbs img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--light-blue);
+    background: var(--paper);
+  }
+
+  .more {
+    align-self: flex-start;
+    margin-top: auto;
+    font-size: 0.75rem;
+  }
+
+  .mini {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+
+  .mini li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .mini time {
+    flex: none;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+  }
+
+  .mini span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .soft {
+    color: var(--ink-soft);
   }
 
   .tools {
@@ -380,10 +413,6 @@
     margin-top: 12px;
   }
 
-  .tools-row form {
-    display: inline-flex;
-  }
-
   .stamp.danger {
     color: var(--red);
     border-color: rgba(244, 78, 59, 0.55);
@@ -393,18 +422,14 @@
     background: rgba(244, 78, 59, 0.06);
   }
 
-  @media (max-width: 900px) {
-    .rail {
+  @media (max-width: 1050px) {
+    .cards {
       grid-template-columns: 1fr 1fr;
     }
+  }
 
-    .last-cell {
-      grid-column: 1 / -1;
-      border-left: 0;
-      border-top: 1px dashed var(--sky-line);
-    }
-
-    .lower {
+  @media (max-width: 760px) {
+    .cards {
       grid-template-columns: 1fr;
     }
   }
