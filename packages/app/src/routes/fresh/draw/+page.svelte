@@ -231,8 +231,8 @@
       <Tools enabled={!loading} ondone={() => (step = "sign")} />
 
       <div class="below">
-        <button class="squiggle mono-link" onclick={restart}><Arrow back />another third</button>
-        <button class="circled done" disabled={drawState.empty} onclick={() => (step = "sign")}>done <Arrow /><Circled /></button>
+        <button class="squiggle mono-link" onclick={restart}><Arrow back />back</button>
+        <button class="stamp" disabled={drawState.empty} onclick={() => (step = "sign")}>done <Arrow /></button>
       </div>
     {:else if step === "sign"}
       <form class="sentence" onsubmit={save}>
@@ -355,10 +355,46 @@
     font-weight: 500;
   }
 
+  /* the stamp: a flat block with one edge, always there, sized like "back" */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 12px;
+    font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    color: #fff;
+    background: var(--blue);
+    border: 1.5px solid var(--blue);
+    border-radius: 4px;
+    rotate: -2.5deg;
+    transition: scale 120ms ease;
+  }
+
+  .stamp:disabled {
+    color: var(--off);
+    background: none;
+    border-color: var(--off);
+  }
+
+  .stamp:not(:disabled):active {
+    scale: 0.95;
+  }
+
+  .stamp:focus-visible {
+    outline: 2px dashed var(--blue);
+    outline-offset: 4px;
+  }
+
   .mono-link {
     display: inline-flex;
     align-items: center;
     font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
     font-size: 0.8125rem;
   }
 
@@ -424,7 +460,7 @@
   /* phones: "done" lives in the dock (ui/tools.svelte), which is fixed to the
      bottom, so leave room for it */
   @media (pointer: coarse) and (max-width: 719px) {
-    .draw[data-step="draw"] .below .done {
+    .draw[data-step="draw"] .below .stamp {
       display: none;
     }
 
@@ -454,7 +490,7 @@
       max-width: min(100%, calc((100svh - 110px) * 3));
     }
 
-    .draw[data-step="draw"] .below .done {
+    .draw[data-step="draw"] .below .stamp {
       display: none;
     }
   }

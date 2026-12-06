@@ -79,7 +79,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link
     rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Recursive:CASL,MONO,wght@0..1,0..1,300..1000&display=swap"
   />
 </svelte:head>
 
@@ -124,8 +124,17 @@
     --here: var(--blue);
     --off: #9aabd0;
 
-    --sans: "IBM Plex Sans", system-ui, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    /*
+     * Recursive is one family with axes, so sans and mono are the same font
+     * file twice: MONO 1 gives the fixed-width letterforms (Plex Mono's job),
+     * CASL dials how hand-written it looks (0 linear, 1 casual). The axes ride
+     * along with the family as tokens — set both, or the element keeps the
+     * axes it inherited.
+     */
+    --sans: "Recursive", system-ui, sans-serif;
+    --mono: "Recursive", ui-monospace, monospace;
+    --sans-axes: "MONO" 0, "CASL" 0.4;
+    --mono-axes: "MONO" 1, "CASL" 0;
 
     /* the paper keeps the original signature: light-blue edge, blue hard shadow */
     --tone-blue-border: var(--light-blue);
@@ -148,6 +157,7 @@
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
     font-family: var(--sans);
+    font-variation-settings: var(--sans-axes);
     color: var(--ink);
     word-spacing: 0;
   }
@@ -315,6 +325,7 @@
     align-items: baseline;
     gap: 20px;
     font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
     font-size: 0.875rem;
   }
 
@@ -329,7 +340,9 @@
     /* room for the loop, clear of "look" */
     margin-inline: 10px 6px;
     font-family: var(--sans);
-    font-size: 1rem;
+    font-variation-settings: var(--sans-axes);
+    /* between the mono 0.875 and 1rem: sans reads a touch smaller at the same size */
+    font-size: 0.9375rem;
     font-weight: 600;
   }
 
@@ -359,6 +372,7 @@
   /* shared bits for the /fresh pages */
   .fresh :global(.mono) {
     font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
     font-size: 0.8125rem;
     color: var(--ink-soft);
   }
@@ -445,6 +459,7 @@
     display: inline-block;
     padding: 3px 9px;
     font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
     font-size: 0.8125rem;
     letter-spacing: 0.03em;
     color: var(--blue);

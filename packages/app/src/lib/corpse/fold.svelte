@@ -355,7 +355,8 @@
     translate: -50% -50%;
     rotate: -9deg;
     padding: 0.2em 0.7em;
-    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-family: var(--font-ui, ui-monospace, monospace);
+    font-variation-settings: var(--mono-axes, normal);
     font-size: clamp(9px, 3.4cqw, 14px);
     font-weight: 600;
     letter-spacing: 0.06em;

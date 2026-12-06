@@ -38,6 +38,7 @@
 
   .stamp-line {
     font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
     font-size: clamp(0.625rem, 2.1cqw, 0.75rem);
     letter-spacing: 0.06em;
     color: var(--ink-soft);

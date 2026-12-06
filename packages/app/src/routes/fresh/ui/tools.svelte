@@ -192,8 +192,22 @@
   <span class="group">{@render modes()}</span>
 
   <span class="group colours" role="group" aria-label="colour">
-    <span class="current" style:--c={drawState.color} aria-hidden="true"></span>
-    {@render palette(false)}
+    {#each drawState.colors as colour, index (colour)}
+      <button
+        class="scribble"
+        style:--c={colour}
+        style:--tilt="{((index * 7) % 9) - 4}deg"
+        aria-pressed={drawState.color === colour}
+        aria-label={`colour ${index + 1}`}
+        data-key={index < 9 ? String(index + 1) : undefined}
+        onclick={() => (drawState.color = colour)}
+      >
+        <svg viewBox="0 0 30 28" aria-hidden="true">
+          <path d="M4 18 L 10 7 L 9 21 L 16 6 L 15 23 L 22 8 L 20 21 L 26 12" />
+        </svg>
+      </button>
+    {/each}
+    {@render addColour("+")}
   </span>
 
   <label class="group size" data-key="[ ]">{@render sizeControl()}</label>
@@ -227,6 +241,7 @@
     position: relative;
     padding: 2px 4px;
     font-family: var(--mono);
+    font-variation-settings: var(--mono-axes);
     font-size: 0.875rem;
     color: var(--ink-soft);
   }
@@ -272,6 +287,7 @@
       translate: -50% 2px;
       padding: 0 4px;
       font-family: var(--mono);
+      font-variation-settings: var(--mono-axes);
       font-size: 0.625rem;
       line-height: 1.5;
       color: var(--ink-soft);
@@ -298,18 +314,45 @@
     gap: 7px;
   }
 
-  .current {
+  .scribble {
+    position: relative;
     width: 28px;
     height: 28px;
-    margin-right: 4px;
-    border-radius: 50%;
-    background: var(--c);
-    box-shadow:
-      0 0 0 2px #fff,
-      0 0 0 3.5px var(--ink);
-    transition: background-color 150ms ease;
+    rotate: var(--tilt);
+    transition: scale 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
+  .scribble svg {
+    display: block;
+    width: 30px;
+    height: 28px;
+    overflow: visible;
+  }
+
+  .scribble path {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .scribble:not([aria-pressed="true"]):hover {
+    scale: 1.12;
+  }
+
+  /* the colour in your hand is ringed in pencil, like the tool */
+  .scribble[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: -3px -4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 48% 52% 45% 55% / 55% 45% 58% 42%;
+    rotate: -8deg;
+    pointer-events: none;
+  }
+
+  /* dots: the phone dock's palette sheet */
   .dot {
     position: relative;
     width: 16px;
@@ -324,10 +367,6 @@
     box-shadow:
       0 0 0 2px var(--sky),
       0 0 0 3.5px var(--ink);
-  }
-
-  .dot:not([aria-pressed="true"]):hover {
-    scale: 1.2;
   }
 
   .add {
@@ -374,21 +413,22 @@
   }
 
   input[type="range"]::-webkit-slider-runnable-track {
-    height: 2px;
-    background: var(--ink-soft);
-    border-radius: 1px;
+    height: 3px;
+    background: var(--ink);
+    border-radius: 1.5px;
   }
 
   input[type="range"]::-moz-range-track {
-    height: 2px;
-    background: var(--ink-soft);
+    height: 3px;
+    background: var(--ink);
+    border-radius: 1.5px;
   }
 
   input[type="range"]::-webkit-slider-thumb {
     appearance: none;
     width: 12px;
     height: 12px;
-    margin-top: -5px;
+    margin-top: -4.5px;
     border-radius: 50%;
     background: #fff;
     border: 1.5px solid var(--ink);
@@ -413,13 +453,17 @@
     padding: 10px 8px;
   }
 
-  .touchy .dot {
-    width: 26px;
-    height: 26px;
+  .touchy .scribble {
+    width: 44px;
+    height: 44px;
+  }
+
+  .touchy .scribble svg {
+    width: 34px;
+    height: 32px;
   }
 
   /* a 44px tap area around each colour, without making the dots big */
-  .touchy .dot::before,
   .dock .dot::before {
     content: "";
     position: absolute;
@@ -436,12 +480,7 @@
   }
 
   .touchy .colours {
-    gap: 12px;
-  }
-
-  .touchy .current {
-    width: 36px;
-    height: 36px;
+    gap: 2px;
   }
 
   .touchy input[type="range"],
