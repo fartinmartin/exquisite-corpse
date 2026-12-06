@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import Seo from "#lib/components/seo.svelte";
+  import Seo from "#lib/seo.svelte";
   import type { Corpse, Section } from "@ecc/firestore";
   import Swap from "#lib/fresh/swap.svelte";
   import { backFor } from "#lib/corpse/backs.ts";

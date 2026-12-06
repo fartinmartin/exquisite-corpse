@@ -1,6 +1,6 @@
 <script lang="ts">
   import { beforeNavigate, goto } from "$app/navigation";
-  import Seo from "#lib/components/seo.svelte";
+  import Seo from "#lib/seo.svelte";
   import type { SectionType } from "@ecc/firestore";
   import type { DrawingData } from "@ecc/lexicons";
   import Peek from "#lib/corpse/peek.svelte";

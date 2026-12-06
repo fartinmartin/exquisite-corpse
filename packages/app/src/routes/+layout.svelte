@@ -116,7 +116,7 @@
    * One idea: a sheet of paper on a sky-blue desk, doodles drifting around it.
    * One framed object per page (the paper). Everything else is plain type.
    */
-  :global(html:has(.site)) {
+  :global(html:root) {
     --ink: #231f20;
     --ink-soft: #6d7690;
     --sky: #deebff;
@@ -171,7 +171,7 @@
   }
 
   /* the site lays out its own page; drop the old site's padded, centred #app */
-  :global(html:has(.site) #app) {
+  :global(html #app) {
     display: block;
     /* place-items also centres (and shrinks) block children in current browsers */
     place-items: normal;
@@ -183,7 +183,7 @@
 
   /* The drawing sheet: one continuous surface the thirds sit on, creased by
      dashed folds rather than split into boxes. Light-blue edge, blue hard shadow. */
-  :global(:where(.site) .paper) {
+  :global(.paper) {
     color: var(--paper-ink);
     background: var(--paper);
     border: 2px solid var(--tone-blue-border);
@@ -373,12 +373,12 @@
   }
 
   /* one-sheet pages: centred vertically under the header (no effect once taller than the screen) */
-  .site :global(.middle) {
+  :global(.middle) {
     margin-block: auto;
   }
 
   /* shared bits for the site */
-  .site :global(.mono) {
+  :global(.mono) {
     font-family: var(--mono);
     font-variation-settings: var(--mono-axes);
     font-size: 0.8125rem;
@@ -441,7 +441,7 @@
     color: var(--off);
   }
 
-  .site :global(.squiggle) {
+  :global(.squiggle) {
     color: var(--ink);
     text-decoration: none;
     padding-bottom: 3px;
@@ -449,8 +449,8 @@
       repeat-x 0 100% / 16px 4px;
   }
 
-  .site :global(.squiggle:hover),
-  .site :global(.squiggle:focus-visible) {
+  :global(.squiggle:hover),
+  :global(.squiggle:focus-visible) {
     color: var(--blue);
     outline: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='4' viewBox='0 0 16 4'%3E%3Cpath d='M0 2 Q 4 0.2 8 2 T 16 2' fill='none' stroke='%230064ff' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -463,7 +463,7 @@
     }
   }
 
-  .site :global(.stamp) {
+  :global(.stamp) {
     display: inline-block;
     padding: 3px 9px;
     font-family: var(--mono);
@@ -483,29 +483,29 @@
       background-color 150ms;
   }
 
-  .site :global(.stamp:hover) {
+  :global(.stamp:hover) {
     color: var(--blue);
     background: rgba(0, 100, 255, 0.06);
   }
 
-  .site :global(.stamp:active) {
+  :global(.stamp:active) {
     scale: 0.9;
     rotate: calc(var(--r, -2deg) * -1);
   }
 
-  .site :global(.stamp[data-done]) {
+  :global(.stamp[data-done]) {
     color: var(--red);
     border-color: rgba(244, 78, 59, 0.6);
     rotate: -6deg;
   }
 
-  .site :global(.stamp:disabled) {
+  :global(.stamp:disabled) {
     color: var(--off);
     background: none;
     border-color: var(--sky-line);
   }
 
-  .site :global(.stamp:focus-visible) {
+  :global(.stamp:focus-visible) {
     outline: 2px dashed var(--blue);
     outline-offset: 3px;
   }

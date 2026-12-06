@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import Seo from "#lib/components/seo.svelte";
+  import Seo from "#lib/seo.svelte";
   import CreatureView from "#lib/fresh/creature-view.svelte";
   import { getCorpse, randomCorpse } from "#lib/corpses.remote.ts";
 

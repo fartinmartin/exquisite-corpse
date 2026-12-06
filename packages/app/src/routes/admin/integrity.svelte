@@ -1,7 +1,5 @@
 <script lang="ts">
   import type { Collection } from "@ecc/firestore";
-  import Button from "#lib/components/button.svelte";
-  import Panel from "#lib/components/panel.svelte";
   import { integrityReport, repairReferences } from "./admin.remote";
   import CopyId from "./copy-id.svelte";
 
@@ -30,12 +28,12 @@
   }
 </script>
 
-<Panel class="admin-index">
+<section class="paper">
   <div class="integrity">
-    <h1>data check</h1>
+    <p class="mono eyebrow">data check</p>
     {#if !requested}
       <p class="note">checks that corpses and sections point at each other correctly. read-only until you repair.</p>
-      <Button onclick={() => (requested = true)} text="run check" />
+      <button class="stamp" onclick={() => (requested = true)}>run check</button>
     {:else}
       {@const report = await integrityReport()}
       <p class="note">
@@ -60,7 +58,7 @@
             </li>
           {/each}
         </ul>
-        <Button disabled={busy} onclick={repair} text="repair references" />
+        <button class="stamp" disabled={busy} onclick={repair}>repair references</button>
       {/if}
 
       <h2>broken corpse panels: {report.brokenPanels.length}</h2>
@@ -90,36 +88,49 @@
         </ul>
       {/if}
 
-      {#if message}<p role="status">{message}</p>{/if}
+      {#if message}<p class="mono status" role="status">{message}</p>{/if}
     {/if}
   </div>
-</Panel>
+</section>
 
-<style lang="scss">
+<style>
   .integrity {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    width: 100%;
+    gap: 10px;
+    padding: 14px 16px 16px;
+  }
+
+  .eyebrow {
+    margin: 0;
   }
 
   h2 {
-    font-size: 0.875rem;
-    margin-top: 0.5rem;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 500;
   }
 
   .note,
   small {
-    font-size: 0.8125rem;
-    opacity: 0.7;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .status {
+    margin: 0;
+    color: var(--blue);
   }
 
   ul {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    font-size: 0.875rem;
+    gap: 4px;
+    font-size: 0.8125rem;
     max-height: 200px;
     overflow-y: auto;
   }
@@ -128,7 +139,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.5rem;
+    gap: 0 8px;
     overflow-wrap: anywhere;
   }
 
@@ -136,10 +147,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 0.5rem;
+    gap: 0 8px;
   }
 
   .link {
-    text-decoration: underline;
+    color: var(--blue);
+    text-decoration: underline dotted;
+    cursor: pointer;
+  }
+
+  .stamp {
+    align-self: flex-start;
+    padding: 3px 12px;
+    font-size: 0.75rem;
+    cursor: pointer;
   }
 </style>

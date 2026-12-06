@@ -239,8 +239,9 @@ change in that one component.
       (`lib/components`: canvas-panel, section-picker, toolbar, save-modal,
       help, nav, pixel cursor, …), their static icons, and the `/fresh/lab`
       workshop (kept on `fresh`).
-- [ ] Restyle `/admin` to match; it still imports `lib/styles/global.scss`
-      and `button`/`panel`/`seo`/`input`.
+- [x] Restyle `/admin` to match: own layout, a dashboard row (site mode +
+      at-a-glance counts), the browser/activity/data-check cards and the login
+      sheet. `lib/styles/global.scss` remains the base reset.
 - [ ] Run once against real Firestore: save, likes, corpse thumbnail.
 - [ ] Unit tests for the fold rules (`staysInSquare`, `showsBack`).
 - [ ] Real-device check on a phone (only checked in 390px frames so far),

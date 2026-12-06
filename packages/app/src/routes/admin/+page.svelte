@@ -1,21 +1,27 @@
 <script lang="ts">
-  import Seo from "#lib/components/seo.svelte";
-  import Button from "#lib/components/button.svelte";
-  import Panel from "#lib/components/panel.svelte";
+  import Seo from "#lib/seo.svelte";
   import type { SiteMode } from "#lib/site-mode.ts";
   import type { Collection } from "@ecc/firestore";
   import Activity from "./activity.svelte";
   import Browser from "./browser.svelte";
   import Integrity from "./integrity.svelte";
-  import { resetLikes, setSiteMode, siteMode } from "./admin.remote";
+  import { resetLikes, setSiteMode, siteMode, summaries } from "./admin.remote";
 
-  const MODES: { mode: SiteMode; color: "green" | "yellow" | "red" }[] = [
-    { mode: "open", color: "green" },
-    { mode: "read-only", color: "yellow" },
-    { mode: "closed", color: "red" },
+  const MODES: { mode: SiteMode; hint: string }[] = [
+    { mode: "open", hint: "anyone can draw" },
+    { mode: "read-only", hint: "drawing paused, the gallerys open" },
+    { mode: "closed", hint: "a holding page for everyone" },
   ];
 
   const site = $derived(await siteMode());
+  const data = $derived(await summaries());
+  const counts = $derived({
+    creatures: data.corpses.length,
+    sections: data.sections.length,
+    hidden: data.sections.filter((item) => item.hidden).length + data.corpses.filter((item) => item.hidden).length,
+    hearts: [...data.sections, ...data.corpses].reduce((total, item) => total + item.likes, 0),
+  });
+
   let message = $state<string | null>(null);
   let browser = $state<ReturnType<typeof Browser>>();
 
@@ -36,7 +42,7 @@
     if (mode !== "open" && !confirm(`set the site to ${mode}?`)) return;
     return run(async () => {
       await setSiteMode(mode);
-      return `site is now ${mode}`;
+      return `the site is ${mode} now`;
     });
   }
 
@@ -51,88 +57,240 @@
 
 <Seo title="admin" noindex />
 
-<div class="admin">
-  <Panel class="admin-index">
-    <div class="top">
-      <div>
-        <h1>site mode: {site.mode}</h1>
-        <p class="note">
-          {#if Date.parse(site.at) === 0}
-            default (never changed)
-          {:else}
-            {site.reason === "budget" ? "set by the budget hook" : "set manually"} ▪ {new Date(site.at).toLocaleString()}
-          {/if}
-        </p>
-      </div>
-      <div class="modes">
+<div class="desk">
+  <header class="head">
+    <h1>backstage</h1>
+    <p class="mono">the club's switchboard ▪ {new Date().toLocaleDateString()}</p>
+  </header>
+
+  <div class="dash">
+    <section class="paper mode" data-mode={site.mode}>
+      <p class="mono eyebrow">site mode</p>
+      <p class="state">{site.mode}</p>
+      <p class="mono note">
+        {#if Date.parse(site.at) === 0}
+          default (never changed)
+        {:else}
+          {site.reason === "budget" ? "set by the budget hook" : "set by hand"} ▪ {new Date(site.at).toLocaleString()}
+        {/if}
+      </p>
+
+      <div class="modes" role="group" aria-label="site mode">
         {#each MODES as option (option.mode)}
-          <Button color={option.color} onclick={() => changeMode(option.mode)} text={option.mode} />
+          <button
+            class="stamp mode-stamp"
+            class:current={site.mode === option.mode}
+            data-mode={option.mode}
+            aria-pressed={site.mode === option.mode}
+            title={option.hint}
+            onclick={() => changeMode(option.mode)}>{option.mode}</button
+          >
         {/each}
       </div>
-    </div>
-  </Panel>
+    </section>
 
-  <Browser bind:this={browser} />
-
-  <Activity onreveal={reveal} />
-
-  <Integrity onreveal={reveal} />
-
-  <details class="tools">
-    <summary>tools</summary>
-    <Panel class="admin-index">
-      <div class="modes">
-        <Button color="red" onclick={reset} text="reset all likes" />
-        <form method="POST" action="/admin/logout">
-          <Button type="submit" text="sign out" />
-        </form>
-      </div>
-    </Panel>
-  </details>
+    <section class="paper stats">
+      <p class="mono eyebrow">at a glance</p>
+      <dl>
+        <div><dt>creatures</dt><dd>{counts.creatures}</dd></div>
+        <div><dt>sections</dt><dd>{counts.sections}</dd></div>
+        <div><dt>hidden</dt><dd>{counts.hidden}</dd></div>
+        <div><dt>hearts</dt><dd>{counts.hearts}</dd></div>
+      </dl>
+    </section>
+  </div>
 
   {#if message}
-    <Panel class="admin-index"><p role="status">{message}</p></Panel>
+    <p class="paper message" role="status">{message}</p>
   {/if}
+
+  <Browser bind:this={browser} />
+  <Activity onreveal={reveal} />
+  <Integrity onreveal={reveal} />
+
+  <details class="paper tools">
+    <summary class="mono">tools</summary>
+    <div class="tools-row">
+      <button class="stamp danger" onclick={reset}>reset all likes</button>
+      <form method="POST" action="/admin/logout">
+        <button class="stamp" type="submit">sign out</button>
+      </form>
+    </div>
+  </details>
 </div>
 
-<style lang="scss">
-  .admin {
-    max-width: 1200px;
-    margin: 0 auto;
-    // Clears the site nav, which floats over the page corners.
-    padding: calc(60px + 40px / 3 * 2) calc(40px / 3) calc(40px / 3);
+<style>
+  .desk {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 16px;
   }
 
-  .admin :global(.panel) {
-    max-width: none;
-  }
-
-  .top {
+  .head {
     display: flex;
+    align-items: baseline;
     flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    width: 100%;
+    gap: 4px 18px;
+    margin-bottom: 2px;
   }
 
-  .modes {
+  .head h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .head p {
+    margin: 0;
+  }
+
+  .eyebrow {
+    margin: 0 0 2px;
+  }
+
+  .dash {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .dash > .paper {
+    padding: 16px 18px 18px;
+  }
+
+  .mode {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .state {
+    margin: 2px 0 4px;
+    font-size: 2.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+  }
+
+  .mode[data-mode="open"] .state {
+    color: var(--blue);
+  }
+
+  .mode[data-mode="read-only"] .state {
+    color: var(--orange);
+  }
+
+  .mode[data-mode="closed"] .state {
+    color: var(--red);
   }
 
   .note {
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
+    margin: 0;
+  }
+
+  /* the three choices: stamps, the current one filled in */
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .mode-stamp {
+    font-size: 0.8125rem;
+    padding: 4px 12px;
+    --r: -1.5deg;
+    cursor: pointer;
+  }
+
+  .mode-stamp.current[data-mode="open"] {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  .mode-stamp.current[data-mode="read-only"] {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #fff;
+  }
+
+  .mode-stamp.current[data-mode="closed"] {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+
+  .stats dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+    margin: 10px 0 0;
+  }
+
+  .stats dl > div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+
+  .stats dd {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .stats dt {
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+  }
+
+  .message {
+    margin: 0;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--blue);
+  }
+
+  .tools {
+    padding: 14px 18px 16px;
   }
 
   .tools summary {
     cursor: pointer;
-    font-size: 0.875rem;
-    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .tools-row form {
+    display: inline-flex;
+  }
+
+  .stamp.danger {
+    color: var(--red);
+    border-color: rgba(244, 78, 59, 0.55);
+  }
+
+  .stamp.danger:hover {
+    background: rgba(244, 78, 59, 0.06);
+  }
+
+  @media (max-width: 760px) {
+    .dash {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

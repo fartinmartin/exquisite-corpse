@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { Collection, SectionType } from "@ecc/firestore";
   import { SvelteSet } from "svelte/reactivity";
-  import Button from "#lib/components/button.svelte";
-  import Panel from "#lib/components/panel.svelte";
   import { adminThumb, filterItems, isSection, type Item, type Sort, type Visibility } from "./admin-items.ts";
   import { setHidden, summaries } from "./admin.remote";
   import ItemPanel from "./item-panel.svelte";
@@ -151,17 +149,23 @@
     action();
   }
 
-  // Keep the focused card on screen while moving with the keyboard.
+  // Keep the focused card on screen while moving with the keyboard (not on load).
+  let jumped = false;
   $effect(() => {
-    document.querySelector(`[data-index="${focus}"]`)?.scrollIntoView({ block: "nearest" });
+    const index = focus;
+    if (!jumped) {
+      jumped = true;
+      return;
+    }
+    document.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
   });
 </script>
 
 <svelte:window {onkeydown} />
 
-<Panel class="admin-index browser-controls">
+<section class="paper browser-controls">
   <div class="controls">
-    <p class="counts">
+    <p class="counts mono">
       {counts.sections} sections ▪ {counts.corpses} corpses ▪ {counts.hidden} hidden
     </p>
 
@@ -170,19 +174,26 @@
         <button
           class="chip"
           class:active={collection === option.value}
+          aria-pressed={collection === option.value}
           onclick={() => filter(() => (collection = option.value))}>{option.label}</button
         >
       {/each}
       <span class="sep"></span>
       {#each VISIBILITIES as option (option)}
-        <button class="chip" class:active={visibility === option} onclick={() => filter(() => (visibility = option))}
-          >{option}</button
+        <button
+          class="chip"
+          class:active={visibility === option}
+          aria-pressed={visibility === option}
+          onclick={() => filter(() => (visibility = option))}>{option}</button
         >
       {/each}
       <span class="sep"></span>
       {#each SORTS as option (option)}
-        <button class="chip" class:active={sort === option} onclick={() => filter(() => (sort = option))}
-          >{option}</button
+        <button
+          class="chip"
+          class:active={sort === option}
+          aria-pressed={sort === option}
+          onclick={() => filter(() => (sort = option))}>{option}</button
         >
       {/each}
     </div>
@@ -190,8 +201,11 @@
     {#if collection === "sections"}
       <div class="row">
         {#each TYPES as option (option)}
-          <button class="chip" class:active={type === option} onclick={() => filter(() => (type = option))}
-            >{option}</button
+          <button
+            class="chip"
+            class:active={type === option}
+            aria-pressed={type === option}
+            onclick={() => filter(() => (type = option))}>{option}</button
           >
         {/each}
       </div>
@@ -205,23 +219,25 @@
       oninput={(event) => filter(() => (search = event.currentTarget.value))}
     />
 
-    <p class="hint">{items.length} shown ▪ {SHORTCUTS}</p>
+    <p class="hint mono">
+      {items.length} shown <span class="keys">▪ {SHORTCUTS}</span>
+    </p>
   </div>
-</Panel>
+</section>
 
 {#if selected.size > 0}
-  <Panel class="admin-index bulk" color="blue">
+  <section class="paper bulk">
     <div class="row">
       <strong>{selected.size} selected</strong>
-      <Button disabled={busy} onclick={() => hideMany([...selected], true)} text="hide" />
-      <Button disabled={busy} color="green" onclick={() => hideMany([...selected], false)} text="unhide" />
-      <Button onclick={() => selected.clear()} text="clear" />
+      <button class="stamp" disabled={busy} onclick={() => hideMany([...selected], true)}>hide</button>
+      <button class="stamp good" disabled={busy} onclick={() => hideMany([...selected], false)}>unhide</button>
+      <button class="stamp" onclick={() => selected.clear()}>clear</button>
     </div>
-  </Panel>
+  </section>
 {/if}
 
 {#if message}
-  <Panel class="admin-index"><p role="status">{message}</p></Panel>
+  <p class="paper message" role="status">{message}</p>
 {/if}
 
 <div class="workspace" class:with-panel={openItem}>
@@ -273,136 +289,234 @@
 
 {#if shown.length < items.length}
   <div class="more">
-    <Button onclick={() => (limit += PAGE)} text={`show more (${items.length - shown.length} left)`} />
+    <button class="stamp" onclick={() => (limit += PAGE)}>show more ({items.length - shown.length} left)</button>
   </div>
 {/if}
 
-<style lang="scss">
+<style>
+  .browser-controls {
+    padding: 14px 16px 16px;
+  }
+
   .controls {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 10px;
     width: 100%;
+  }
+
+  .counts {
+    margin: 0;
   }
 
   .row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
   }
 
   .sep {
-    width: 1rem;
+    width: 8px;
   }
 
+  /* a filter is an underline, not a button: it changes what you're looking at */
   .chip {
-    padding: 0.125rem 0.5rem;
-    border: 2px solid var(--black);
-    font-size: 0.875rem;
+    padding: 2px 7px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition:
+      color 150ms,
+      border-color 150ms;
+  }
 
-    &.active {
-      background: var(--black);
-      color: var(--white);
-    }
+  .chip:hover {
+    color: var(--ink);
+  }
+
+  .chip.active {
+    color: var(--blue);
+    border-color: var(--blue);
   }
 
   input[type="search"] {
     width: 100%;
-    padding: 0.5rem;
-    border: 2px solid var(--black);
-    background: var(--white);
+    padding: 7px 0;
+    font: inherit;
+    font-size: 0.9375rem;
+    border-bottom: 1.5px dashed var(--sky-line);
+    transition: border-color 150ms;
   }
 
-  .counts,
-  .hint {
-    font-size: 0.875rem;
+  input[type="search"]:focus {
+    outline: none;
+    border-color: var(--blue);
+  }
+
+  input[type="search"]::placeholder {
+    color: var(--ink-soft);
   }
 
   .hint {
-    opacity: 0.6;
+    opacity: 0.7;
+  }
+
+  .keys {
+    display: none;
+  }
+
+  @media (min-width: 820px) {
+    .keys {
+      display: inline;
+    }
+  }
+
+  .bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+  }
+
+  .bulk .row {
+    gap: 12px;
+  }
+
+  .bulk strong {
+    font-weight: 500;
+  }
+
+  .message {
+    margin: 0;
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--blue);
   }
 
   .workspace {
     display: grid;
-    gap: 1rem;
-    margin-top: 1rem;
+    gap: 16px;
+  }
 
-    &.with-panel {
-      grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
-      align-items: start;
+  .workspace.with-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    align-items: start;
+  }
 
-      @media (max-width: 800px) {
-        grid-template-columns: 1fr;
-      }
+  @media (max-width: 860px) {
+    .workspace.with-panel {
+      grid-template-columns: 1fr;
+    }
+
+    /* the panel is a drawer on phones: the grid is too tall to scroll past */
+    aside {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 4;
+      max-height: 82svh;
+      overflow-y: auto;
+      padding: 24px 12px 12px;
+      background: linear-gradient(to top, var(--sky) 55%, rgba(222, 235, 255, 0));
     }
   }
 
   aside {
     position: sticky;
-    top: 1rem;
+    top: 16px;
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
     align-content: start;
+  }
+
+  .grid > p {
+    font-family: var(--mono);
+    color: var(--ink-soft);
   }
 
   .card {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border: 2px solid transparent;
+    gap: 4px;
+    padding: 6px;
+    border: 1.5px dashed transparent;
+    border-radius: 2px;
+  }
 
-    &.focused {
-      border-color: var(--blue);
-    }
+  .card.focused {
+    border-color: var(--blue);
+  }
 
-    &.hidden img {
-      opacity: 0.35;
-    }
+  .card.hidden img {
+    opacity: 0.35;
   }
 
   .thumb {
     position: relative;
     display: block;
+    cursor: pointer;
+  }
 
-    img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 2px solid var(--black);
-      background: var(--white);
-    }
+  .thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--paper);
+    border: 2px solid var(--light-blue);
+    box-shadow: 2px 2px 0 0 var(--blue);
   }
 
   .badge {
     position: absolute;
-    top: 0.25rem;
-    left: 0.25rem;
-    padding: 0 0.25rem;
+    top: 5px;
+    left: 5px;
+    padding: 1px 6px;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: #fff;
     background: var(--red);
-    color: var(--white);
-    font-size: 0.75rem;
+    rotate: -3deg;
   }
 
   .caption {
     display: flex;
-    gap: 0.375rem;
+    gap: 6px;
     align-items: start;
     font-size: 0.8125rem;
     overflow-wrap: anywhere;
+    cursor: pointer;
+  }
 
-    small {
-      display: block;
-      opacity: 0.6;
-    }
+  .caption input {
+    margin-top: 3px;
+    accent-color: var(--blue);
+  }
+
+  .caption small {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   .more {
-    margin-top: 1rem;
+    display: flex;
+  }
+
+  .stamp.good {
+    color: #4f7a00;
+    border-color: rgba(79, 122, 0, 0.45);
+  }
+
+  .stamp.good:hover {
+    background: rgba(79, 122, 0, 0.06);
   }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import Seo from "#lib/components/seo.svelte";
+  import Seo from "#lib/seo.svelte";
   import { thumbUrl, ogImage } from "#lib/thumbs.ts";
   import { tiltFor } from "#lib/corpse/folds.ts";
   import { LABELS } from "#lib/corpse/types.ts";
