@@ -12,6 +12,7 @@ the existing Firebase project (`exquisite-corpse-club`).
 | `packages/lexicons` | `@ecc/lexicons` | Valibot schemas + inferred TS types. Source of truth for all data shapes. |
 | `packages/firestore` | `@ecc/firestore` | Firestore domains: `Sections`, `Corpses`, `Likes`, `Admin`, `Thumbs`, `Drawing`, `Integrity`, `Audit`. Server-only. |
 | `packages/core` | `@ecc/core` | Canvas composition, thumb/OG rendering, admin token signing. No SvelteKit, Netlify or native canvas dependency. |
+| `packages/loom` | `@ecc/loom` | Loom index + backend for the atproto rebuild: tables, functions, client, fixtures. Replaces `@ecc/firestore` for new code. Server-only. |
 | `packages/app` | `@ecc/app` | SvelteKit app. Routes, remote functions, UI, Netlify glue. |
 | `packages/scripts` | `@ecc/scripts` | One-off Firestore tooling (migrations, integrity, clone). |
 
@@ -64,6 +65,7 @@ Without Firebase credentials, `ECC_FIXTURES=1 pnpm dev` serves in-memory data.
 
 - `packages/app/AGENTS.md` — SvelteKit config, data flow, deploy.
 - `packages/firestore/AGENTS.md` — domains, legacy drawing adapter, credentials.
+- `packages/loom/AGENTS.md` — index tables, draw orchestration, loom asks, the `link:` dependency.
 - `packages/core/AGENTS.md` — rendering split and exports.
 - `packages/lexicons/AGENTS.md`, `packages/scripts/AGENTS.md`.
 - `docs/plans/` — long-running plans with a "Resume here" section.

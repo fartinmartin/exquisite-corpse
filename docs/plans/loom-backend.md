@@ -104,14 +104,14 @@ Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstr
 
 | # | Ask | Why | Blocks | Status / loom ref |
 |---|---|---|---|---|
-| L1 | **Publish into more than one repo, including a service repo.** One mutation, run by a guest (no DID) or by a signed-in user, must publish the section into the club repo (guest) or the user's repo, *and* the corpse into the club repo. The club's credential is held on the server. Today `target.repo === actor.did` is enforced (`packages/core/src/repo/facade.ts`, `resolver.ts`). | D2 | 3, 6 | open |
+| L1 | **Publish into more than one repo, including a service repo.** One mutation, run by a guest (no DID) or by a signed-in user, must publish the section into the club repo (guest) or the user's repo, *and* the corpse into the club repo. The club's credential is held on the server. Today `target.repo === actor.did` is enforced (`packages/core/src/repo/facade.ts`, `resolver.ts`). | D2 | 3, 6 | open — Phase 3 uses two actor contexts in one app mutation; the outbox path still needs an answer |
 | L2 | **Serverless Postgres + scheduled flush.** `createPostgresStore` on Netlify DB (a networked pool) with one pinned connection per transaction. A durable outbox flushed by a scheduled function, with no long-lived process. A recipe in loom's adapters guide. | D5 | 7 | open |
 | L3 | **OAuth on serverless.** `atprotoOAuth` with `postgresOAuthStores` on Netlify functions. Client metadata for production, deploy previews (changing hostnames) and a local loopback client for development. Session cookies working with SvelteKit remote functions. | D2, D8, D10 | 5, 7 | open |
 | L4 | **Rebuild the index from repos.** A read-model provider that pages `com.atproto.repo.listRecords` over a set of DIDs and collections into the index (backfill and `reconcile`). Write-through rows from the outbox and rebuilt rows must agree, without the `_loomIndex` "remote row" marker fighting the rows our app wrote. | D3, D13 | 6 | open |
-| L5 | **Ordered publishes with CIDs.** A corpse record needs `strongRef`s (URI + CID) to section records that are published in the same mutation. That needs an outbox ordering and dependency rule, or a way to fill CIDs in at flush time. | D7 | 6 | open |
+| L5 | **Ordered publishes with CIDs.** A corpse record needs `strongRef`s (URI + CID) to section records that are published in the same mutation. That needs an outbox ordering and dependency rule, or a way to fill CIDs in at flush time. | D7 | 6 | open — the memory repo returns no CID, so the index derives one from the record JSON |
 | L6 | **Blob-backed fields.** Publish a record whose field is a blob built from row data (the drawing JSON) when the outbox flushes, so the upload and the record land together and the blob isn't garbage-collected. Must work on Postgres without `blobs-fs`. | D6 | 6 | open |
 | L7 | **npm alpha.** Publish `@loom-sdk/*` as `0.x-alpha`. The owner decides the npm org, provenance, LICENSE and `private` flag; the loom agent prepares everything else. | D11 | 7 | open — owner |
-| L8 | **Query primitives ECC needs.** A random visible row (there's no sort index on Postgres), and a count of like rows per subject, plus `legacyLikes`, for display and "most liked" sorting. Loom-native answers are preferred over app-side scans. | gallery, likes | 3 | open |
+| L8 | **Query primitives ECC needs.** A random visible row (there's no sort index on Postgres), and a count of like rows per subject, plus `legacyLikes`, for display and "most liked" sorting. Loom-native answers are preferred over app-side scans. | gallery, likes | 3 | open — Phase 3 scans the index for random picks and like counts |
 | L9 | **Handle ↔ DID resolution.** A cached resolver for `/@handle` routes, so handle changes don't break links. Exposed on the loom identity port if it isn't already. | D9 | 4 | open |
 | L10 | **Bulk import with publish.** The Phase 8 one-time import: about 500 records written into the club repo with given rkeys, in chunks, idempotent, with index rows that match. | D12 | 8 | open |
 | L11 | **Validate records with external refs and blobs.** `assertValidLexiconDoc`/`assertValidRecord` compile only the one document (`new Lexicons([doc])`), so a record lexicon that refs `com.atproto.repo.strongRef` (corpse thirds, like subjects) cannot be validated; a blob field validates only as a `BlobRef` (CID instance), not as record JSON. `recordLexicon` also can't express refs, blobs or `defs`. | D7 | 2, 6 | open |
@@ -120,6 +120,10 @@ Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstr
 
 | Date | Phase | Edge | Workaround used (if any) | Loom ask |
 |---|---|---|---|---|
+| 2026-12-10 | 3 | One loom handler writes one actor's repo, but a signed-in draw also needs the corpse in the club repo. | The `@ecc/loom` client calls two loom contexts (artist, then club) inside one app mutation; no foreign publish. | L1 |
+| 2026-12-10 | 3 | The memory repo returns no CID on publish. | The index derives a CIDv1 (dag-cbor, sha-256) from the record JSON; a real PDS supplies the authoritative CID. | L5 |
+| 2026-12-10 | 3 | No random-row or grouped-count primitive, so random siblings and like counts scan the index. | App-side scan over the small index; replace with the L8 primitive. | L8 |
+| 2026-12-10 | 3 | Attaching the published lexicon still fails on strongRef/blob fields (L11), so publishes carry no `lexicon`. | Publish without it; the Phase 2 tests validate the lexicons and sample records. | L11 |
 | 2026-12-10 | 2 | `assertValidRecord` says "Lexicon not found: lex:com.atproto.repo.strongRef" for corpse and like records; blob fields fail with "Record/drawing should be a blob ref" unless a `BlobRef` with a CID instance is passed. | The test validates the lexicon JSON with loom, then validates the sample records with `@atproto/lexicon` plus the canonical strongRef document and `jsonToIpld`. | L11 |
 
 ## Phases
@@ -323,7 +327,10 @@ Needs L10. The agent writes the script and the runbook, and runs only the steps 
 - [x] Phase 0: owner inputs listed above; waiting on the owner to start the loom agent.
 - [x] Phase 1: worktree `../exquisite-corpse-loom` on `loom`, cut from `2027` at `1ab1b55`; baseline green.
 - [x] Phase 2: three record lexicons and the index shapes; generated JSON committed; 10 unit tests pass.
-- [ ] Phase 3: `@ecc/loom` with the memory store (needs L1, L8 and L11).
+- [x] Phase 3: `@ecc/loom` memory backend, index tables, draw/assembly, likes, moderation, audit, integrity, fixtures; 9 tests pass.
+- [ ] Phase 4: the app on `@ecc/loom` (fixtures).
+
+**Phase 3 (2026-12-10, `loom` at the Phase 3 commit):** `@ecc/loom` owns the index tables and the loom functions; `createClient` is the app-facing surface. A draw calls `saveSection` as the artist (or the club for a guest), then `assembleCorpse` as the club. `ECC_FIXTURES=1` seeds the index through `seedFixtures`, including one corpse with a missing middle for the tombstone path. **Reset likes (D8):** the action now clears only the frozen `legacyLikes` counts; like records are never deleted. The package `link:`s `../loom` until L7, so it needs a built sibling checkout; it is not wired into the app until Phase 4.
 
 **Phase 2 (2026-12-10, `loom` at the Phase 2 commit):** `club.exquisitecorpse.section` uses `type`/`title`/optional `artist`/a `drawing` blob/`createdAt`; `club.exquisitecorpse.corpse` pins `top`/`mid`/`bot` to strongRefs; `club.exquisitecorpse.like` pins `subject`. Sections and corpses use `key: "any"` because Phase 8 writes Firestore ids as rkeys; likes use `key: "tid"`. No record field is numeric. Generated JSON is committed and `pnpm lexicons:generate` is deterministic. The tests need the built sibling loom checkout until L7.
 

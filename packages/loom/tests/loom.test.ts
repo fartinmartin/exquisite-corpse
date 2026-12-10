@@ -1,0 +1,206 @@
+import { describe, expect, it } from "vitest";
+import { createMemoryBackend, seedFixtures } from "../src/index.js";
+import { createClient } from "../src/client.js";
+import { fixtureDrawing } from "../src/fixtures.js";
+import { SECTION_COLLECTION } from "../src/constants.js";
+import type { CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
+
+const CLUB = "did:plc:clubexquisitecorpse00000";
+const ARTIST = "did:plc:artistexquisitecorpse00";
+const ADMIN = "did:plc:adminexquisitecorpse000";
+const NOW = Date.parse("2026-12-10T12:00:00.000Z");
+
+async function setup(perType = 3) {
+  const env = await createMemoryBackend({
+    clubDid: CLUB,
+    now: () => NOW,
+    random: () => 0.5,
+  });
+  await seedFixtures(env.store, { clubDid: CLUB, perType, now: () => NOW });
+  const client = createClient(env.backend, { clubDid: CLUB, random: () => 0.5 });
+  return { ...env, client };
+}
+
+function drawing(type: "top" | "mid" | "bot"): string {
+  return JSON.stringify(fixtureDrawing(type, 11));
+}
+
+const repoNames = (repo: { records: readonly { uri: string; collection: string }[] } | undefined) =>
+  (repo?.records ?? []).map((record) => record.uri);
+
+describe("draws", () => {
+  it("a guest draw publishes the section and corpse into the club repo", async () => {
+    const { client, repos } = await setup();
+    const { section, corpse } = await client.Sections.draw(CLUB, {
+      type: "top",
+      title: "guest hat",
+      artist: "anon-a",
+      drawingJson: drawing("top"),
+    });
+
+    expect(section.did).toBe(CLUB);
+    expect(section.artist).toBe("anon-a");
+    expect(corpse).not.toBeNull();
+    expect(corpse!.did).toBe(CLUB);
+
+    const club = repoNames(repos.get(CLUB));
+    expect(club).toContain(section.uri);
+    expect(club).toContain(corpse!.uri);
+
+    const records = repos.get(CLUB)!.records;
+    const record = records.find((entry) => entry.uri === section.uri)!.record as {
+      type: string;
+      drawing: { mimeType: string };
+    };
+    expect(record.type).toBe("top");
+    expect(record.drawing.mimeType).toBe("application/json");
+  });
+
+  it("a signed-in draw puts the section in the artist repo and the corpse in the club repo", async () => {
+    const { client, repos } = await setup();
+    const { section, corpse } = await client.Sections.draw(ARTIST, {
+      type: "mid",
+      title: "artist middle",
+      artist: "",
+      drawingJson: drawing("mid"),
+    });
+
+    expect(section.did).toBe(ARTIST);
+    expect(corpse!.did).toBe(CLUB);
+    expect(repoNames(repos.get(ARTIST))).toContain(section.uri);
+    expect(repoNames(repos.get(ARTIST))).not.toContain(corpse!.uri);
+    expect(repoNames(repos.get(CLUB))).toContain(corpse!.uri);
+  });
+});
+
+describe("moderation", () => {
+  it("hiding a section hides the corpses it is in, and unhiding brings them back", async () => {
+    const { client, client: corpses } = await setup();
+    const page = await corpses.Corpses.list({ limit: 1 });
+    const corpse = page.items[0]!;
+    const detail = (await corpses.Corpses.detail(corpse.uri)) as CorpseWithPanels;
+    const sectionUri = detail.panels.top.section!.uri;
+
+    const changed = await client.Admin.hide(ADMIN, "sections", sectionUri);
+    expect(changed).toContain(corpse.uri);
+    expect(await client.Corpses.detail(corpse.uri)).toBeNull();
+    expect(await client.Corpses.detail(corpse.uri, true)).not.toBeNull();
+
+    await client.Admin.unhide(ADMIN, "sections", sectionUri);
+    expect(await client.Corpses.detail(corpse.uri)).not.toBeNull();
+
+    const audit = await client.Admin.audit();
+    expect(audit.some((row) => row.action === "hide" && row.did === ADMIN)).toBe(true);
+  });
+
+  it("delete removes only club records, never an artist's record", async () => {
+    const { client, repos } = await setup();
+    const drawn = await client.Sections.draw(ARTIST, {
+      type: "bot",
+      title: "artist bot",
+      artist: "",
+      drawingJson: drawing("bot"),
+    });
+
+    const removed = await client.Admin.remove(ADMIN, "sections", drawn.section.uri);
+    expect(removed).toBe(true);
+    expect(repoNames(repos.get(ARTIST))).toContain(drawn.section.uri);
+    expect(await client.Sections.detail(drawn.section.uri, true)).toBeNull();
+
+    const guest = await client.Sections.draw(CLUB, {
+      type: "bot",
+      title: "guest bot",
+      artist: "anon-b",
+      drawingJson: drawing("bot"),
+    });
+    expect(repoNames(repos.get(CLUB))).toContain(guest.section.uri);
+    await client.Admin.remove(ADMIN, "sections", guest.section.uri);
+    expect(repoNames(repos.get(CLUB))).not.toContain(guest.section.uri);
+  });
+});
+
+describe("likes", () => {
+  it("toggles a like record in the liker's repo", async () => {
+    const { client, repos } = await setup();
+    const section = (await client.Sections.list({ limit: 1 })).items[0]!;
+
+    const liked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
+    expect(liked.liked).toBe(true);
+    expect(repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like"))).toBe(true);
+
+    const unliked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
+    expect(unliked.liked).toBe(false);
+    expect(repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like"))).toBe(false);
+  });
+
+  it("adds legacy counts to like records", async () => {
+    const { client, store } = await setup();
+    const section = (await client.Sections.list({ limit: 1 })).items[0]!;
+
+    const before = await client.Likes.state(section.uri, ARTIST);
+    expect(before.likes).toBe(section.legacyLikes ?? 0);
+
+    await client.Likes.toggle(ARTIST, section.uri, section.cid);
+    const after = await client.Likes.state(section.uri, ARTIST);
+    expect(after.likes).toBe((section.legacyLikes ?? 0) + 1);
+
+    const reset = await client.Admin.resetLegacyLikes(ADMIN);
+    expect(reset).toBeGreaterThan(0);
+  });
+});
+
+describe("reads", () => {
+  it("picks random visible siblings and never the hidden or excluded section", async () => {
+    const { client, backend } = await setup();
+    const visible = await client.Sections.list({ limit: 100 });
+    const target = visible.items.find((item) => item.type === "top")!;
+
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const sibling = (await backend.as({ did: CLUB as never }).call("randomSibling", {
+        type: "mid",
+        excludeUri: target.uri,
+        includeHidden: false,
+      })) as SectionIndex | null;
+      expect(sibling).not.toBeNull();
+      expect(sibling!.type).toBe("mid");
+      expect(sibling!.uri).not.toBe(target.uri);
+      expect(sibling!.hidden).toBe(false);
+    }
+  });
+
+  it("pages without overlap and keeps hidden rows out of the public list", async () => {
+    const { client } = await setup(4);
+    const first = await client.Sections.list({ limit: 3 });
+    const second = await client.Sections.list({ offset: 3, limit: 3 });
+
+    expect(first.page).toBe(0);
+    expect(second.page).toBe(1);
+    expect(new Set([...first.items, ...second.items].map((item) => item.uri)).size).toBe(
+      first.items.length + second.items.length,
+    );
+    expect(first.items.every((item) => !item.hidden)).toBe(true);
+
+    const all = await client.Sections.list({ limit: 100, includeHidden: true });
+    expect(all.items.some((item) => item.hidden)).toBe(true);
+    expect(all.items.length).toBeGreaterThan((await client.Sections.list({ limit: 100 })).items.length);
+  });
+
+  it("keeps a corpse public with a tombstone when a panel is missing or changed", async () => {
+    const { client, store } = await setup();
+    const page = await client.Corpses.list({ limit: 100 });
+    const broken = page.items.find((item) => item.title.includes("missing middle"))!;
+    const detail = (await client.Corpses.detail(broken.uri)) as CorpseWithPanels;
+    expect(detail.panels.mid.state).toBe("missing");
+    expect(detail.panels.top.state).toBe("present");
+
+    const top = detail.panels.top.section!;
+    await store.transaction(async (tx) => {
+      const row = await tx.get("sections", top.rkey);
+      await tx.put("sections", { ...row!, cid: "bafyreichangedchangedchangedchangedchanged" } as never);
+    });
+
+    const changed = (await client.Corpses.detail(broken.uri)) as CorpseWithPanels;
+    expect(changed.panels.top.state).toBe("changed");
+    expect(changed.panels.top.section?.cid).toBe("bafyreichangedchangedchangedchangedchanged");
+  });
+});

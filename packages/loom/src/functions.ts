@@ -1,0 +1,539 @@
+import { ValidationError, asId, v, type Ctx } from "@loom-sdk/app";
+import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
+import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
+import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionRow } from "./model.js";
+import { newRkey, recordCid } from "./rkeys.js";
+
+export interface FunctionOptions {
+  readonly clubDid: string;
+  readonly now?: () => number;
+  readonly random?: () => number;
+}
+
+type CtxTables = Ctx<typeof tables>;
+
+const iso = (options: FunctionOptions): string => new Date(options.now?.() ?? Date.now()).toISOString();
+
+function sectionUri(did: string, rkey: string): string {
+  return `at://${did}/${SECTION_COLLECTION}/${rkey}`;
+}
+
+export function toSection(row: SectionRow): SectionIndex {
+  return {
+    did: row.did,
+    rkey: row.rkey,
+    uri: row.uri,
+    cid: row.cid,
+    type: row.type as SectionType,
+    title: row.title,
+    ...(row.artist === "" ? {} : { artist: row.artist }),
+    createdAt: row.createdAt,
+    drawing: JSON.parse(row.drawingJson) as DrawingData,
+    ...(row.legacyLikes > 0 ? { legacyLikes: row.legacyLikes } : {}),
+    hidden: row.hidden,
+    ...(row.hiddenBy === "" ? {} : { hiddenBy: row.hiddenBy }),
+  };
+}
+
+export function toCorpse(row: CorpseRow): CorpseIndex {
+  return {
+    did: row.did,
+    rkey: row.rkey,
+    uri: row.uri,
+    cid: row.cid,
+    title: row.title,
+    createdAt: row.createdAt,
+    ...(row.legacyLikes > 0 ? { legacyLikes: row.legacyLikes } : {}),
+    hidden: row.hidden,
+    ...(row.hiddenBy === "" ? {} : { hiddenBy: row.hiddenBy }),
+  };
+}
+
+function panel(ref: { uri: string; cid: string }, section: SectionRow | undefined): CorpsePanel {
+  if (section === undefined) return { ref, state: "missing" };
+  if (section.cid !== ref.cid) return { ref, state: "changed", section: toSection(section) };
+  return { ref, state: "present", section: toSection(section) };
+}
+
+async function panelRows(ctx: CtxTables, row: CorpseRow): Promise<CorpseWithPanels> {
+  const refs = {
+    top: { uri: row.topUri, cid: row.topCid },
+    mid: { uri: row.midUri, cid: row.midCid },
+    bot: { uri: row.botUri, cid: row.botCid },
+  };
+
+  const panels = {} as Record<SectionType, CorpsePanel>;
+  for (const type of SECTION_TYPES) {
+    const section = await ctx.db.sections.where({ uri: refs[type].uri }).first();
+    panels[type] = panel(refs[type], section);
+  }
+
+  return { ...toCorpse(row), panels };
+}
+
+function checkType(value: string): SectionType {
+  if (!isSectionType(value)) throw new ValidationError({ message: `unknown section type: ${value}` });
+  return value;
+}
+
+function checkCollection(value: string): Collection {
+  if (!isCollection(value)) throw new ValidationError({ message: `unknown collection: ${value}` });
+  return value;
+}
+
+function parseDrawing(json: string): DrawingData {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    throw new ValidationError({ message: "drawing is not valid JSON" });
+  }
+  if (typeof value !== "object" || value === null || !Array.isArray((value as DrawingData).paths)) {
+    throw new ValidationError({ message: "drawing is not a canvas-paint DrawingData" });
+  }
+  return value as DrawingData;
+}
+
+/** Inserts, updates and deletes stage their own publish through the handler. */
+export function createFunctions(options: FunctionOptions) {
+  const now = () => iso(options);
+  const random = options.random ?? Math.random;
+
+  const saveSection = app.mutation({
+    input: {
+      type: v.string(),
+      title: v.string(),
+      artist: v.string(),
+      drawingJson: v.string(),
+    },
+    handler: async (ctx, input): Promise<SectionIndex> => {
+      const type = checkType(input.type);
+      const drawing = parseDrawing(input.drawingJson);
+      const actor = await ctx.auth.requireActor();
+      const rkey = newRkey(random);
+      const uri = sectionUri(actor.did, rkey);
+
+      const drawingJson = JSON.stringify(drawing);
+      const blob = await ctx.atproto.uploadBlob({
+        data: new TextEncoder().encode(drawingJson),
+        type: "application/json",
+      });
+
+      const record = {
+        $type: SECTION_COLLECTION,
+        type,
+        title: input.title,
+        ...(input.artist === "" ? {} : { artist: input.artist }),
+        drawing: blob,
+        createdAt: now(),
+      };
+      const published = await ctx.atproto.publish({
+        kind: "repo",
+        repo: actor.did,
+        collection: SECTION_COLLECTION,
+        rkey,
+        record,
+      });
+
+      const row = await ctx.db.sections.insert({
+        id: asId<"sections">(rkey),
+        did: actor.did,
+        rkey,
+        uri: published.uri,
+        cid: published.cid ?? recordCid(record),
+        type,
+        title: input.title,
+        artist: input.artist,
+        drawingJson,
+        createdAt: now(),
+        legacyLikes: 0,
+        hidden: false,
+        hiddenBy: "",
+      });
+
+      return toSection(row);
+    },
+  });
+
+  const assembleCorpse = app.mutation({
+    input: {
+      title: v.string(),
+      topUri: v.string(),
+      topCid: v.string(),
+      midUri: v.string(),
+      midCid: v.string(),
+      botUri: v.string(),
+      botCid: v.string(),
+    },
+    handler: async (ctx, input): Promise<CorpseIndex> => {
+      const actor = await ctx.auth.requireActor();
+      const rkey = newRkey(random);
+      const record = {
+        $type: CORPSE_COLLECTION,
+        top: { uri: input.topUri, cid: input.topCid },
+        mid: { uri: input.midUri, cid: input.midCid },
+        bot: { uri: input.botUri, cid: input.botCid },
+        title: input.title,
+        createdAt: now(),
+      };
+      const published = await ctx.atproto.publish({
+        kind: "repo",
+        repo: actor.did,
+        collection: CORPSE_COLLECTION,
+        rkey,
+        record,
+      });
+
+      const row = await ctx.db.corpses.insert({
+        id: asId<"corpses">(rkey),
+        did: actor.did,
+        rkey,
+        uri: published.uri,
+        cid: published.cid ?? recordCid(record),
+        title: input.title,
+        createdAt: now(),
+        topUri: input.topUri,
+        topCid: input.topCid,
+        midUri: input.midUri,
+        midCid: input.midCid,
+        botUri: input.botUri,
+        botCid: input.botCid,
+        legacyLikes: 0,
+        hidden: false,
+        hiddenBy: "",
+      });
+
+      return toCorpse(row);
+    },
+  });
+
+  const getSection = app.query({
+    input: { uri: v.string(), includeHidden: v.boolean() },
+    handler: async (ctx, input): Promise<SectionIndex | null> => {
+      const row = await ctx.db.sections.where({ uri: input.uri }).first();
+      if (row === undefined) return null;
+      if (row.hidden && !input.includeHidden) return null;
+      return toSection(row);
+    },
+  });
+
+  const getCorpse = app.query({
+    input: { uri: v.string(), includeHidden: v.boolean() },
+    handler: async (ctx, input): Promise<CorpseWithPanels | null> => {
+      const row = await ctx.db.corpses.where({ uri: input.uri }).first();
+      if (row === undefined) return null;
+      if (row.hidden && !input.includeHidden) return null;
+      return panelRows(ctx, row);
+    },
+  });
+
+  const listSections = app.query({
+    input: {
+      offset: v.number(),
+      limit: v.number(),
+      type: v.string(),
+      includeHidden: v.boolean(),
+    },
+    handler: async (ctx, input): Promise<GalleryPageOf<SectionIndex>> => {
+      const page = Math.max(0, Math.floor(input.offset / Math.max(1, input.limit)));
+      const where = {
+        ...(input.type === "" ? {} : { type: input.type }),
+        ...(input.includeHidden ? {} : { hidden: false }),
+      };
+      const rows = await ctx.db.sections
+        .query({ where, orderBy: { by: "createdAt", direction: "desc" }, offset: input.offset, limit: input.limit + 1 })
+        .collect();
+      return {
+        items: rows.slice(0, input.limit).map(toSection),
+        page,
+        hasMore: rows.length > input.limit,
+      };
+    },
+  });
+
+  const listCorpses = app.query({
+    input: { offset: v.number(), limit: v.number(), includeHidden: v.boolean() },
+    handler: async (ctx, input): Promise<GalleryPageOf<CorpseIndex>> => {
+      const page = Math.max(0, Math.floor(input.offset / Math.max(1, input.limit)));
+      const where = input.includeHidden ? {} : { hidden: false };
+      const rows = await ctx.db.corpses
+        .query({ where, orderBy: { by: "createdAt", direction: "desc" }, offset: input.offset, limit: input.limit + 1 })
+        .collect();
+      return {
+        items: rows.slice(0, input.limit).map(toCorpse),
+        page,
+        hasMore: rows.length > input.limit,
+      };
+    },
+  });
+
+  /**
+   * L8: a random visible sibling. There is no loom-native random query yet, so
+   * this scans the (small) index. Replace with the loom primitive when it lands.
+   */
+  const randomSibling = app.query({
+    input: { type: v.string(), excludeUri: v.string(), includeHidden: v.boolean() },
+    handler: async (ctx, input): Promise<SectionIndex | null> => {
+      const type = checkType(input.type);
+      const rows = await ctx.db.sections
+        .query({ where: { type, ...(input.includeHidden ? {} : { hidden: false }) } })
+        .collect();
+      const candidates = rows.filter((row) => row.uri !== input.excludeUri);
+      if (candidates.length === 0) return null;
+      const picked = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))]!;
+      return toSection(picked);
+    },
+  });
+
+  const like = app.mutation({
+    input: { subjectUri: v.string(), subjectCid: v.string() },
+    handler: async (ctx, input): Promise<LikeState> => {
+      const actor = await ctx.auth.requireActor();
+      const existing = await ctx.db.likes.where({ did: actor.did, subjectUri: input.subjectUri }).first();
+      if (existing === undefined) {
+        const rkey = newRkey(random);
+        const record = {
+          $type: LIKE_COLLECTION,
+          subject: { uri: input.subjectUri, cid: input.subjectCid },
+          createdAt: now(),
+        };
+        const published = await ctx.atproto.publish({
+          kind: "repo",
+          repo: actor.did,
+          collection: LIKE_COLLECTION,
+          rkey,
+          record,
+        });
+        await ctx.db.likes.insert({
+          id: asId<"likes">(rkey),
+          did: actor.did,
+          rkey,
+          uri: published.uri,
+          cid: published.cid ?? recordCid(record),
+          subjectUri: input.subjectUri,
+          subjectCid: input.subjectCid,
+          createdAt: now(),
+        });
+      }
+      return likeStateFor(ctx, input.subjectUri, actor.did);
+    },
+  });
+
+  const unlike = app.mutation({
+    input: { subjectUri: v.string() },
+    handler: async (ctx, input): Promise<LikeState> => {
+      const actor = await ctx.auth.requireActor();
+      const rows = await ctx.db.likes.where({ did: actor.did, subjectUri: input.subjectUri }).collect();
+      for (const row of rows) {
+        await ctx.atproto.publish({
+          kind: "repo",
+          repo: actor.did,
+          collection: LIKE_COLLECTION,
+          rkey: row.rkey,
+          operation: "delete",
+          record: { $type: LIKE_COLLECTION, subject: { uri: row.subjectUri, cid: row.subjectCid } },
+        });
+        await ctx.db.likes.delete(row.id);
+      }
+      return likeStateFor(ctx, input.subjectUri, actor.did);
+    },
+  });
+
+  const likeState = app.query({
+    input: { subjectUri: v.string(), liker: v.string() },
+    handler: async (ctx, input): Promise<LikeState> => likeStateFor(ctx, input.subjectUri, input.liker),
+  });
+
+  const setHidden = app.mutation({
+    input: { collection: v.string(), uri: v.string(), hidden: v.boolean(), by: v.string() },
+    handler: async (ctx, input): Promise<{ changed: string[] }> => {
+      const collection = checkCollection(input.collection);
+      const changed: string[] = [];
+      if (collection === "corpses") {
+        const row = await ctx.db.corpses.where({ uri: input.uri }).first();
+        if (row === undefined) return { changed };
+        await ctx.db.corpses.update(row.id, { hidden: input.hidden, hiddenBy: input.hidden ? input.by : "" });
+        changed.push(row.uri);
+        return { changed };
+      }
+
+      const row = await ctx.db.sections.where({ uri: input.uri }).first();
+      if (row === undefined) return { changed };
+      await ctx.db.sections.update(row.id, { hidden: input.hidden, hiddenBy: input.hidden ? input.by : "" });
+      changed.push(row.uri);
+
+      const all = await ctx.db.corpses.query({ where: {} }).collect();
+      const cause = `section:${input.uri}`;
+      for (const corpse of all) {
+        const uses = corpse.topUri === input.uri || corpse.midUri === input.uri || corpse.botUri === input.uri;
+        if (!uses) continue;
+        if (input.hidden) {
+          if (corpse.hidden) continue;
+          await ctx.db.corpses.update(corpse.id, { hidden: true, hiddenBy: cause });
+          changed.push(corpse.uri);
+        } else if (corpse.hiddenBy === cause) {
+          await ctx.db.corpses.update(corpse.id, { hidden: false, hiddenBy: "" });
+          changed.push(corpse.uri);
+        }
+      }
+      return { changed };
+    },
+  });
+
+  /** D4: delete the index row, and the repo record only when it is the club's. */
+  const removeItem = app.mutation({
+    input: { collection: v.string(), uri: v.string() },
+    handler: async (ctx, input): Promise<{ deleted: boolean; recordDeleted: boolean }> => {
+      const collection = checkCollection(input.collection);
+
+      const removeRecord = async (did: string, rkey: string): Promise<boolean> => {
+        if (did !== options.clubDid) return false;
+        const actor = await ctx.auth.requireActor();
+        await ctx.atproto.publish({
+          kind: "repo",
+          repo: actor.did,
+          collection: collection === "sections" ? SECTION_COLLECTION : CORPSE_COLLECTION,
+          rkey,
+          operation: "delete",
+          record: { $type: collection === "sections" ? SECTION_COLLECTION : CORPSE_COLLECTION },
+        });
+        return true;
+      };
+
+      if (collection === "sections") {
+        const row = await ctx.db.sections.where({ uri: input.uri }).first();
+        if (row === undefined) return { deleted: false, recordDeleted: false };
+        const recordDeleted = await removeRecord(row.did, row.rkey);
+        await ctx.db.sections.delete(row.id);
+        return { deleted: true, recordDeleted };
+      }
+
+      const row = await ctx.db.corpses.where({ uri: input.uri }).first();
+      if (row === undefined) return { deleted: false, recordDeleted: false };
+      const recordDeleted = await removeRecord(row.did, row.rkey);
+      await ctx.db.corpses.delete(row.id);
+      return { deleted: true, recordDeleted };
+    },
+  });
+
+  const recordAudit = app.mutation({
+    input: {
+      action: v.string(),
+      collection: v.string(),
+      idsJson: v.string(),
+      cascadedJson: v.string(),
+      detail: v.string(),
+      undoes: v.string(),
+    },
+    handler: async (ctx, input): Promise<AuditRow> => {
+      const actor = await ctx.auth.requireActor();
+      return ctx.db.auditActions.insert({
+        did: actor.did,
+        at: now(),
+        action: input.action,
+        collection: input.collection,
+        idsJson: input.idsJson,
+        cascadedJson: input.cascadedJson,
+        detail: input.detail,
+        undoneBy: "",
+        undoes: input.undoes,
+      });
+    },
+  });
+
+  const recentAudit = app.query({
+    input: { limit: v.number() },
+    handler: async (ctx, input): Promise<readonly AuditRow[]> =>
+      ctx.db.auditActions.query({ orderBy: { by: "at", direction: "desc" }, limit: input.limit }).collect(),
+  });
+
+  const summaries = app.query({    input: {},
+    handler: async (ctx) => {
+      const [sectionRows, corpseRows, likeRows] = await Promise.all([
+        ctx.db.sections.query({ where: {} }).collect(),
+        ctx.db.corpses.query({ where: {} }).collect(),
+        ctx.db.likes.query({ where: {} }).collect(),
+      ]);
+      const legacy = (rows: readonly { legacyLikes: number }[]) => rows.reduce((total, row) => total + row.legacyLikes, 0);
+      return {
+        sections: sectionRows.length,
+        corpses: corpseRows.length,
+        hidden:
+          sectionRows.filter((row) => row.hidden).length + corpseRows.filter((row) => row.hidden).length,
+        hearts: legacy([...sectionRows, ...corpseRows]) + likeRows.length,
+      };
+    },
+  });
+
+  /**
+   * D8: "reset likes" only clears the frozen Firestore-era counts. Real likes
+   * are records in other repos and are never deleted by an admin action.
+   */
+  const resetLegacyLikes = app.mutation({
+    input: {},
+    handler: async (ctx): Promise<{ updated: number }> => {
+      let updated = 0;
+      const sectionRows = await ctx.db.sections.query({ where: {} }).collect();
+      for (const row of sectionRows) {
+        if (row.legacyLikes === 0) continue;
+        await ctx.db.sections.update(row.id, { legacyLikes: 0 });
+        updated += 1;
+      }
+      const corpseRows = await ctx.db.corpses.query({ where: {} }).collect();
+      for (const row of corpseRows) {
+        if (row.legacyLikes === 0) continue;
+        await ctx.db.corpses.update(row.id, { legacyLikes: 0 });
+        updated += 1;
+      }
+      return { updated };
+    },
+  });
+
+  const integrity = app.query({
+    input: {},
+    handler: async (ctx) => {
+      const rows = await ctx.db.corpses.query({ where: {} }).collect();
+      const broken: { corpse: CorpseIndex; panels: CorpseWithPanels["panels"] }[] = [];
+      for (const row of rows) {
+        const withPanels = await panelRows(ctx, row);
+        if (SECTION_TYPES.some((type) => withPanels.panels[type].state !== "present")) {
+          broken.push({ corpse: toCorpse(row), panels: withPanels.panels });
+        }
+      }
+      return broken;
+    },
+  });
+
+  return {
+    saveSection,
+    assembleCorpse,
+    getSection,
+    getCorpse,
+    listSections,
+    listCorpses,
+    randomSibling,
+    like,
+    unlike,
+    likeState,
+    setHidden,
+    removeItem,
+    recordAudit,
+    recentAudit,
+    summaries,
+    resetLegacyLikes,
+    integrity,
+  };
+}
+
+async function likeStateFor(ctx: CtxTables, subjectUri: string, liker: string): Promise<LikeState> {
+  const rows = await ctx.db.likes.where({ subjectUri }).collect();
+  const subject =
+    (await ctx.db.sections.where({ uri: subjectUri }).first()) ??
+    (await ctx.db.corpses.where({ uri: subjectUri }).first());
+  return {
+    likes: (subject?.legacyLikes ?? 0) + rows.length,
+    liked: liker !== "" && rows.some((row) => row.did === liker),
+  };
+}
+
+export type EccFunctions = ReturnType<typeof createFunctions>;
