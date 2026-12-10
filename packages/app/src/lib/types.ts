@@ -41,6 +41,8 @@ export interface Corpse {
 
 export interface CorpseWithSections extends Corpse {
   panels: Partial<Record<SectionType, SectionWithDrawing>>;
+  /** Thirds whose section is gone or changed since the record was pinned (D4). */
+  takenBack: SectionType[];
 }
 
 export interface SectionDetail {

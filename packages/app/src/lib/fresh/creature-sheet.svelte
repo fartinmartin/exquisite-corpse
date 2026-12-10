@@ -45,6 +45,7 @@
     {#key corpse.id}
       <Fold
         panels={corpse.panels}
+        tombstones={corpse.takenBack}
         {plan}
         delay={drawn ? 750 : 250}
         baseName={drawn ? "drawn-third" : undefined}

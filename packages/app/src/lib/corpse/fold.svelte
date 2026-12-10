@@ -36,6 +36,8 @@
      * themselves stroke by stroke, each after its own delay.
      */
     playback?: { key: number; thirds: Partial<Record<SectionType, { delay: number; duration: number }>> };
+    /** Thirds whose record is gone or changed: a tombstone, not a drawing. */
+    tombstones?: SectionType[];
   };
 
   let {
@@ -52,7 +54,10 @@
     startOpen = false,
     baseName,
     playback,
+    tombstones = [],
   }: Props = $props();
+
+  const takenBack = $derived(new Set(tombstones));
 
   // svelte-ignore state_referenced_locally
   const opened = new SvelteSet<SectionType>(startOpen ? plan.order : []);
@@ -141,9 +146,16 @@
 
 {#snippet panel(type: SectionType)}
   {@const drawing = panels[type]?.drawing}
+  {@const tombstone = takenBack.has(type)}
   <div class="panel" data-type={type}>
-    <div class="face front" data-crease={creases[type]} data-blank={drawing ? undefined : ""}>
-      {#if drawing}
+    <div class="face front" data-crease={creases[type]} data-blank={drawing || tombstone ? undefined : ""}>
+      {#if tombstone}
+        <div class="tombstone" role="note" aria-label="this third was taken back by its artist">
+          <span class="mono">this third</span>
+          <span class="was">was taken back</span>
+          <span class="mono">by its artist</span>
+        </div>
+      {:else if drawing}
         {@const play = playback?.thirds[type]}
         <Drawing {drawing} replayKey={play ? playback!.key : 0} delay={play?.delay} duration={play?.duration} />
       {/if}
@@ -226,6 +238,39 @@
   .face :global(canvas) {
     width: 100%;
     height: 100%;
+  }
+
+  /* a third whose record is gone or changed: a quiet tombstone in the site's
+     own type, not the blank hatching (that is for a third nobody has drawn). */
+  .front {
+    container-type: inline-size;
+  }
+
+  .tombstone {
+    position: absolute;
+    inset: 9% 7%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    text-align: center;
+    color: var(--ink-soft);
+    background: #fff;
+    border: 1.5px dashed var(--sky-line);
+    rotate: -0.6deg;
+  }
+
+  .tombstone .mono {
+    font-size: clamp(8px, 2.6cqw, 12px);
+    letter-spacing: 0.02em;
+  }
+
+  .tombstone .was {
+    font-weight: 600;
+    font-size: clamp(12px, 4.4cqw, 22px);
+    letter-spacing: -0.015em;
+    color: var(--ink);
   }
 
   /* a third nobody has drawn here (e.g. a section page before it unfolds

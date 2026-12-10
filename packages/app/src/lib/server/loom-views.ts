@@ -49,10 +49,15 @@ export function corpseView(corpse: CorpseIndex): Corpse {
 
 export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections {
   const panels: CorpseWithSections["panels"] = {};
+  const takenBack: SectionType[] = [];
   for (const type of TYPES) {
     const panel = corpse.panels[type];
-    if (panel.section !== undefined && panel.state !== "missing") {
+    // A strongRef pins one version: a changed record is shown as taken back,
+    // not as its new drawing (D4, pending the owner's default decision).
+    if (panel.state === "present" && panel.section !== undefined) {
       panels[type] = sectionWithDrawing(panel.section);
+    } else {
+      takenBack.push(type);
     }
   }
   return {
@@ -72,6 +77,7 @@ export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections
     hidden: corpse.hidden,
     ...(corpse.hiddenBy === undefined ? {} : { hiddenBy: corpse.hiddenBy }),
     panels,
+    takenBack,
   };
 }
 
