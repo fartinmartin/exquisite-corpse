@@ -3,20 +3,20 @@
 **Decision (2026-11-26):** the from-scratch prototype at `/fresh` is the
 direction for exquisite corpse club.
 
-**Status (2026-12-10):** promoted on `fresh-promote`, which is the promotion
-alone (the port onto the site's routes). `fresh` is the design/lab/testing
-branch: the port, the admin re-skin, the header work and the `/fresh/lab/tools`
-workshop. `firestore` stays untouched until `fresh-promote` merges; `fresh` is
-a sandbox and never merges as is.
+**Status (2026-12-10):** promoted on `2027`, which is the promotion alone (the
+port onto the site's routes). `lab` is the design/lab/testing branch: the port,
+the admin re-skin, the header work and the `/fresh/lab/tools` workshop.
+`firestore` stays untouched until `2027` merges; `lab` is a sandbox and never
+merges as is.
 
-**Branches:** `fresh-promote` is the adoption, cut at "promote /fresh to the
-site's routes" — it can go to `firestore` on its own. `fresh` carries everything
-designed after that split. The prototype itself lived on `fresh`, cut from
-`firestore`, carrying only the settled work, ported (not merged) from
+**Branches:** `2027` is the adoption, cut at "promote /fresh to the site's
+routes" — it can go to `firestore` on its own. `lab` carries everything designed
+after that split. The prototype itself was built on `lab` (formerly `fresh`),
+cut from `firestore`, carrying only the settled work, ported (not merged) from
 `feat/layout-lab`. The older explorations (brand lab, moodboard, fold lab, links
 lab, doodle/fold votes, `lib/kit`, `lib/ui`, the first redesign of the old
 pages) stay in the archive tags, along with `ux-playground`'s polish of the old
-pages. `fresh-promote` also carries the `og`/core-move commits from `firestore`.
+pages. `2027` also carries the `og`/core-move commits from `firestore`.
 
 ## What the site is
 
@@ -249,7 +249,7 @@ change in that one component.
 - [x] Delete what it replaces: the old pages and their components
       (`lib/components`: canvas-panel, section-picker, toolbar, save-modal,
       help, nav, pixel cursor, …), their static icons, and the `/fresh/lab`
-      workshop (kept on `fresh`).
+      workshop (kept on `lab`).
 - [x] Restyle `/admin` to match: own layout, a dashboard row (site mode +
       at-a-glance counts), the browser/activity/data-check cards and the login
       sheet. `lib/styles/global.scss` remains the base reset.
