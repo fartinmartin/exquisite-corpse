@@ -1,4 +1,4 @@
-import type { SectionType } from "@ecc/firestore";
+import type { SectionType } from "#lib/types.ts";
 import type { DrawingData } from "@ecc/lexicons";
 
 export const TYPES: SectionType[] = ["top", "mid", "bot"];

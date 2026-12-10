@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { LikeState } from "@ecc/firestore";
+  import type { LikeState } from "#lib/types.ts";
   import type { DrawingData } from "@ecc/lexicons";
   import type { Snippet } from "svelte";
   import { getLikeState, toggleLike } from "#lib/likes.remote.ts";
@@ -10,6 +10,8 @@
   type Props = {
     collection: "sections" | "corpses";
     id: string;
+    /** The record URI: like state is keyed on the loom record, not its rkey. */
+    uri: string;
     /** Count from the (CDN-cached) page data, shown until this visitor's state loads. */
     likes: number;
     /** Panels to stack top to bottom for the download: one for a section, three for a creature. */
@@ -21,7 +23,7 @@
     children?: Snippet;
   };
 
-  let { collection, id, likes: publicLikes, drawings, filename, href, children }: Props = $props();
+  let { collection, id, uri, likes: publicLikes, drawings, filename, href, children }: Props = $props();
 
   /** This visitor's state for `id`; `null` until fetched after hydration. */
   let own = $state<(LikeState & { id: string }) | null>(null);
@@ -36,11 +38,11 @@
 
   // Browser only, so cached page HTML never carries per-visitor state.
   $effect(() => {
-    const target = { collection, id };
+    const target = { collection, uri };
     const call = ++token;
     getLikeState(target).then(
       (state) => {
-        if (call === token) own = { ...state, id: target.id };
+        if (call === token) own = { ...state, id };
       },
       () => {} // best-effort: the public count stays on screen
     );
@@ -49,17 +51,17 @@
   async function like() {
     if (busy) return;
     busy = true;
-    const target = { collection, id };
+    const target = { collection, uri };
     const before = { likes, liked };
     // optimistic: the heart fills right away
     own = { id, liked: !before.liked, likes: before.likes + (before.liked ? -1 : 1) };
     if (!before.liked) burst++;
     token++; // supersede any in-flight getLikeState
     try {
-      own = { ...(await toggleLike(target)), id: target.id };
+      own = { ...(await toggleLike(target)), id };
     } catch {
       // refused (e.g. the site is read-only) or offline: put it back
-      own = { ...before, id: target.id };
+      own = { ...before, id };
     } finally {
       busy = false;
     }

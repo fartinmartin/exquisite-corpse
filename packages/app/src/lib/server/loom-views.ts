@@ -1,0 +1,80 @@
+import type { CorpseIndex, CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
+import type { Corpse, CorpseWithSections, Section, SectionWithDrawing, SectionType } from "#lib/types.ts";
+import { TYPES } from "#lib/corpse/types.ts";
+import { CLUB_DID, CLUB_HANDLE, handleForDid } from "#lib/server/loom.ts";
+
+function sectionHref(did: string, rkey: string): string {
+  return `/@${handleForDid(did, CLUB_DID, CLUB_HANDLE)}/${rkey}`;
+}
+
+const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
+
+export function sectionView(section: SectionIndex): Section {
+  return {
+    id: section.rkey,
+    type: section.type,
+    title: section.title,
+    artist: section.artist ?? "",
+    date: section.createdAt,
+    likes: section.legacyLikes ?? 0,
+    cid: section.cid,
+    did: section.did,
+    uri: section.uri,
+    href: sectionHref(section.did, section.rkey),
+    featuredIn: [],
+    hidden: section.hidden,
+  };
+}
+
+export function sectionWithDrawing(section: SectionIndex): SectionWithDrawing {
+  return { ...sectionView(section), drawing: section.drawing };
+}
+
+/** A corpse for listings. Panel keys come only from the detail shape. */
+export function corpseView(corpse: CorpseIndex): Corpse {
+  return {
+    id: corpse.rkey,
+    title: corpse.title,
+    date: corpse.createdAt,
+    likes: corpse.legacyLikes ?? 0,
+    cid: corpse.cid,
+    did: corpse.did,
+    uri: corpse.uri,
+    href: `/c/${corpse.rkey}`,
+    sections: { top: "", mid: "", bot: "" },
+    hidden: corpse.hidden,
+    ...(corpse.hiddenBy === undefined ? {} : { hiddenBy: corpse.hiddenBy }),
+  };
+}
+
+export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections {
+  const panels: CorpseWithSections["panels"] = {};
+  for (const type of TYPES) {
+    const panel = corpse.panels[type];
+    if (panel.section !== undefined && panel.state !== "missing") {
+      panels[type] = sectionWithDrawing(panel.section);
+    }
+  }
+  return {
+    id: corpse.rkey,
+    title: corpse.title,
+    date: corpse.createdAt,
+    likes: corpse.legacyLikes ?? 0,
+    cid: corpse.cid,
+    did: corpse.did,
+    uri: corpse.uri,
+    href: `/c/${corpse.rkey}`,
+    sections: {
+      top: panelRkey(corpse.panels.top),
+      mid: panelRkey(corpse.panels.mid),
+      bot: panelRkey(corpse.panels.bot),
+    },
+    hidden: corpse.hidden,
+    ...(corpse.hiddenBy === undefined ? {} : { hiddenBy: corpse.hiddenBy }),
+    panels,
+  };
+}
+
+function panelRkey(panel: CorpseWithPanels["panels"][SectionType]): string {
+  return panel.state === "missing" ? "" : panel.section?.rkey ?? rkeyOf(panel.ref.uri);
+}

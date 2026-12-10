@@ -232,12 +232,14 @@ export function createFunctions(options: FunctionOptions) {
       offset: v.number(),
       limit: v.number(),
       type: v.string(),
+      did: v.string(),
       includeHidden: v.boolean(),
     },
     handler: async (ctx, input): Promise<GalleryPageOf<SectionIndex>> => {
       const page = Math.max(0, Math.floor(input.offset / Math.max(1, input.limit)));
       const where = {
         ...(input.type === "" ? {} : { type: input.type }),
+        ...(input.did === "" ? {} : { did: input.did as `did:${string}` }),
         ...(input.includeHidden ? {} : { hidden: false }),
       };
       const rows = await ctx.db.sections
@@ -282,6 +284,19 @@ export function createFunctions(options: FunctionOptions) {
       if (candidates.length === 0) return null;
       const picked = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))]!;
       return toSection(picked);
+    },
+  });
+
+  /** Every visible corpse that uses the section, newest first. */
+  const corpsesForSection = app.query({
+    input: { uri: v.string(), includeHidden: v.boolean() },
+    handler: async (ctx, input): Promise<CorpseIndex[]> => {
+      const rows = await ctx.db.corpses
+        .query({ where: input.includeHidden ? {} : { hidden: false }, orderBy: { by: "createdAt", direction: "desc" } })
+        .collect();
+      return rows
+        .filter((row) => row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri)
+        .map(toCorpse);
     },
   });
 
@@ -511,6 +526,7 @@ export function createFunctions(options: FunctionOptions) {
     getCorpse,
     listSections,
     listCorpses,
+    corpsesForSection,
     randomSibling,
     like,
     unlike,

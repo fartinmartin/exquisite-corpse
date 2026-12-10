@@ -2,7 +2,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { untrack } from "svelte";
-  import type { Corpse, CorpseWithSections, SectionWithDrawing } from "@ecc/firestore";
+  import type { Corpse, CorpseWithSections, SectionWithDrawing } from "#lib/types.ts";
   import { backFor } from "#lib/corpse/backs.ts";
   import Fold from "#lib/corpse/fold.svelte";
   import { hash, prng, randomFold } from "#lib/corpse/folds.ts";
@@ -180,7 +180,7 @@
     {#if failed}
       couldn't unfold that one, try again?
     {:else if current}
-      in <a class="squiggle" href={`/gallery/corpse/${current.id}`}>{current.title}</a>
+      in <a class="squiggle" href={current.href}>{current.title}</a>
       <span class="count">{step} of {last}</span>
     {:else if last > 0}
       in {last} {last === 1 ? "creature" : "creatures"}<span class="touch">, <span class="together">swipe to see {last === 1 ? "it" : "them"}</span></span>

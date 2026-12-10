@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SectionType } from "@ecc/firestore";
+  import type { SectionType } from "#lib/types.ts";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import type { BackId } from "./backs.ts";

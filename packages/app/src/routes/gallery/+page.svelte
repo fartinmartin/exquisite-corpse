@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from "$app/state";
   import Seo from "#lib/seo.svelte";
-  import type { Corpse, Section } from "@ecc/firestore";
+  import type { Corpse, Section } from "#lib/types.ts";
   import Swap from "#lib/fresh/swap.svelte";
   import { backFor } from "#lib/corpse/backs.ts";
   import { tiltFor } from "#lib/corpse/folds.ts";
@@ -65,7 +65,7 @@
   const toShelf = (index: number) =>
     index >= 0 && index < PARTS.length ? () => goto(shelfHref(PARTS[index].value)) : undefined;
 
-  const href = (item: Corpse | Section) => (isCorpses ? `/gallery/corpse/${item.id}` : `/gallery/section/${item.id}`);
+  const href = (item: Corpse | Section) => item.href;
 </script>
 
 <Seo title="gallery" description="checkout our masterpieces!" />

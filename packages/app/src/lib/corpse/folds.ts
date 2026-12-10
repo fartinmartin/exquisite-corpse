@@ -1,4 +1,4 @@
-import type { SectionType } from "@ecc/firestore";
+import type { SectionType } from "#lib/types.ts";
 import { TYPES } from "./types.ts";
 
 /**

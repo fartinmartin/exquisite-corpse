@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CorpseWithSections, SectionType } from "@ecc/firestore";
+  import type { CorpseWithSections, SectionType } from "#lib/types.ts";
   import { backFor } from "#lib/corpse/backs.ts";
   import Fold from "#lib/corpse/fold.svelte";
   import { hash, prng, randomFold } from "#lib/corpse/folds.ts";
@@ -59,7 +59,7 @@
     <Printed no={corpse.id} title={corpse.title} date={date(corpse.date)}>
       {#each credits as panel (panel.id)}
         <p>
-          <a class="squiggle" href={`/gallery/section/${panel.id}`} tabindex={turned ? 0 : -1}>{panel.title}</a>
+          <a class="squiggle" href={panel.href} tabindex={turned ? 0 : -1}>{panel.title}</a>
           <span class="by">by</span>
           <Artist name={panel.artist} tabindex={turned ? 0 : -1} />
         </p>

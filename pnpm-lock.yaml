@@ -26,6 +26,9 @@ importers:
       '@ecc/lexicons':
         specifier: workspace:*
         version: link:../lexicons
+      '@ecc/loom':
+        specifier: workspace:*
+        version: link:../loom
       '@fartinmartin/canvas-paint':
         specifier: ^1.2.0
         version: 1.2.0

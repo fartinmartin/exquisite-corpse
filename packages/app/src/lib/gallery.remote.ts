@@ -1,6 +1,7 @@
 import { query } from "$app/server";
 import * as v from "valibot";
-import { Corpses, Sections } from "@ecc/firestore";
+import { getLoom } from "#lib/server/loom.ts";
+import { corpseView, sectionView } from "#lib/server/loom-views.ts";
 
 const GalleryInput = v.object({
   filter: v.picklist(["corpses", "top", "mid", "bot"]),
@@ -10,18 +11,19 @@ const GalleryInput = v.object({
 });
 
 export const listGallery = query(GalleryInput, async (input) => {
+  const { client } = await getLoom();
   const pageSize = input.pageSize ?? (input.filter === "corpses" ? 9 : 21);
+  const offset = input.page * pageSize;
 
   if (input.filter === "corpses") {
-    const result = await Corpses.list({ sort: input.sort, page: input.page, pageSize });
-    return { kind: "corpses" as const, ...result };
+    const result = await client.Corpses.list({ offset, limit: pageSize });
+    const items = result.items.map(corpseView);
+    if (input.sort === "likes") items.sort((a, b) => b.likes - a.likes);
+    return { kind: "corpses" as const, items, page: result.page, hasMore: result.hasMore };
   }
 
-  const result = await Sections.list({
-    type: input.filter,
-    sort: input.sort,
-    page: input.page,
-    pageSize,
-  });
-  return { kind: "sections" as const, ...result };
+  const result = await client.Sections.list({ type: input.filter, offset, limit: pageSize });
+  const items = result.items.map(sectionView);
+  if (input.sort === "likes") items.sort((a, b) => b.likes - a.likes);
+  return { kind: "sections" as const, items, page: result.page, hasMore: result.hasMore };
 });

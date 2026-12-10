@@ -1,14 +1,14 @@
 <script lang="ts">
   import { page } from "$app/state";
   import Seo from "#lib/seo.svelte";
-  import type { SectionType } from "@ecc/firestore";
+  import type { SectionType } from "#lib/types.ts";
   import CreatureView from "#lib/fresh/creature-view.svelte";
   import { getCorpse } from "#lib/corpses.remote.ts";
   import { ogImage } from "#lib/thumbs.ts";
 
   const TYPES: SectionType[] = ["top", "mid", "bot"];
-  const id = $derived(page.params.id ?? "");
-  const corpse = $derived(await getCorpse(id));
+  const rkey = $derived(page.params.rkey ?? "");
+  const corpse = $derived(await getCorpse(rkey));
 
   /** "a, b, and c" */
   const artists = $derived(

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { beforeNavigate, goto } from "$app/navigation";
   import Seo from "#lib/seo.svelte";
-  import type { SectionType } from "@ecc/firestore";
+  import type { SectionType } from "#lib/types.ts";
   import type { DrawingData } from "@ecc/lexicons";
   import Peek from "#lib/corpse/peek.svelte";
   import { LABELS, TYPES } from "#lib/corpse/types.ts";
@@ -162,7 +162,7 @@
       // Straight to the creature page: this third zooms into its slot there
       // (view transition `drawn-third`), then the creature unfolds around it.
       try {
-        await goto(`/gallery/corpse/${result.corpseId}`, { state: { drawn: section } });
+        await goto(`/c/${result.corpseId}`, { state: { drawn: section } });
       } catch {
         stuck = true; // offer the link instead
       }
@@ -263,7 +263,7 @@
   {#if !paused && corpseId && stuck}
     <div class="below">
       <button class="squiggle mono-link" onclick={restart}>draw another</button>
-      <a class="circled done" href={`/gallery/corpse/${corpseId}`}>meet it <Arrow /><Circled /></a>
+      <a class="circled done" href={`/c/${corpseId}`}>meet it <Arrow /><Circled /></a>
     </div>
   {/if}
 </main>

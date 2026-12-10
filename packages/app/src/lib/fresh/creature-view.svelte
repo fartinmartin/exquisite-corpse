@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto, preloadCode } from "$app/navigation";
   import { page } from "$app/state";
-  import type { CorpseWithSections } from "@ecc/firestore";
+  import type { CorpseWithSections } from "#lib/types.ts";
   import { playbackPlan } from "#lib/corpse/playback.ts";
   import { LABELS, TYPES } from "#lib/corpse/types.ts";
   import { getCorpse } from "#lib/corpses.remote.ts";
@@ -23,7 +23,7 @@
    * `another`) navigates to the next creature's own URL, so every creature you
    * land on is shareable and the back button walks back through them.
    */
-  const href = $derived(`/gallery/corpse/${corpse.id}`);
+  const href = $derived(corpse.href);
 
   /** Arriving straight from the draw page: the third this visitor just drew. */
   const drawn = $derived(page.state.drawn);
@@ -88,7 +88,7 @@
         if (corpse.id !== current) return;
         const next = { from: current, id, corpse: getCorpse(id) };
         upcoming = next;
-        await Promise.all([next.corpse, preloadCode("/gallery/corpse/[id]")]);
+        await Promise.all([next.corpse, preloadCode("/c/[rkey]")]);
       } catch {
         upcoming = null; // "another" falls back to asking when pressed
       }
@@ -110,7 +110,7 @@
       // to it rather than dealing a different random one.
       if (page.route.id === "/") await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
       toss.next = from;
-      await goto(`/gallery/corpse/${id}`, { state: { another: from } });
+      await goto(`/c/${id}`, { state: { another: from } });
     } catch {
       failed = true;
     } finally {
@@ -145,6 +145,7 @@
       <Actions
         collection="corpses"
         id={corpse.id}
+        uri={corpse.uri}
         likes={corpse.likes}
         drawings={TYPES.flatMap((type) => corpse.panels[type]?.drawing ?? [])}
         filename={`${corpse.title}.png`}

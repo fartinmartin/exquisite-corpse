@@ -2,11 +2,12 @@ import { command, getRequestEvent, query } from "$app/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { joyful } from "joyful";
-import { Sections } from "@ecc/firestore";
 import { DrawingDataSchema, SectionTypeSchema, type DrawingData } from "@ecc/lexicons";
-import type { SectionType } from "@ecc/firestore";
+import { CORPSE_COLLECTION } from "@ecc/loom";
+import type { SectionType } from "#lib/types.ts";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
 import { requireWritable } from "#lib/server/writable.ts";
+import { CLUB_DID, clubUri, getLoom } from "#lib/server/loom.ts";
 
 const SIBLING_TYPES: Record<SectionType, SectionType[]> = {
   top: ["mid", "bot"],
@@ -24,16 +25,17 @@ export interface Sibling {
 
 /** Two random sections to draw against, for the section the artist picked. */
 export const getSiblings = query(SectionTypeSchema, async (type) => {
-  const sections = await Promise.all(SIBLING_TYPES[type].map(Sections.randomByType));
+  const { client } = await getLoom();
+  const sections = await Promise.all(SIBLING_TYPES[type].map((sibling) => client.Sections.random(sibling)));
   const siblings: Partial<Record<SectionType, Sibling>> = {};
 
   for (const section of sections) {
     if (!section) continue;
     siblings[section.type] = {
-      id: section.id,
+      id: section.rkey,
       type: section.type,
       title: section.title,
-      artist: section.artist,
+      artist: section.artist ?? "",
       drawing: section.drawing,
     };
   }
@@ -66,21 +68,20 @@ export const saveDrawing = command(SaveInput, async (input) => {
     event.cookies.get(GUEST_HANDLE_COOKIE) ||
     "anonymous";
 
-  const result = await Sections.save({
+  // Phase 4 draws as the club (a guest). Phase 5 sends the signed-in DID here.
+  const { client } = await getLoom();
+  const { section, corpse } = await client.Sections.draw(CLUB_DID, {
     type: input.type,
     title: input.title,
     artist,
-    drawing: input.drawing,
-    siblings: input.siblings,
+    drawingJson: JSON.stringify(input.drawing),
   });
-
-  if (result instanceof Sections.DrawingTooLargeError) error(413, result.message);
-  if (result instanceof Error) error(500, result.message);
+  if (corpse === null) error(409, "there aren't two other thirds to assemble yet");
 
   // Remember a typed artist name as the default for this visitor's next drawing.
   if (input.artist.trim()) {
     // The draw page reads this one, so it can't be httpOnly (SvelteKit's default).
     event.cookies.set(GUEST_HANDLE_COOKIE, artist, { ...COOKIE_OPTIONS, httpOnly: false });
   }
-  return result;
+  return { corpseId: corpse.rkey, sectionId: section.rkey, sectionUri: section.uri, corpseUri: clubUri(CORPSE_COLLECTION, corpse.rkey) };
 });

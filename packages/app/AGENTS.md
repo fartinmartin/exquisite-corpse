@@ -19,7 +19,10 @@ Two experimental flags are enabled:
 
 - **Reads** — `query` in a `*.remote.ts`: page-local ones sit next to the route
   (`draw/draw.remote.ts`), shared ones in `lib/` (`lib/corpses.remote.ts`,
-  `lib/sections.remote.ts`, `lib/gallery.remote.ts`).
+  `lib/sections.remote.ts`, `lib/gallery.remote.ts`, `lib/artist.remote.ts`).
+  Public data comes from `@ecc/loom` through the lazy backend in
+  `lib/server/loom.ts`; `lib/server/loom-views.ts` maps index shapes to the
+  view types in `lib/types.ts`.
 - **Writes** — `command` in the same place, called from event handlers. Every
   visitor-facing write calls `requireWritable()` first (`src/lib/server/writable.ts`);
   it can't live in the `handle` hook because remote requests carry a
@@ -29,11 +32,12 @@ Two experimental flags are enabled:
   only that snippet on the server. Use boundaries only for intentionally
   client-loaded UI.
 - **Auth-less identity** — `hooks.server.ts` sets `ecc_guest_handle` on `/draw`;
-  `ecc_guest_token` (httpOnly) is issued on first like. Likes are keyed by the
-  token; the handle is the default artist name.
+  it is the default artist name. Liking is read-only until Phase 5 adds atproto
+  sign-in (D8): `getLikeState` reports the legacy count and `toggleLike` refuses.
 - **Caching** — `hooks.server.ts` marks public pages and the public remote
-  queries (`listGallery`, `getSection`, `getCorpse`) as CDN-cacheable; per-visitor
-  state (like counts) comes from `getLikeState` after hydration.
+  queries (`listGallery`, `getSection`, `getCorpse`, `getArtist`) as
+  CDN-cacheable; per-visitor state (like counts) comes from `getLikeState` after
+  hydration.
 - **Admin** — `/admin` is guarded in `+page.server.ts`. The cookie is a signed
   timestamp keyed by `ECC_ADMIN_PASSWORD`; signing/verification lives in
   `@ecc/core` (`Admin`), the cookie and `error(401)` plumbing in
@@ -41,16 +45,20 @@ Two experimental flags are enabled:
 - **Site mode** — open / read-only / closed, stored per deploy in Netlify Blobs
   (`src/lib/server/site-mode.ts`) and changed from `/admin` or the budget hook.
 
-## Firestore
+## Firestore (temporary)
 
-All reads/writes go through `@ecc/firestore`; the app never builds a
-`firebase-admin` query itself. See `packages/firestore/AGENTS.md` for the domains,
+The public site reads `@ecc/loom`; `/admin` still uses `@ecc/firestore` until the
+admin slice of Phase 4, so the app depends on both for now. `ECC_FIXTURES=1`
+seeds the loom index (`packages/loom/src/fixtures.ts`) and admin is unavailable
+without Firebase. See `packages/firestore/AGENTS.md` for the Firestore domains,
 the legacy drawing adapter and credentials.
 
 ## Routes and shell
 
-- `/` home (a random creature), `/gallery` (the wall), `/gallery/corpse/[id]`,
-  `/gallery/section/[id]`, `/draw`, `/admin`.
+- `/` home (a random creature), `/gallery` (the wall), `/c/[rkey]` (a corpse),
+  `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
+  The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
+  Handle resolution is club-only until L9.
 - The site shell — header, doodles, toss transitions, tokens, Recursive font —
   is `routes/+layout.svelte`. `/admin` has its own layout with a sidebar
   (overview, browse, activity, data check) in the same brand primitives with no
@@ -96,9 +104,11 @@ pnpm dev                  # varlock injects secrets, then vite
 ECC_FIXTURES=1 pnpm dev   # in-memory sample data, no Firebase credentials needed
 ```
 
-Fixture mode lives in `packages/firestore/src/fixtures.ts` and is only active when
-`ECC_FIXTURES=1`. Firestore emulator: set `FIRESTORE_EMULATOR_HOST` +
-`GCLOUD_PROJECT` instead of the service-account variables.
+Fixture mode seeds the loom index (`packages/loom/src/fixtures.ts`) when
+`ECC_FIXTURES=1`; the old Firestore fixtures in
+`packages/firestore/src/fixtures.ts` still serve `/admin`. Firestore emulator:
+set `FIRESTORE_EMULATOR_HOST` + `GCLOUD_PROJECT` instead of the service-account
+variables.
 
 ## Deploy
 

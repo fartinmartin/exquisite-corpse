@@ -87,14 +87,20 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     detail: (uri: string, includeHidden = false) => sectionDetail(uri, includeHidden),
 
     async list(
-      input: { offset?: number; limit?: number; type?: string; includeHidden?: boolean } = {},
+      input: { offset?: number; limit?: number; type?: string; did?: string; includeHidden?: boolean } = {},
     ): Promise<GalleryPageOf<SectionIndex>> {
       return (await club.call("listSections", {
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
         type: input.type ?? "",
+        did: input.did ?? "",
         includeHidden: input.includeHidden ?? false,
       })) as GalleryPageOf<SectionIndex>;
+    },
+
+    /** A random visible section of one third; L8 replaces the index scan. */
+    async random(type: SectionType, excludeUri = ""): Promise<SectionIndex | null> {
+      return (await club.call("randomSibling", { type, excludeUri, includeHidden: false })) as SectionIndex | null;
     },
   };
 
@@ -118,6 +124,11 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       const section = await sectionDetail(uri, true);
       if (section === null) return null;
       return assemble(section);
+    },
+
+    /** Visible corpses that use this section, newest first. */
+    async forSection(uri: string): Promise<CorpseIndex[]> {
+      return (await club.call("corpsesForSection", { uri, includeHidden: false })) as CorpseIndex[];
     },
   };
 

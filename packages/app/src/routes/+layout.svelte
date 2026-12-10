@@ -20,13 +20,13 @@
   $effect(() => learned.load());
 
   /*
-   * Creature to creature (home, /gallery/corpse/[id], "random", back/forward):
+   * Creature to creature (home, /c/[rkey], "random", back/forward):
    * the sheet is tossed aside and the next one lands, still folded, then
    * unfolds. A dealt creature says which side it comes in from; back sends it
    * out that way again. Only between creature views: other navigations just
    * swap. Browsers without view transitions swap too.
    */
-  const CREATURE_ROUTES = new Set(["/", "/gallery/corpse/[id]"]);
+  const CREATURE_ROUTES = new Set(["/", "/c/[rkey]"]);
 
   const opposite = (side: Side): Side => (side === "left" ? "right" : "left");
 
@@ -38,7 +38,7 @@
     const from = navigation.from?.route.id ?? "";
     const to = navigation.to?.route.id ?? "";
     // reveal: the drawn third zooms into the creature page (no toss)
-    const settle = from === "/draw" && to === "/gallery/corpse/[id]";
+    const settle = from === "/draw" && to === "/c/[rkey]";
     if (!settle && (!CREATURE_ROUTES.has(from) || !CREATURE_ROUTES.has(to))) return;
     if (navigation.from?.url.href === navigation.to?.url.href) return;
 

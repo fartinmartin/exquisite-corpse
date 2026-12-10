@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SectionType } from "@ecc/firestore";
+  import type { SectionType } from "#lib/types.ts";
   import type { DrawingData } from "@ecc/lexicons";
   import type { Snippet } from "svelte";
   import Drawing from "./drawing.svelte";

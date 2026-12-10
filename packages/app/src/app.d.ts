@@ -10,7 +10,7 @@ declare global {
       another?: "left" | "right";
       /** Home, left via "random": the creature it was showing, so back returns to it. */
       pinned?: string;
-      /** /gallery/corpse/[id], arriving from the draw page: the third this visitor just drew. */
+      /** /c/[rkey], arriving from the draw page: the third this visitor just drew. */
       drawn?: "top" | "mid" | "bot";
     }
   }

@@ -9,8 +9,11 @@
   import SectionPlayer from "#lib/fresh/section-player.svelte";
   import { getSection, getSectionCreatures } from "#lib/sections.remote.ts";
 
-  const id = $derived(page.params.id ?? "");
-  const [result, creatures] = $derived(await Promise.all([getSection(id), getSectionCreatures(id)]));
+  const handle = $derived(page.params.handle ?? "");
+  const rkey = $derived(page.params.rkey ?? "");
+  const [result, creatures] = $derived(
+    await Promise.all([getSection({ handle, rkey }), getSectionCreatures({ handle, rkey })])
+  );
   const section = $derived(result.section);
 </script>
 
@@ -30,11 +33,12 @@
       <p class="byline">a {LABELS[section.type]} by <Artist name={section.artist} /></p>
       <Actions
         collection="sections"
-        {id}
+        id={section.id}
+        uri={section.uri}
         likes={section.likes}
         drawings={[section.drawing]}
         filename={`${section.title}.png`}
-        href={`/gallery/section/${section.id}`}
+        href={section.href}
       />
     </div>
   </div>
@@ -45,7 +49,7 @@
       <ul class="sections">
         {#each result.moreBy as other (other.id)}
           <li style:--tilt="{tiltFor(other.id, 2)}deg">
-            <a href={`/gallery/section/${other.id}`}>
+            <a href={other.href}>
               <img src={thumbUrl("sections", other)} alt={other.title} loading="lazy" decoding="async" />
               <span class="mono">{other.title} · {LABELS[other.type]}</span>
             </a>

@@ -1,4 +1,4 @@
-import type { Collection } from "@ecc/firestore";
+import type { Collection } from "#lib/types.ts";
 import type { Compose } from "@ecc/core";
 
 /** Set at build time from Netlify's `NETLIFY=true` build env (see vite.config.ts). */
@@ -31,12 +31,23 @@ const RENDER_VERSION = "r1";
 
 export interface ThumbRef {
   id: string;
-  thumbVersion: number;
+  /** Loom records key their URLs on the DID and record CID. */
+  did?: string;
+  cid?: string;
+  /** Firestore-era items (still used by the admin until it moves) key on a counter. */
+  thumbVersion?: number;
 }
 
-/** Versioned, cache-forever URL for a thumbnail rendered from the item's drawing(s). */
+/**
+ * Cache-forever URL for a thumbnail rendered from the item's drawing(s). A
+ * loom record uses its CID as the version and its DID as a path segment; a
+ * Firestore-era item keeps the old `/thumbs/<collection>/<id>` shape.
+ */
 export function thumbUrl(collection: Collection, item: ThumbRef): string {
-  return `/thumbs/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion}`;
+  if (item.did !== undefined && item.cid !== undefined) {
+    return `/thumbs/${collection}/${item.did}/${item.id}?v=${RENDER_VERSION}-${item.cid}`;
+  }
+  return `/thumbs/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion ?? 0}`;
 }
 
 function resized(source: string, width: number): string {
@@ -66,7 +77,10 @@ export function thumbAttrs(collection: Collection, item: ThumbRef) {
  */
 export function ogImage(collection: Collection, item: ThumbRef, origin: string): Compose.OgImage {
   return {
-    url: `${origin}/og/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion}`,
+    url:
+      item.did !== undefined && item.cid !== undefined
+        ? `${origin}/og/${collection}/${item.did}/${item.id}?v=${RENDER_VERSION}-${item.cid}`
+        : `${origin}/og/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion ?? 0}`,
     width: OG_WIDTH,
     height: OG_HEIGHT,
   };
