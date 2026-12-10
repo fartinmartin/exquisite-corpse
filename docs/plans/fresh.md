@@ -3,16 +3,16 @@
 **Decision (2026-11-26):** the from-scratch prototype at `/fresh` is the
 direction for exquisite corpse club.
 
-**Status (2026-12-05):** promoted on `fresh-promote`. The prototype's routes are
+**Status (2026-12-05):** promoted on `2027`. The prototype's routes are
 the site's routes now, its UI lives in `lib/fresh/`, and the old pages and
 components are gone (only `/admin` still wears the old styles). `firestore`
 stays untouched until this branch merges.
 
-**Branches:** the prototype lived on `fresh`, cut from `firestore`, carrying only the
+**Branches:** the prototype lived on `lab`, cut from `firestore`, carrying only the
 settled work, ported (not merged) from `feat/layout-lab`. The explorations
 (brand lab, moodboard, fold lab, links lab, doodle/fold votes, `lib/kit`,
 `lib/ui`, the first redesign of the old pages) stay in the archive tags, along
-with `ux-playground`'s polish of the old pages. `fresh-promote` also carries the
+with `ux-playground`'s polish of the old pages. `2027` also carries the
 `og`/core-move commits from `firestore`.
 
 ## What the site is
@@ -238,7 +238,7 @@ change in that one component.
 - [x] Delete what it replaces: the old pages and their components
       (`lib/components`: canvas-panel, section-picker, toolbar, save-modal,
       help, nav, pixel cursor, …), their static icons, and the `/fresh/lab`
-      workshop (kept on `fresh`).
+      workshop (kept on `lab`).
 - [ ] Restyle `/admin` to match; it still imports `lib/styles/global.scss`
       and `button`/`panel`/`seo`/`input`.
 - [ ] Run once against real Firestore: save, likes, corpse thumbnail.
