@@ -309,6 +309,52 @@ Needs L10. The agent writes the script and the runbook, and runs only the steps 
 6. Anything surprising, skipped or different from the plan, stated plainly.
 7. An updated "Resume here".
 
+## Owner inputs (Phase 0)
+
+- **Now:** start the loom agent in `/Users/Martin/code/loom` with the handoff prompt above, so it can answer L1–L10; ECC can work on Phase 2 (lexicons) while it does.
+- **Before Phase 5:** a throwaway atproto test account for OAuth. Vivarium (`pnpm run dev:pds` in loom) covers local development until then.
+- **Before Phase 7:** a Netlify DB for a deploy preview, the npm org for L7, the club account's handle and credentials (decide whether the club handle is `exquisitecorpse.club`), and `_lexicon` DNS TXT access for that domain; then the go-ahead to push `loom`.
+- **Before Phase 8:** production Netlify DB, the real club credentials, and the admin DIDs for `ECC_ADMIN_DIDS`.
+
 ## Resume here
 
-- [ ] Phase 0: list owner inputs; owner starts the loom agent.
+- [x] Phase 0: owner inputs listed above; waiting on the owner to start the loom agent.
+- [x] Phase 1: worktree `../exquisite-corpse-loom` on `loom`, cut from `2027` at `1ab1b55`; baseline green.
+- [ ] Phase 2: lexicons (`@ecc/lexicons` schemas + generated lexicon JSON).
+
+**Phase 1 baseline (2026-12-10, `loom` at `b00322b`):** `pnpm install` ok; `pnpm build` ok (lexicons → firestore → core → app); `pnpm check` 0 errors and 0 warnings in every package.
+
+**Runtime uses of `@ecc/firestore` in `packages/app`:**
+
+- `src/lib/gallery.remote.ts` — `Corpses.list`, `Sections.list`.
+- `src/lib/corpses.remote.ts` — `Corpses.get`, `Corpses.random`, `Corpses.randomId`, `Corpses.CorpseNotFoundError`.
+- `src/lib/sections.remote.ts` — `Sections.detail`, `Sections.creatures`, `Sections.SectionNotFoundError`.
+- `src/lib/likes.remote.ts` — `Likes.state`, `Likes.toggle`, `Likes.LikeTargetNotFoundError`.
+- `src/lib/fresh/doodles.remote.ts` — `Sections.list` (three picks, one per third).
+- `src/routes/draw/draw.remote.ts` — `Sections.randomByType`, `Sections.save`, `Sections.DrawingTooLargeError`.
+- `src/routes/admin/admin.remote.ts` — `Audit.record`, `Admin.summaries`, `Admin.setHidden`, `Admin.previewSectionDelete`, `Admin.previewCorpseDelete`, `Admin.removeSection`, `Admin.removeCorpse`, `Admin.sectionDrawing`, `Corpses.createFromSection`, `Corpses.rebuildThumb`, `Likes.resetAll`.
+- `src/routes/thumbs/[collection]/[id]/+server.ts` — `Thumbs.drawings`, `Thumbs.stored`, `Thumbs.ThumbNotFoundError`.
+- `src/routes/og/[collection]/[id]/+server.ts` — `Thumbs.drawings`, `Thumbs.ThumbNotFoundError`.
+- `packages/scripts` (Phase 8 tooling, not app runtime) — `Client`, `Integrity`, `Corpses`, `Drawing`, `LegacyDrawing`.
+
+**Type-only imports (`import type … from "@ecc/firestore"`):**
+
+- `src/lib/thumbs.ts` — `Collection`.
+- `src/lib/fresh/creature-view.svelte` — `CorpseWithSections`.
+- `src/lib/fresh/actions.svelte` — `LikeState`.
+- `src/lib/fresh/creature-sheet.svelte` — `CorpseWithSections`, `SectionType`.
+- `src/lib/fresh/section-player.svelte` — `Corpse`, `CorpseWithSections`, `SectionWithDrawing`.
+- `src/lib/corpse/{types.ts,peek.svelte,folds.ts,fold.svelte,playback.ts}` — `SectionType`.
+- `src/routes/gallery/+page.svelte` — `Corpse`, `Section`.
+- `src/routes/gallery/corpse/[id]/+page.svelte` — `SectionType`.
+- `src/routes/admin/browser.svelte` — `Collection`, `SectionType`.
+- `src/routes/admin/item-panel.svelte` — `Collection`, `Corpse`, `Section`.
+- `src/routes/admin/admin-items.ts` — `Collection`, `Corpse`, `Section`, `SectionType`.
+- `src/routes/draw/{+page.svelte,draw.remote.ts}` — `SectionType`.
+
+**Routes that move under D9:**
+
+- `src/routes/gallery/corpse/[id]` → `/c/[rkey]`; `src/routes/gallery/section/[id]` → `/@[handle]/[rkey]`; new artist page `/@[handle]`; `/gallery` stays. The two old routes become 301s.
+- Every internal link changes: `src/lib/fresh/creature-view.svelte` (`/gallery/corpse/…`, preload, `goto`), `src/lib/fresh/creature-sheet.svelte`, `src/lib/fresh/section-player.svelte`, `src/routes/gallery/+page.svelte`, `src/routes/gallery/section/[id]/+page.svelte`, `src/routes/draw/+page.svelte` (reveal `goto` and the "meet it" link).
+- Route-id sets that must follow: `src/hooks.server.ts` (`PUBLIC_ROUTES`) and `src/routes/+layout.svelte` (`CREATURE_ROUTES`, the draw-reveal settle rule); `src/app.d.ts` (`drawn` state comment).
+- Image routes keep their hosts but change their key: `src/routes/thumbs/[collection]/[id]` and `src/routes/og/[collection]/[id]` (decision on the CID/at-uri form is Phase 4).
