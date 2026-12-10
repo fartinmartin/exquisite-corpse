@@ -114,11 +114,13 @@ Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstr
 | L8 | **Query primitives ECC needs.** A random visible row (there's no sort index on Postgres), and a count of like rows per subject, plus `legacyLikes`, for display and "most liked" sorting. Loom-native answers are preferred over app-side scans. | gallery, likes | 3 | open |
 | L9 | **Handle ↔ DID resolution.** A cached resolver for `/@handle` routes, so handle changes don't break links. Exposed on the loom identity port if it isn't already. | D9 | 4 | open |
 | L10 | **Bulk import with publish.** The Phase 8 one-time import: about 500 records written into the club repo with given rkeys, in chunks, idempotent, with index rows that match. | D12 | 8 | open |
+| L11 | **Validate records with external refs and blobs.** `assertValidLexiconDoc`/`assertValidRecord` compile only the one document (`new Lexicons([doc])`), so a record lexicon that refs `com.atproto.repo.strongRef` (corpse thirds, like subjects) cannot be validated; a blob field validates only as a `BlobRef` (CID instance), not as record JSON. `recordLexicon` also can't express refs, blobs or `defs`. | D7 | 2, 6 | open |
 
 **Edges hit** (the ECC agent appends a row every time; the loom agent reads this table):
 
 | Date | Phase | Edge | Workaround used (if any) | Loom ask |
 |---|---|---|---|---|
+| 2026-12-10 | 2 | `assertValidRecord` says "Lexicon not found: lex:com.atproto.repo.strongRef" for corpse and like records; blob fields fail with "Record/drawing should be a blob ref" unless a `BlobRef` with a CID instance is passed. | The test validates the lexicon JSON with loom, then validates the sample records with `@atproto/lexicon` plus the canonical strongRef document and `jsonToIpld`. | L11 |
 
 ## Phases
 
@@ -320,7 +322,10 @@ Needs L10. The agent writes the script and the runbook, and runs only the steps 
 
 - [x] Phase 0: owner inputs listed above; waiting on the owner to start the loom agent.
 - [x] Phase 1: worktree `../exquisite-corpse-loom` on `loom`, cut from `2027` at `1ab1b55`; baseline green.
-- [ ] Phase 2: lexicons (`@ecc/lexicons` schemas + generated lexicon JSON).
+- [x] Phase 2: three record lexicons and the index shapes; generated JSON committed; 10 unit tests pass.
+- [ ] Phase 3: `@ecc/loom` with the memory store (needs L1, L8 and L11).
+
+**Phase 2 (2026-12-10, `loom` at the Phase 2 commit):** `club.exquisitecorpse.section` uses `type`/`title`/optional `artist`/a `drawing` blob/`createdAt`; `club.exquisitecorpse.corpse` pins `top`/`mid`/`bot` to strongRefs; `club.exquisitecorpse.like` pins `subject`. Sections and corpses use `key: "any"` because Phase 8 writes Firestore ids as rkeys; likes use `key: "tid"`. No record field is numeric. Generated JSON is committed and `pnpm lexicons:generate` is deterministic. The tests need the built sibling loom checkout until L7.
 
 **Phase 1 baseline (2026-12-10, `loom` at `b00322b`):** `pnpm install` ok; `pnpm build` ok (lexicons → firestore → core → app); `pnpm check` 0 errors and 0 warnings in every package.
 

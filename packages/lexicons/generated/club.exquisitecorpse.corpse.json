@@ -1,0 +1,46 @@
+{
+  "lexicon": 1,
+  "id": "club.exquisitecorpse.corpse",
+  "description": "Three sections assembled into a complete corpse.",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "any",
+      "description": "A corpse pinned to the exact version of each third that was assembled.",
+      "record": {
+        "type": "object",
+        "required": [
+          "top",
+          "mid",
+          "bot",
+          "title",
+          "createdAt"
+        ],
+        "properties": {
+          "top": {
+            "type": "ref",
+            "ref": "com.atproto.repo.strongRef"
+          },
+          "mid": {
+            "type": "ref",
+            "ref": "com.atproto.repo.strongRef"
+          },
+          "bot": {
+            "type": "ref",
+            "ref": "com.atproto.repo.strongRef"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "maxGraphemes": 200,
+            "description": "The corpse's title."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    }
+  }
+}

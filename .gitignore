@@ -3,9 +3,6 @@ node_modules/
 build/
 dist/
 
-# Generated lexicon JSON (derived from Valibot schemas)
-packages/lexicons/generated/
-
 # Environment
 .env
 .env.*

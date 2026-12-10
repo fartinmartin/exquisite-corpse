@@ -10,19 +10,42 @@ shared with the frozen atproto branch, so shapes are named after the records
 1. Edit/add a schema in `src/schemas/`
 2. Export from `src/index.ts`
 3. `pnpm lexicons:generate` (or `pnpm --filter @ecc/lexicons generate`) to
-   regenerate `generated/*.json` — gitignored, produced at build time
+   regenerate `generated/*.json` — **committed**, because it is the document
+   published to the club repo
 4. `pnpm --filter @ecc/lexicons build`
 
 ## Key schemas
 
 - `DrawingDataSchema` — mirrors canvas-paint's `paint.save()` output exactly:
   `width`, `height`, `version`, `paths[]` of `{ mode, points[], cap?, join?,
-  tolerance?, scale? }`, optional `bgColor`/`margin`. This is what gets stored in
-  the `drawing` field.
-- `SectionRecordSchema` — the full `club.exquisitecorpse.section` record. The
-  `render` blob field is omitted here (server-managed, not validated client-side).
-- `CorpseRecordSchema` — a completed corpse (three sections + metadata).
-- `SectionTypeSchema` — `"top" | "mid" | "bot"`.
+  tolerance?, scale? }`, optional `bgColor`/`margin`. It is stored in the index
+  and published as the section's `drawing` JSON blob; floats live here, never in
+  a record field.
+- `SectionRecordSchema` — `club.exquisitecorpse.section`: `type` (top/mid/bot),
+  `title`, optional free-text `artist`, the `drawing` blob and `createdAt`.
+- `CorpseRecordSchema` — `club.exquisitecorpse.corpse`: three
+  `com.atproto.repo.strongRef`s (`top`/`mid`/`bot`), `title`, `createdAt`.
+- `LikeRecordSchema` — `club.exquisitecorpse.like`: a `subject` strongRef and
+  `createdAt`.
+- `StrongRefSchema`, `BlobRefSchema` — the two atproto reference shapes as they
+  appear in record JSON.
+- Index shapes in `src/schemas/app.ts` (`SectionIndexSchema`,
+  `CorpseWithPanelsSchema`, `LikeStateSchema`, `GalleryPageSchema`,
+  `AuditEntrySchema`, …) describe what the app reads from the loom index. They
+  replace the Firestore-era types in `packages/firestore/src/types.ts` for new
+  code.
+
+## Tests
+
+```bash
+pnpm --filter @ecc/lexicons test
+```
+
+The test validates `generated/*.json` with loom's lexicon validator, then
+validates sample records built from a fixture drawing. Until L7 ships an npm
+alpha, it loads loom from the linked checkout's built `@loom-sdk/atproto`
+package (`../loom/packages/atproto/dist/repo/index.js`); set
+`ECC_LOOM_ATPROTO` to point elsewhere.
 
 ## Standard Schema
 

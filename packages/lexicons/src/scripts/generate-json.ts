@@ -1,110 +1,108 @@
 /**
- * Generates atproto lexicon JSON files from the canonical Valibot schemas.
+ * Generates atproto lexicon JSON files from the canonical Valibot shapes.
  * Run with: pnpm lexicons:generate
+ *
+ * The JSON is committed (it used to be git-ignored): it is the document that
+ * gets published to the club repo, and the unit test validates it.
  */
-import { writeFileSync, mkdirSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outDir = join(__dirname, "../../generated");
 mkdirSync(outDir, { recursive: true });
 
-// ---------------------------------------------------------------------------
-// Helpers to build lexicon JSON nodes
-// ---------------------------------------------------------------------------
-
-type LexPrimitive =
+type LexProperty =
   | { type: "string"; format?: string; knownValues?: string[]; maxLength?: number; maxGraphemes?: number }
-  | { type: "integer" }
+  | { type: "integer"; minimum?: number }
   | { type: "boolean" }
   | { type: "blob"; accept: string[] }
-  | { type: "ref"; ref: string }
-  | { type: "array"; items: LexPrimitive }
-  | { type: "object"; required: string[]; properties: Record<string, LexPrimitive>; description?: string };
+  | { type: "ref"; ref: string };
 
-function string(opts: Omit<Extract<LexPrimitive, { type: "string" }>, "type"> = {}): LexPrimitive {
-  return { type: "string", ...opts };
-}
-function integer(): LexPrimitive { return { type: "integer" }; }
-function ref(r: string): LexPrimitive { return { type: "ref", ref: r }; }
-function array(items: LexPrimitive): LexPrimitive { return { type: "array", items }; }
-function blob(accept: string[]): LexPrimitive { return { type: "blob", accept }; }
-function object(
-  properties: Record<string, LexPrimitive>,
-  required: string[],
-  description?: string
-): LexPrimitive {
-  return { type: "object", required, properties, ...(description ? { description } : {}) };
+interface LexRecord {
+  type: "record";
+  key: "tid" | "any" | `literal:${string}`;
+  description?: string;
+  record: {
+    type: "object";
+    required: string[];
+    properties: Record<string, LexProperty>;
+  };
 }
 
-// ---------------------------------------------------------------------------
-// club.exquisitecorpse.section
-// ---------------------------------------------------------------------------
+function lexicon(id: string, description: string, main: LexRecord) {
+  return { lexicon: 1, id, description, defs: { main } };
+}
 
-const sectionLexicon = {
-  lexicon: 1,
-  id: "club.exquisitecorpse.section",
-  defs: {
-    main: {
-      type: "record",
-      description: "A single drawn section (top, mid, or bot) of an exquisite corpse.",
-      key: "tid",
-      record: object(
-        {
-          section: string({ knownValues: ["top", "mid", "bot"] }),
-          drawing: ref("#drawingData"),
-          render: blob(["image/png"]),
-          guestId: string(),
-          createdAt: string({ format: "datetime" }),
-        },
-        ["section", "drawing", "createdAt"]
-      ),
+const strongRef: LexProperty = { type: "ref", ref: "com.atproto.repo.strongRef" };
+const createdAt: LexProperty = { type: "string", format: "datetime" };
+const label: LexProperty = { type: "string", maxLength: 200, maxGraphemes: 200 };
+
+/**
+ * `key: "any"` on sections and corpses because Phase 8 writes migrated items
+ * under their Firestore ids; likes are written by the app and use TIDs.
+ */
+const section = lexicon("club.exquisitecorpse.section", "A drawn third of an exquisite corpse.", {
+  type: "record",
+  key: "any",
+  description:
+    "One drawn third. Guest drawings live in the club repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
+  record: {
+    type: "object",
+    required: ["type", "title", "drawing", "createdAt"],
+    properties: {
+      type: { type: "string", knownValues: ["top", "mid", "bot"], description: "Which third of the corpse." },
+      title: { ...label, description: "The drawing's title." },
+      artist: {
+        ...label,
+        description: "Free-text name for a guest drawing; omitted when the repo owner is the artist.",
+      },
+      drawing: {
+        type: "blob",
+        accept: ["application/json"],
+        description: "canvas-paint drawing JSON, published as a blob so the record stays small and float-free.",
+      },
+      createdAt,
     },
-    drawingData: object(
-      {
-        width: integer(),
-        height: integer(),
-        version: string(),
-        paths: array(ref("#path")),
-        bgColor: string(),
-        margin: integer(),
-      },
-      ["width", "height", "version", "paths"],
-      "Serialized canvas-paint Drawing — stroke commands used to reconstruct the image server-side."
-    ),
-    path: object(
-      {
-        mode: string({ knownValues: ["draw", "erase", "fill", "clear"] }),
-        points: array(ref("#point")),
-        scale: integer(),
-        cap: string({ knownValues: ["butt", "round", "square"] }),
-        join: string({ knownValues: ["round", "bevel", "miter"] }),
-        tolerance: integer(),
-      },
-      ["mode", "points"]
-    ),
-    point: object(
-      {
-        x: integer(),
-        y: integer(),
-        color: string(),
-        size: integer(),
-      },
-      ["x", "y", "color", "size"]
-    ),
   },
-};
+});
 
-// ---------------------------------------------------------------------------
-// Write files
-// ---------------------------------------------------------------------------
+const corpse = lexicon("club.exquisitecorpse.corpse", "Three sections assembled into a complete corpse.", {
+  type: "record",
+  key: "any",
+  description: "A corpse pinned to the exact version of each third that was assembled.",
+  record: {
+    type: "object",
+    required: ["top", "mid", "bot", "title", "createdAt"],
+    properties: {
+      top: strongRef,
+      mid: strongRef,
+      bot: strongRef,
+      title: { ...label, description: "The corpse's title." },
+      createdAt,
+    },
+  },
+});
 
-function write(id: string, lexicon: object) {
-  const path = join(outDir, `${id}.json`);
-  writeFileSync(path, JSON.stringify(lexicon, null, 2) + "\n");
+const like = lexicon("club.exquisitecorpse.like", "A like on a section or corpse.", {
+  type: "record",
+  key: "tid",
+  record: {
+    type: "object",
+    required: ["subject", "createdAt"],
+    properties: {
+      subject: { ...strongRef, description: "The liked section or corpse." },
+      createdAt,
+    },
+  },
+});
+
+function write(document: { id: string }) {
+  const path = join(outDir, `${document.id}.json`);
+  writeFileSync(path, JSON.stringify(document, null, 2) + "\n");
   console.log(`wrote ${path}`);
 }
 
-write("club.exquisitecorpse.section", sectionLexicon);
+for (const document of [section, corpse, like]) write(document);
 console.log("done");

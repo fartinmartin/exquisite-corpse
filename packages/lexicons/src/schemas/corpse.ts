@@ -1,18 +1,17 @@
 import * as v from "valibot";
+import { StrongRefSchema } from "./refs.js";
 
 /**
- * club.exquisitecorpse.drawing record.
- * Written when all three sections are assembled into a complete corpse.
+ * club.exquisitecorpse.corpse record.
+ * Each third is pinned to the section version that was assembled, so an
+ * edited section cannot change a published corpse.
  */
 export const CorpseRecordSchema = v.object({
-  $type: v.literal("club.exquisitecorpse.drawing"),
-  corpseId: v.string(),
-  topUri: v.string(),
-  midUri: v.string(),
-  botUri: v.string(),
-  /** CID of the composited PNG blob on the club PDS. */
-  renderedBlob: v.string(),
-  title: v.string(),
+  $type: v.literal("club.exquisitecorpse.corpse"),
+  top: StrongRefSchema,
+  mid: StrongRefSchema,
+  bot: StrongRefSchema,
+  title: v.pipe(v.string(), v.maxLength(200)),
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
 });
 

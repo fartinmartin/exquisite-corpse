@@ -1,21 +1,20 @@
 import * as v from "valibot";
-import { DrawingDataSchema } from "./drawing.js";
+import { BlobRefSchema } from "./refs.js";
 
 export const SectionTypeSchema = v.picklist(["top", "mid", "bot"]);
 
 /**
  * club.exquisitecorpse.section record.
- * Stroke commands are the canonical data; the rendered PNG blob is server-managed.
+ * The drawing is a `application/json` blob (D6): the record holds no drawing
+ * data, so it stays small and free of floating-point fields.
  */
 export const SectionRecordSchema = v.object({
   $type: v.literal("club.exquisitecorpse.section"),
-  section: SectionTypeSchema,
-  drawing: DrawingDataSchema,
-  title: v.optional(v.string()),
-  /** Local DB id of the assembled corpse this section belongs to. Null until matched. */
-  corpseId: v.optional(v.string()),
-  /** Opaque ID linking this record to a guest session. Omitted for authenticated users. */
-  guestId: v.optional(v.string()),
+  type: SectionTypeSchema,
+  title: v.pipe(v.string(), v.maxLength(200)),
+  /** Free-text name for a guest drawing; omitted when the repo owner drew it. */
+  artist: v.optional(v.pipe(v.string(), v.maxLength(200))),
+  drawing: BlobRefSchema,
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
 });
 
