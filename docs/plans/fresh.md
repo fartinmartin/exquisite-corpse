@@ -3,17 +3,20 @@
 **Decision (2026-11-26):** the from-scratch prototype at `/fresh` is the
 direction for exquisite corpse club.
 
-**Status (2026-12-05):** promoted on `fresh-promote`. The prototype's routes are
-the site's routes now, its UI lives in `lib/fresh/`, and the old pages and
-components are gone (only `/admin` still wears the old styles). `firestore`
-stays untouched until this branch merges.
+**Status (2026-12-10):** promoted on `fresh-promote`, which is the promotion
+alone (the port onto the site's routes). `fresh` is the design/lab/testing
+branch: the port, the admin re-skin, the header work and the `/fresh/lab/tools`
+workshop. `firestore` stays untouched until `fresh-promote` merges; `fresh` is
+a sandbox and never merges as is.
 
-**Branches:** the prototype lived on `fresh`, cut from `firestore`, carrying only the
-settled work, ported (not merged) from `feat/layout-lab`. The explorations
-(brand lab, moodboard, fold lab, links lab, doodle/fold votes, `lib/kit`,
-`lib/ui`, the first redesign of the old pages) stay in the archive tags, along
-with `ux-playground`'s polish of the old pages. `fresh-promote` also carries the
-`og`/core-move commits from `firestore`.
+**Branches:** `fresh-promote` is the adoption, cut at "promote /fresh to the
+site's routes" — it can go to `firestore` on its own. `fresh` carries everything
+designed after that split. The prototype itself lived on `fresh`, cut from
+`firestore`, carrying only the settled work, ported (not merged) from
+`feat/layout-lab`. The older explorations (brand lab, moodboard, fold lab, links
+lab, doodle/fold votes, `lib/kit`, `lib/ui`, the first redesign of the old
+pages) stay in the archive tags, along with `ux-playground`'s polish of the old
+pages. `fresh-promote` also carries the `og`/core-move commits from `firestore`.
 
 ## What the site is
 
