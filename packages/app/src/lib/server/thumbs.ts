@@ -31,6 +31,7 @@ export async function writeCached(key: string, bytes: Uint8Array<ArrayBuffer>): 
 export interface ThumbTarget {
   collection: "sections" | "corpses";
   id: string;
+  did: string;
 }
 
 /**
@@ -47,15 +48,15 @@ export async function forgetThumbs(targets: ThumbTarget[]): Promise<void> {
 
   const blobs = store();
   const removals = blobs
-    ? targets.map(async ({ collection, id }) => {
-        const { blobs: entries } = await blobs.list({ prefix: `${collection}/${id}/` });
+    ? targets.map(async ({ collection, did, id }) => {
+        const { blobs: entries } = await blobs.list({ prefix: `${collection}/${did}/${id}/` });
         await Promise.all(entries.map((entry) => blobs.delete(entry.key)));
       })
     : [];
 
   const purge = import("@netlify/cache")
     .then(({ purgeCache }) =>
-      purgeCache({ tags: targets.map(({ collection, id }) => `thumb:${collection}:${id}`) })
+      purgeCache({ tags: targets.map(({ collection, did, id }) => `thumb:${collection}:${did}:${id}`) })
     )
     .catch((cause: unknown) => {
       // Throws outside Netlify (no purge token). Nothing is cached locally anyway.

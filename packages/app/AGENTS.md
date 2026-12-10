@@ -42,16 +42,17 @@ Two experimental flags are enabled:
   timestamp keyed by `ECC_ADMIN_PASSWORD`; signing/verification lives in
   `@ecc/core` (`Admin`), the cookie and `error(401)` plumbing in
   `src/lib/server/admin.ts`. `requireAdmin(cookies)` guards admin remote commands.
+  The backstage reads and writes the loom index.
 - **Site mode** — open / read-only / closed, stored per deploy in Netlify Blobs
   (`src/lib/server/site-mode.ts`) and changed from `/admin` or the budget hook.
 
-## Firestore (temporary)
+## Data
 
-The public site reads `@ecc/loom`; `/admin` still uses `@ecc/firestore` until the
-admin slice of Phase 4, so the app depends on both for now. `ECC_FIXTURES=1`
-seeds the loom index (`packages/loom/src/fixtures.ts`) and admin is unavailable
-without Firebase. See `packages/firestore/AGENTS.md` for the Firestore domains,
-the legacy drawing adapter and credentials.
+The whole app reads `@ecc/loom`, through the lazy memory backend in
+`lib/server/loom.ts`; `@ecc/firestore` is no longer an app dependency (it stays
+in the repo for the Phase 8 import). `ECC_FIXTURES=1` seeds the loom index from
+`packages/loom/src/fixtures.ts`. Admin auth is still the password cookie until
+Phase 5; audit rows carry a placeholder admin DID.
 
 ## Routes and shell
 
@@ -105,10 +106,9 @@ ECC_FIXTURES=1 pnpm dev   # in-memory sample data, no Firebase credentials neede
 ```
 
 Fixture mode seeds the loom index (`packages/loom/src/fixtures.ts`) when
-`ECC_FIXTURES=1`; the old Firestore fixtures in
-`packages/firestore/src/fixtures.ts` still serve `/admin`. Firestore emulator:
-set `FIRESTORE_EMULATOR_HOST` + `GCLOUD_PROJECT` instead of the service-account
-variables.
+`ECC_FIXTURES=1`. Firestore emulator: set `FIRESTORE_EMULATOR_HOST` +
+`GCLOUD_PROJECT` instead of the service-account variables (only the scripts
+package still talks to Firestore).
 
 ## Deploy
 

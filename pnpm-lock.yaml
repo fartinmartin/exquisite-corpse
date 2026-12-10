@@ -20,9 +20,6 @@ importers:
       '@ecc/core':
         specifier: workspace:*
         version: link:../core
-      '@ecc/firestore':
-        specifier: workspace:*
-        version: link:../firestore
       '@ecc/lexicons':
         specifier: workspace:*
         version: link:../lexicons
@@ -44,9 +41,6 @@ importers:
       errore:
         specifier: ^0.14.1
         version: 0.14.1
-      firebase-admin:
-        specifier: ^14.5.1
-        version: 14.5.1
       google-auth-library:
         specifier: ^11.3.4
         version: 11.3.4

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Collection, Corpse, Section } from "@ecc/firestore";
+  import type { Collection, Corpse, Section } from "#lib/types.ts";
   import { adminThumb, isSection, publicHref, type Item } from "./admin-items.ts";
   import {
     corpseDeletePreview,
@@ -164,7 +164,7 @@
       {/if}
     </dl>
 
-    <p><a class="squiggle" href={publicHref(collection, item.id)} target="_blank" rel="noopener">open public page ↗</a></p>
+    <p><a class="squiggle" href={publicHref(item)} target="_blank" rel="noopener">open public page ↗</a></p>
 
     <div class="actions">
       <button class="stamp" class:good={item.hidden} disabled={busy} onclick={toggleHidden}>

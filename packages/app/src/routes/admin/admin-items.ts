@@ -1,4 +1,4 @@
-import type { Collection, Corpse, Section, SectionType } from "@ecc/firestore";
+import type { Collection, Corpse, Section, SectionType } from "#lib/types.ts";
 import { thumbUrl } from "#lib/thumbs.ts";
 
 export type Item = Section | Corpse;
@@ -19,7 +19,9 @@ export function isSection(item: Item): item is Section {
 
 /** A search box value as a lowercase term. A pasted public URL becomes its id. */
 export function searchTerm(raw: string): string {
-  const fromUrl = raw.trim().match(/\/gallery\/(?:section|corpse)\/([A-Za-z0-9_-]+)/);
+  const fromUrl = raw
+    .trim()
+    .match(/(?:\/c\/|\/@[^/]+\/|\/gallery\/(?:section|corpse)\/)([A-Za-z0-9_-]+)/);
   return (fromUrl ? fromUrl[1] : raw.trim()).toLowerCase();
 }
 
@@ -40,8 +42,8 @@ export function filterItems(items: Item[], filters: Filters): Item[] {
 }
 
 /** Public page for an item. */
-export function publicHref(collection: Collection, id: string): string {
-  return `/gallery/${collection === "sections" ? "section" : "corpse"}/${id}`;
+export function publicHref(item: Item): string {
+  return item.href;
 }
 
 /** The admin workbench, opened on a collection and optionally on one item. */
@@ -58,6 +60,6 @@ export function browseHref(collection: Collection, id?: string): string {
  * CDN, because the CDN fetches without the admin cookie and hidden items would
  * 404 there.
  */
-export function adminThumb(collection: Collection, item: { id: string; thumbVersion: number }): string {
+export function adminThumb(collection: Collection, item: { id: string; did?: string; cid?: string }): string {
   return thumbUrl(collection, item);
 }

@@ -2,7 +2,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { untrack } from "svelte";
-  import type { Collection, SectionType } from "@ecc/firestore";
+  import type { Collection, SectionType } from "#lib/types.ts";
   import { SvelteSet } from "svelte/reactivity";
   import Sheet from "./ui/sheet.svelte";
   import Chip from "./ui/chip.svelte";

@@ -456,6 +456,22 @@ export function createFunctions(options: FunctionOptions) {
     },
   });
 
+  const getAudit = app.query({
+    input: { id: v.string() },
+    handler: async (ctx, input): Promise<AuditRow | null> =>
+      (await ctx.db.auditActions.get(asId<"auditActions">(input.id))) ?? null,
+  });
+
+  const markAuditUndone = app.mutation({
+    input: { id: v.string(), undoneBy: v.string() },
+    handler: async (ctx, input): Promise<boolean> => {
+      const row = await ctx.db.auditActions.get(asId<"auditActions">(input.id));
+      if (row === undefined) return false;
+      await ctx.db.auditActions.update(row.id, { undoneBy: input.undoneBy });
+      return true;
+    },
+  });
+
   const recentAudit = app.query({
     input: { limit: v.number() },
     handler: async (ctx, input): Promise<readonly AuditRow[]> =>
@@ -534,6 +550,8 @@ export function createFunctions(options: FunctionOptions) {
     setHidden,
     removeItem,
     recordAudit,
+    getAudit,
+    markAuditUndone,
     recentAudit,
     summaries,
     resetLegacyLikes,

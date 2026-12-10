@@ -62,6 +62,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     collection: string,
     uri: string,
     cascaded: string[],
+    undoes = "",
   ): Promise<void> {
     await as(adminDid).call("recordAudit", {
       action,
@@ -69,7 +70,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       idsJson: JSON.stringify(uri === "" ? [] : [uri]),
       cascadedJson: JSON.stringify(cascaded),
       detail: "",
-      undoes: "",
+      undoes,
     });
   }
 
@@ -157,25 +158,25 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       };
     },
 
-    async hide(adminDid: string, collection: Collection, uri: string): Promise<string[]> {
+    async hide(adminDid: string, collection: Collection, uri: string, undoes = ""): Promise<string[]> {
       const result = (await as(adminDid).call("setHidden", {
         collection,
         uri,
         hidden: true,
         by: adminDid,
       })) as { changed: string[] };
-      await audit(adminDid, "hide", collection, uri, result.changed);
+      await audit(adminDid, "hide", collection, uri, result.changed, undoes);
       return result.changed;
     },
 
-    async unhide(adminDid: string, collection: Collection, uri: string): Promise<string[]> {
+    async unhide(adminDid: string, collection: Collection, uri: string, undoes = ""): Promise<string[]> {
       const result = (await as(adminDid).call("setHidden", {
         collection,
         uri,
         hidden: false,
         by: adminDid,
       })) as { changed: string[] };
-      await audit(adminDid, "unhide", collection, uri, result.changed);
+      await audit(adminDid, "unhide", collection, uri, result.changed, undoes);
       return result.changed;
     },
 
@@ -202,6 +203,14 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     async audit(limit = 50): Promise<readonly AuditRow[]> {
       return (await club.call("recentAudit", { limit })) as readonly AuditRow[];
+    },
+
+    async auditEntry(id: string): Promise<AuditRow | null> {
+      return (await club.call("getAudit", { id })) as AuditRow | null;
+    },
+
+    async markUndone(id: string, undoneBy: string): Promise<boolean> {
+      return (await club.call("markAuditUndone", { id, undoneBy })) as boolean;
     },
   };
 
