@@ -3,10 +3,12 @@
 **Decision (2026-11-26):** the from-scratch prototype at `/fresh` is the
 direction for exquisite corpse club.
 
-**Status (2026-12-05):** promoted on `2027`. The prototype's routes are
+**Status (2026-12-10):** promoted on `2027`. The prototype's routes are
 the site's routes now, its UI lives in `lib/fresh/`, and the old pages and
-components are gone (only `/admin` still wears the old styles). `firestore`
-stays untouched until this branch merges.
+components are gone. `2027` also carries the design work done on `lab` after
+the split: the admin re-skin (own layout, sidebar, overview/browse/activity/
+data check) and the header name hover. `firestore` stays untouched until this
+branch merges.
 
 **Branches:** the prototype lived on `lab`, cut from `firestore`, carrying only the
 settled work, ported (not merged) from `feat/layout-lab`. The explorations
