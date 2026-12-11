@@ -99,6 +99,15 @@ Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstr
 > When an ask is done, report the commit SHA or alpha version, the API to use, and the test that proves it. L7 (npm alpha) is the owner's go-ahead. Prepare it (manifests, `check:publish`, provenance), and stop before anything that needs the npm org or a login.
 >
 > The uncommitted deletion of `docs/internal/plans/roadmap-autopilot.md` in the loom tree isn't yours; leave it.
+>
+> Movieclub is a second consumer with its own asks (`M#`); see "Second consumer: movieclub" below. Where both apps ask for the same thing, build one answer for both.
+
+**Second consumer: movieclub.** Movieclub (`/Users/Martin/code/fartinmartin/movieclub`, plan in `docs/plans/loom-backend.md` on its `dev` branch) is moving onto loom too, and is also a test of loom's atproto DX. It exercises what ECC doesn't: relational data with permissions, private groups on member Spaces, and invites. How the two apps share the work:
+
+- **IDs.** Movieclub refers to ECC's asks as `ECC-L1`, `ECC-L2`, …. Its own asks are `M1`, `M2`, … and its edges are `E1`, `E2`, …. Keep ECC's numbering as it is.
+- **Read each other's tables.** Before filing a new ask, check movieclub's asks and edges tables. If movieclub already asked for it, don't file a duplicate: add a row here saying "second consumer of Mx", with ECC's repro. Asks that both apps need go first on loom. Movieclub already depends on L2 and L3 (it's also going to Netlify DB) and L7 (npm).
+- **One loom agent at a time.** Loom has one `work` branch. Both apps' asks go to the same loom agent, routed by the owner. The loom agent keeps one roadmap `Now` item covering both consumers, and one decisions file per app (`docs/internal/plans/exquisite-corpse.md`, `docs/internal/plans/movieclub.md`).
+- Neither app's agent edits the other app's repo.
 
 **Loom asks:**
 
