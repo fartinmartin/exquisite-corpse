@@ -1,3 +1,5 @@
+import { vivariumTransport } from "../../src/oauth.js";
+
 /**
  * A running Vivarium (`pnpm run dev:pds` in the loom checkout) that OAuth tests
  * sign in against. Set `VIVARIUM_URL`; the tests skip without it.
@@ -19,12 +21,8 @@ export async function createAccount(handle: string): Promise<Account> {
   return (await response.json()) as Account;
 }
 
-/** plc.directory lookups go to the box; everything else passes through. */
-export const vivariumFetch: typeof fetch = (input, init) => {
-  const url = new URL(input instanceof Request ? input.url : String(input));
-  if (url.origin === "https://plc.directory") return fetch(new URL(url.pathname + url.search, VIVARIUM_URL), init);
-  return fetch(input, init);
-};
+/** DID, DNS and well-known lookups are answered from the box (L13); see `vivariumTransport`. */
+export const vivariumFetch: typeof fetch = vivariumTransport(VIVARIUM_URL ?? "http://localhost:2583");
 
 const decode = (value: string) =>
   value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
@@ -64,4 +62,23 @@ export async function approve(authorizationUrl: URL, account: Account): Promise<
   const location = decided.headers.get("location");
   if (decided.status !== 303 || !location) throw new Error(`consent answered ${decided.status}`);
   return new URL(location).searchParams;
+}
+
+/** An access token for an account on the box (the box accepts any password). */
+export async function sessionToken(account: Account): Promise<string> {
+  const response = await fetch(`${VIVARIUM_URL}/xrpc/com.atproto.server.createSession`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ identifier: account.handle, password: "vivarium" }),
+  });
+  if (!response.ok) throw new Error(`createSession ${response.status}`);
+  return ((await response.json()) as { accessJwt: string }).accessJwt;
+}
+
+export async function xrpc(method: string, nsid: string, token: string | undefined, body?: unknown): Promise<Response> {
+  return fetch(`${VIVARIUM_URL}/xrpc/${nsid}`, {
+    method,
+    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
 }

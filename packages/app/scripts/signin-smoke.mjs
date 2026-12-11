@@ -42,8 +42,8 @@ async function unwrap(res) { const text = await res.text(); let j; try { j = JSO
 const form = (html, part) => { for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) { const a = /\baction="([^"]*)"/i.exec(m[1])?.[1]; if (!a || !a.includes(part)) continue; const f = new URLSearchParams(); for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) { const n = /\bname="([^"]*)"/i.exec(i[0])?.[1]; if (n) f.set(n, (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'")); } return { action: a.replace(/&amp;/g,"&"), fields: f }; } throw new Error("no form " + part); };
 const post = (f, extra) => { const b = new URLSearchParams(f.fields); for (const [k,v] of Object.entries(extra)) b.set(k,v); return fetch(f.action, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: b, redirect: "manual" }); };
 
-async function signIn(jar, did, handle, ret = "/") {
-  const start = await http(jar, "/login?handle=" + encodeURIComponent(did) + "&return=" + encodeURIComponent(ret));
+async function signIn(jar, who, handle, ret = "/") {
+  const start = await http(jar, "/login?handle=" + encodeURIComponent(who) + "&return=" + encodeURIComponent(ret));
   if (start.status !== 303) throw new Error("login answered " + start.status + " " + (await start.text()).slice(0,200));
   const auth = start.headers.get("location");
   const page = await (await fetch(auth)).text();
@@ -72,6 +72,7 @@ check("guest admin remote is refused", gs.status === 401 || gs.status === 403, "
 
 // other account (not on the allowlist)
 const other = new Jar();
+// the other account signs in by DID, the admin by handle (L13: handles verify against the box)
 const so = await signIn(other, OTHER_DID, OTHER_HANDLE, "/");
 check("other signs in (callback sets session cookie, redirects back)", so.status === 303 && so.cookie && so.location === "/", JSON.stringify(so));
 const ov = await remote(other, ids.viewer, undefined, "query");
@@ -106,7 +107,7 @@ const os = await remote(other, ids.summaries, undefined, "query");
 check("non-allowlisted account is refused by admin remotes", os.status === 401 || os.status === 403, "status " + os.status);
 
 const admin = new Jar();
-const sa = await signIn(admin, ADMIN_DID, ADMIN_HANDLE, "/admin");
+const sa = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
 check("admin signs in and returns to /admin", sa.status === 303 && sa.location === "/admin", JSON.stringify(sa));
 const aa = await http(admin, "/admin"); const aah = await aa.text();
 check("allowlisted account gets the dashboard", aa.status === 200 && aah.includes("data check"));
@@ -117,6 +118,27 @@ if (saved.data) {
   check("admin hide works", hid.status === 200, JSON.stringify(hid).slice(0,200));
   const act = await remote(admin, ids.recent, undefined, "query");
   check("audit row records the admin's DID", act.data?.some?.(a => JSON.stringify(a).includes(ADMIN_DID)), JSON.stringify(act.data?.[0]).slice(0,300));
+}
+
+// sign out, then in again, then /admin (the earlier unexplained refusal)
+{
+  const out1 = await http(admin, "/logout?return=/admin", { method: "POST", headers: { origin: BASE } });
+  check("admin signs out", out1.status === 303);
+  const gone = await http(admin, "/admin"); const goneHtml = await gone.text();
+  check("signed-out admin sees the door", goneHtml.includes("who's there?") || goneHtml.includes("who&#39;s there?"));
+  const again = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
+  check("admin signs in again", again.status === 303 && again.location === "/admin", JSON.stringify(again));
+  const back = await http(admin, "/admin"); const backHtml = await back.text();
+  check("/admin lets the same account in after sign-out and sign-in", back.status === 200 && backHtml.includes("data check"));
+  const sum2 = await remote(admin, ids.summaries, undefined, "query");
+  check("admin remotes work after sign-out and sign-in", sum2.status === 200, "status " + sum2.status);
+
+  // a second device: signing in again must not log the first one out
+  const second = new Jar();
+  const sec = await signIn(second, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
+  check("a second browser signs in as admin", sec.status === 303, JSON.stringify(sec));
+  const first = await remote(admin, ids.viewer, undefined, "query");
+  check("the first browser is still signed in after a second sign-in", first.data?.did === ADMIN_DID, JSON.stringify(first.data));
 }
 
 // sign out revokes

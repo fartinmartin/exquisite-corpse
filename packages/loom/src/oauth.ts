@@ -81,16 +81,40 @@ export function createOAuth(config: OAuthConfig): AtprotoOAuth {
 }
 
 /**
+ * A transport for a local Vivarium box (development and tests only; production
+ * uses loom's SSRF-safe default). A box handle has no DNS record and the box
+ * serves no `/.well-known/atproto-did`, so handle verification is answered
+ * from the box (L13): DNS-over-HTTPS as "no record", the well-known file from
+ * `com.atproto.identity.resolveHandle`, and `plc.directory` sent to the box.
+ * Everything else passes through. Give it to both `atprotoOAuth` and
+ * `atprotoIdentity`.
+ */
+export function vivariumTransport(box: string, base: typeof fetch = fetch): typeof fetch {
+  const origin = box.replace(/\/+$/, "");
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") return Response.json({ Status: 3, Answer: [] });
+    if (url.origin === "https://plc.directory") return base(new URL(url.pathname + url.search, origin), { method: request.method });
+    if (url.pathname === "/.well-known/atproto-did" && url.hostname.endsWith(".vivarium.test")) {
+      const lookup = new URL("/xrpc/com.atproto.identity.resolveHandle", origin);
+      lookup.searchParams.set("handle", url.hostname);
+      const answer = await base(lookup);
+      if (!answer.ok) return new Response("not found", { status: 404 });
+      const body = (await answer.json()) as { did: string };
+      return new Response(body.did, { headers: { "content-type": "text/plain" } });
+    }
+    return base(request);
+  }) as typeof fetch;
+}
+
+/**
  * Signed-in artists write to their own PDS with their grant. Never asked to
- * restore the club.
- *
- * `ttlMs: 0` restores the session on every call. With the default 5-minute
- * cache a sign-out followed by a sign-in keeps using the repo handle built from
- * the old grant, and the PDS refuses it ("DPoP proof key does not match token
- * binding"). See "Edges hit" in the plan.
+ * restore the club. The resolver drops a DID's cached repo when that account
+ * signs out or in again (loom L12), so the default TTL is fine.
  */
 export function personalRepos(oauth: AtprotoOAuth): RepoResolver {
-  return oauthRepoResolver({ client: oauth.client, ttlMs: 0 });
+  return oauthRepoResolver({ client: oauth.client });
 }
 
 /** Cached handle ↔ DID lookups (L9). */
@@ -115,4 +139,13 @@ export async function didOf(identity: Identity, handleOrDid: string): Promise<st
   } catch {
     return null;
   }
+}
+
+/** The PDS a DID's repo lives on, from its DID document's `#atproto_pds` service. */
+export async function pdsOf(identity: Identity, did: string): Promise<string> {
+  const document = await identity.resolveDid(did as Did);
+  const services = Array.isArray(document.service) ? (document.service as { id?: string; serviceEndpoint?: unknown }[]) : [];
+  const pds = services.find((service) => service.id === "#atproto_pds" || service.id === `${did}#atproto_pds`);
+  if (typeof pds?.serviceEndpoint !== "string") throw new Error(`${did} names no PDS`);
+  return pds.serviceEndpoint;
 }

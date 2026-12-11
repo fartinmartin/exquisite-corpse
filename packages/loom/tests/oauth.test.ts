@@ -6,6 +6,7 @@ import {
   createMemoryBackend,
   createOAuth,
   createClient,
+  didOf,
   handleOf,
   loopbackConfig,
   personalRepos,
@@ -97,11 +98,18 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     expect(await actorFromCookies(env.backend, cookie)).toBeUndefined();
   });
 
-  it("falls back to the DID when a handle cannot be verified (Vivarium has no handle DNS)", async () => {
+  it("names a DID by its verified handle, and signs in by handle (L13)", async () => {
     const { oauth } = await setup();
     const { account } = await signIn(oauth, "name");
     const identity = createIdentity({ fetch: vivariumFetch, plcDirectoryUrl: VIVARIUM_URL, development: true });
-    expect(await handleOf(identity, account.did)).toBe(account.did);
+    expect(await handleOf(identity, account.did)).toBe(account.handle);
+    expect(await didOf(identity, account.handle)).toBe(account.did);
+
+    const url = await oauth.authorize(account.handle, { binding: BINDING });
+    if (url instanceof Error) throw url;
+    const signedIn = await oauth.callback(await approve(url, account), { binding: BINDING });
+    if (signedIn instanceof Error) throw signedIn;
+    expect(signedIn.did).toBe(account.did);
   });
 
   it("signing out and back in draws with the new grant", async () => {
@@ -123,7 +131,10 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     const first = await login();
     await draw(first);
     await oauth.signOut(first);
+    expect(await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${first}`)).toBeUndefined();
     const second = await login();
+    // the default repo TTL is enough: loom drops the cached repo on sign-out and sign-in (L12)
+    expect((await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${second}`))?.did).toBe(account.did);
     expect((await draw(second)).section.did).toBe(account.did);
   });
 
