@@ -122,6 +122,30 @@ function requireCid(published: { uri: string; cid?: string }): string {
   return published.cid;
 }
 
+export type Sort = "date" | "likes";
+
+/**
+ * One page of rows, newest or most liked first. "Most liked" has to rank every
+ * match before paging, so likes are counted for all of them.
+ */
+async function ranked<Row extends { uri: string; createdAt: string; legacyLikes: number }>(
+  ctx: CtxTables,
+  rows: readonly Row[],
+  input: { offset: number; limit: number; sort: string },
+) {
+  const records = await ctx.db.likes.where({}).countBy("subjectUri");
+  const total = (row: Row) => row.legacyLikes + (records.get(row.uri) ?? 0);
+  const sorted = [...rows].sort(
+    (a, b) => (input.sort === "likes" ? total(b) - total(a) : 0) || b.createdAt.localeCompare(a.createdAt),
+  );
+  return {
+    rows: sorted.slice(input.offset, input.offset + input.limit),
+    page: Math.max(0, Math.floor(input.offset / Math.max(1, input.limit))),
+    hasMore: sorted.length > input.offset + input.limit,
+    total,
+  };
+}
+
 /** Inserts, updates and deletes stage their own publish through the handler. */
 export function createFunctions(options: FunctionOptions) {
   const now = () => iso(options);
@@ -261,43 +285,31 @@ export function createFunctions(options: FunctionOptions) {
     input: {
       offset: v.number(),
       limit: v.number(),
+      sort: v.string(),
       type: v.string(),
       did: v.string(),
       artist: v.string(),
       includeHidden: v.boolean(),
     },
     handler: async (ctx, input): Promise<GalleryPageOf<SectionIndex>> => {
-      const page = Math.max(0, Math.floor(input.offset / Math.max(1, input.limit)));
       const where = {
         ...(input.type === "" ? {} : { type: input.type }),
         ...(input.did === "" ? {} : { did: input.did as `did:${string}` }),
         ...(input.artist === "" ? {} : { artist: input.artist }),
         ...(input.includeHidden ? {} : { hidden: false }),
       };
-      const rows = await ctx.db.sections
-        .query({ where, orderBy: { by: "createdAt", direction: "desc" }, offset: input.offset, limit: input.limit + 1 })
-        .collect();
-      return {
-        items: rows.slice(0, input.limit).map(toSection),
-        page,
-        hasMore: rows.length > input.limit,
-      };
+      const { rows, page, hasMore, total } = await ranked(ctx, await ctx.db.sections.where(where).collect(), input);
+      return { items: rows.map((row) => ({ ...toSection(row), likes: total(row) })), page, hasMore };
     },
   });
 
   const listCorpses = app.query({
-    input: { offset: v.number(), limit: v.number(), includeHidden: v.boolean() },
+    input: { offset: v.number(), limit: v.number(), sort: v.string(), includeHidden: v.boolean() },
     handler: async (ctx, input): Promise<GalleryPageOf<CorpseIndex>> => {
-      const page = Math.max(0, Math.floor(input.offset / Math.max(1, input.limit)));
       const where = input.includeHidden ? {} : { hidden: false };
-      const rows = await ctx.db.corpses
-        .query({ where, orderBy: { by: "createdAt", direction: "desc" }, offset: input.offset, limit: input.limit + 1 })
-        .collect();
-      return {
-        items: await toCorpses(ctx, rows.slice(0, input.limit)),
-        page,
-        hasMore: rows.length > input.limit,
-      };
+      const { rows, page, hasMore, total } = await ranked(ctx, await ctx.db.corpses.where(where).collect(), input);
+      const corpses = await toCorpses(ctx, rows);
+      return { items: corpses.map((corpse, index) => ({ ...corpse, likes: total(rows[index]!) })), page, hasMore };
     },
   });
 
@@ -512,21 +524,21 @@ export function createFunctions(options: FunctionOptions) {
       ctx.db.auditActions.query({ orderBy: { by: "at", direction: "desc" }, limit: input.limit }).collect(),
   });
 
-  const summaries = app.query({    input: {},
+  const summaries = app.query({
+    input: {},
     handler: async (ctx) => {
-      const [sectionRows, corpseRows, likeRows] = await Promise.all([
-        ctx.db.sections.query({ where: {} }).collect(),
-        ctx.db.corpses.query({ where: {} }).collect(),
-        ctx.db.likes.query({ where: {} }).collect(),
+      const { sections: allSections, corpses: allCorpses, likes: allLikes } = ctx.db;
+      const [sections, corpses, hiddenSections, hiddenCorpses, hearts, sectionRows, corpseRows] = await Promise.all([
+        allSections.where({}).count(),
+        allCorpses.where({}).count(),
+        allSections.where({ hidden: true }).count(),
+        allCorpses.where({ hidden: true }).count(),
+        allLikes.where({}).count(),
+        allSections.where({}).collect(),
+        allCorpses.where({}).collect(),
       ]);
-      const legacy = (rows: readonly { legacyLikes: number }[]) => rows.reduce((total, row) => total + row.legacyLikes, 0);
-      return {
-        sections: sectionRows.length,
-        corpses: corpseRows.length,
-        hidden:
-          sectionRows.filter((row) => row.hidden).length + corpseRows.filter((row) => row.hidden).length,
-        hearts: legacy([...sectionRows, ...corpseRows]) + likeRows.length,
-      };
+      const legacy = [...sectionRows, ...corpseRows].reduce((total, row) => total + row.legacyLikes, 0);
+      return { sections, corpses, hidden: hiddenSections + hiddenCorpses, hearts: legacy + hearts };
     },
   });
 

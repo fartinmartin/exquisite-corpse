@@ -16,9 +16,10 @@ const LikeTarget = v.object({
  */
 export const getLikeState = query(LikeTarget, async (input): Promise<LikeState> => {
   const { client } = await getLoom();
-  const section = input.collection === "sections" ? await client.Sections.detail(input.uri) : null;
-  const corpse = input.collection === "corpses" ? await client.Corpses.detail(input.uri) : null;
-  return { likes: section?.legacyLikes ?? corpse?.legacyLikes ?? 0, liked: false };
+  const shown =
+    input.collection === "sections" ? await client.Sections.detail(input.uri) : await client.Corpses.detail(input.uri);
+  if (shown === null) return { likes: 0, liked: false };
+  return client.Likes.state(input.uri, "");
 });
 
 /** Toggling needs a signed-in artist (D8); Phase 5 wires the session. */

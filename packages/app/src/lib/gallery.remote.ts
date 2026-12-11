@@ -16,14 +16,10 @@ export const listGallery = query(GalleryInput, async (input) => {
   const offset = input.page * pageSize;
 
   if (input.filter === "corpses") {
-    const result = await client.Corpses.list({ offset, limit: pageSize });
-    const items = result.items.map(corpseView);
-    if (input.sort === "likes") items.sort((a, b) => b.likes - a.likes);
-    return { kind: "corpses" as const, items, page: result.page, hasMore: result.hasMore };
+    const result = await client.Corpses.list({ offset, limit: pageSize, sort: input.sort });
+    return { kind: "corpses" as const, items: result.items.map(corpseView), page: result.page, hasMore: result.hasMore };
   }
 
-  const result = await client.Sections.list({ type: input.filter, offset, limit: pageSize });
-  const items = result.items.map(sectionView);
-  if (input.sort === "likes") items.sort((a, b) => b.likes - a.likes);
-  return { kind: "sections" as const, items, page: result.page, hasMore: result.hasMore };
+  const result = await client.Sections.list({ type: input.filter, offset, limit: pageSize, sort: input.sort });
+  return { kind: "sections" as const, items: result.items.map(sectionView), page: result.page, hasMore: result.hasMore };
 });

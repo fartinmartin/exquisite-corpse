@@ -274,6 +274,25 @@ describe("likes", () => {
   });
 });
 
+describe("most liked", () => {
+  it("ranks every match before paging, like records included", async () => {
+    const { client } = await setup(8);
+    const all = (await client.Sections.list({ limit: 100 })).items;
+    // the oldest of the least liked: last page by date
+    const target = [...all].reverse().find((item) => (item.legacyLikes ?? 0) === Math.min(...all.map((s) => s.legacyLikes ?? 0)))!;
+    const most = Math.max(...all.map((item) => item.legacyLikes ?? 0));
+    for (let index = 0; index <= most; index++) {
+      await client.Likes.toggle(`did:plc:liker${index}`, target.uri, target.cid);
+    }
+
+    const first = await client.Sections.list({ sort: "likes", limit: 3 });
+    expect(first.items[0]!.uri).toBe(target.uri);
+    expect(first.items[0]!.likes).toBe((target.legacyLikes ?? 0) + most + 1);
+    const second = await client.Sections.list({ sort: "likes", offset: 3, limit: 3 });
+    expect(second.items[0]!.likes!).toBeLessThanOrEqual(first.items[2]!.likes!);
+  });
+});
+
 describe("reads", () => {
   it("picks random visible siblings and never the hidden or excluded section", async () => {
     const { client, backend } = await setup();

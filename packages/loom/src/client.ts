@@ -1,7 +1,7 @@
 import type { Backend, Did } from "@loom-sdk/app";
 import type { CorpseIndex, CorpseWithPanels, GalleryPageOf, LikeState, SectionIndex } from "@ecc/lexicons";
 import { SECTION_TYPES, type Collection, type SectionType } from "./constants.js";
-import type { EccFunctions } from "./functions.js";
+import type { EccFunctions, Sort } from "./functions.js";
 import type { AuditRow, tables } from "./model.js";
 
 export interface ClientOptions {
@@ -127,6 +127,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       input: {
         offset?: number;
         limit?: number;
+        sort?: Sort;
         type?: string;
         did?: string;
         artist?: string;
@@ -136,6 +137,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       return (await club.call("listSections", {
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
+        sort: input.sort ?? "date",
         type: input.type ?? "",
         did: input.did ?? "",
         artist: input.artist ?? "",
@@ -151,11 +153,13 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     async moreBy(section: SectionIndex, limit = 6): Promise<SectionIndex[]> {
       const guest = section.did === options.clubDid;
       if (guest && !section.artist) return [];
-      const page = await this.list({ did: section.did, ...(guest ? { artist: section.artist } : {}), limit: 1000 });
-      return page.items
-        .filter((item) => item.uri !== section.uri)
-        .sort((a, b) => (b.legacyLikes ?? 0) - (a.legacyLikes ?? 0))
-        .slice(0, limit);
+      const page = await this.list({
+        did: section.did,
+        ...(guest ? { artist: section.artist } : {}),
+        sort: "likes",
+        limit: limit + 1,
+      });
+      return page.items.filter((item) => item.uri !== section.uri).slice(0, limit);
     },
 
     /** A random visible section of one third; L8 replaces the index scan. */
@@ -170,11 +174,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     },
 
     async list(
-      input: { offset?: number; limit?: number; includeHidden?: boolean } = {},
+      input: { offset?: number; limit?: number; sort?: Sort; includeHidden?: boolean } = {},
     ): Promise<GalleryPageOf<CorpseIndex>> {
       return (await club.call("listCorpses", {
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
+        sort: input.sort ?? "date",
         includeHidden: input.includeHidden ?? false,
       })) as GalleryPageOf<CorpseIndex>;
     },

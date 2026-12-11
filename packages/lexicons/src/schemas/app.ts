@@ -27,6 +27,8 @@ export const SectionIndexSchema = v.object({
   legacyLikes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
   hidden: v.boolean(),
   hiddenBy: v.optional(v.string()),
+  /** What's displayed: `legacyLikes` plus the like records. Set on listings. */
+  likes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 
 /** Why a corpse panel does not show its section: gone, or changed since the pin. */
@@ -61,6 +63,7 @@ const corpseFields = {
 /** A corpse row for listings, without its panels. */
 export const CorpseIndexSchema = v.object({
   ...corpseFields,
+  likes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
   /** The section URIs its record pins. */
   refs: v.optional(v.object({ top: v.string(), mid: v.string(), bot: v.string() })),
   /** Changes whenever what the public sees in any third changes; part of image URLs. */
