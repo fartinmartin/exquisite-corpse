@@ -7,6 +7,7 @@ import {
   createMemorySpaces,
   createMemoryStore,
   serverAdapters,
+  serviceRepoResolver,
   type Backend,
   type Did,
   type MemoryRepo,
@@ -67,10 +68,15 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
     return repo;
   };
 
-  const resolver: RepoResolver = {
-    forActor: (actor) => repoFor(actor.did),
-    forRead: (_actor, repo) => repoFor(repo),
-  };
+  // The production shape (L1): the club's repo is a credential the server
+  // holds, and every other actor gets their own repo.
+  const resolver: RepoResolver = serviceRepoResolver({
+    services: new Map([[options.clubDid as Did, repoFor(options.clubDid)]]),
+    personal: {
+      forActor: (actor) => repoFor(actor.did),
+      forRead: (_actor, repo) => repoFor(repo),
+    },
+  });
 
   const functions = createFunctions({
     clubDid: options.clubDid,

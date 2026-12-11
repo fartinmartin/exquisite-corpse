@@ -143,6 +143,17 @@ describe("siblings", () => {
   });
 });
 
+describe("validation", () => {
+  it("refuses a record its lexicon would reject, before anything is written", async () => {
+    const { client, repos } = await setup();
+    const before = repos.get(CLUB)!.records.length;
+    await expect(
+      client.Sections.draw(CLUB, { type: "top", title: "x".repeat(300), artist: "", drawingJson: drawing("top") }),
+    ).rejects.toThrow(/title/);
+    expect(repos.get(CLUB)!.records.length).toBe(before);
+  });
+});
+
 describe("record keys and CIDs", () => {
   it("writes TID rkeys and the CIDs a PDS would compute", async () => {
     const { client, repos } = await setup();

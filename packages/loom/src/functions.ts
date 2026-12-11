@@ -3,6 +3,7 @@ import { TID } from "@atproto/common-web";
 import { ValidationError, asId, v, type Ctx } from "@loom-sdk/app";
 import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
+import { assertValidEccRecord } from "./records.js";
 import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionRow } from "./model.js";
 
 export interface FunctionOptions {
@@ -180,6 +181,7 @@ export function createFunctions(options: FunctionOptions) {
         drawing: blob,
         createdAt,
       };
+      assertValidEccRecord(SECTION_COLLECTION, record);
       const published = await ctx.atproto.publish({
         kind: "repo",
         repo: actor.did,
@@ -230,6 +232,7 @@ export function createFunctions(options: FunctionOptions) {
         title: input.title,
         createdAt,
       };
+      assertValidEccRecord(CORPSE_COLLECTION, record);
       const published = await ctx.atproto.publish({
         kind: "repo",
         repo: actor.did,
@@ -373,6 +376,7 @@ export function createFunctions(options: FunctionOptions) {
           subject: { uri: input.subjectUri, cid: input.subjectCid },
           createdAt,
         };
+        assertValidEccRecord(LIKE_COLLECTION, record);
         const published = await ctx.atproto.publish({
           kind: "repo",
           repo: actor.did,
