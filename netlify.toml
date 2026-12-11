@@ -7,7 +7,10 @@
   ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../loom ../core ../lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
 
 [build.environment]
-  NODE_VERSION = "22"
+  # loom needs Node ^24.11 || >=26 (its `engines`). `@ecc/loom` still `link:`s a
+  # sibling checkout, which Netlify's build doesn't have, so this branch can't
+  # deploy until loom is installed from npm (L7).
+  NODE_VERSION = "24"
 
 # Server-side env (set in the Netlify UI, not committed):
 #   ECC_ADMIN_PASSWORD, ECC_CLUB_DID, ECC_CLUB_HANDLE (Firebase is only for the Phase 8 import now)

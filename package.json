@@ -8,7 +8,7 @@
     "lexicons:generate": "pnpm --filter @ecc/lexicons generate"
   },
   "engines": {
-    "node": ">=22.17",
+    "node": "^24.11 || >=26",
     "pnpm": ">=9"
   },
   "devDependencies": {
