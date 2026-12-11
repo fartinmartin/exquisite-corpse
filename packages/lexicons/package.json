@@ -9,7 +9,8 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
-    }
+    },
+    "./generated/*.json": "./generated/*.json"
   },
   "scripts": {
     "build": "tsc",
@@ -21,8 +22,6 @@
     "valibot": "^1.5.0"
   },
   "devDependencies": {
-    "@atproto/common-web": "^0.5.22",
-    "@atproto/lexicon": "^0.7.24",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^4.0.0"

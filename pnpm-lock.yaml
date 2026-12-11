@@ -132,12 +132,6 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0(typescript@6.0.3)
     devDependencies:
-      '@atproto/common-web':
-        specifier: ^0.5.22
-        version: 0.5.22
-      '@atproto/lexicon':
-        specifier: ^0.7.24
-        version: 0.7.24
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -204,10 +198,6 @@ packages:
 
   '@atproto/lex-json@0.2.0':
     resolution: {integrity: sha512-Qel0Q7/Ujy8FogJz6uKpGGL6tX7X/4rfjdlUTEQEr3t8qrQqi9PhZh3DBkKwltjE6rzXbqBUD0sROjBgc3TqVQ==}
-    engines: {node: '>=22'}
-
-  '@atproto/lexicon@0.7.24':
-    resolution: {integrity: sha512-Rbyaj3MHsMNOGdnOXapQT1rMYcRfIBv7d05WU+AMnwN9MTZCez3rCD0ZdLJsqkK5qEeKqWZmt1DBn1EGkoLbFA==}
     engines: {node: '>=22'}
 
   '@atproto/syntax@0.8.0':
@@ -2115,15 +2105,6 @@ snapshots:
     dependencies:
       '@atproto/lex-data': 0.1.12
       tslib: 2.9.1
-
-  '@atproto/lexicon@0.7.24':
-    dependencies:
-      '@atproto/common-web': 0.5.22
-      '@atproto/lex-data': 0.1.12
-      '@atproto/lex-json': 0.2.0
-      '@atproto/syntax': 0.8.0
-      multiformats: 13.4.2
-      zod: 3.25.76
 
   '@atproto/syntax@0.8.0':
     dependencies:

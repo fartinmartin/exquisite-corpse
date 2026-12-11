@@ -1,8 +1,6 @@
 import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { Lexicons, BlobRef, type LexiconDoc } from "@atproto/lexicon";
-import { jsonToIpld } from "@atproto/common-web";
 import { describe, expect, it } from "vitest";
 import * as v from "valibot";
 import {
@@ -15,12 +13,7 @@ import {
 } from "../src/index.js";
 import { fixtureDrawing } from "./fixtures.js";
 
-/**
- * Loom's validator, loaded from the linked checkout (D11). Its wrappers
- * compile a single document, so records that reference a global lexicon
- * (`com.atproto.repo.strongRef`) can't be checked by `assertValidRecord`
- * alone; the record checks below load the strongRef document too.
- */
+/** Loom's validator, loaded from the linked checkout's build (D11). */
 const loomEntry =
   process.env.ECC_LOOM_ATPROTO ??
   fileURLToPath(new URL("../../../../../loom/packages/atproto/dist/repo/index.js", import.meta.url));
@@ -33,27 +26,16 @@ if (!existsSync(loomEntry)) {
 }
 
 const loom = (await import(pathToFileURL(loomEntry).href)) as {
-  assertValidLexiconDoc(document: unknown): unknown;
+  assertValidLexiconDoc(document: unknown, options?: { lexicons?: readonly unknown[] }): unknown;
+  assertValidRecord(lexicon: unknown, collection: string, record: unknown, options?: { lexicons?: readonly unknown[] }): void;
+  strongRefLexicon: unknown;
 };
 
-/** The canonical global definition the records reference, from the atproto repo. */
-const strongRefDoc: LexiconDoc = {
-  lexicon: 1,
-  id: "com.atproto.repo.strongRef",
-  description: "A URI with a content-hash fingerprint.",
-  defs: {
-    main: {
-      type: "object",
-      required: ["uri", "cid"],
-      properties: {
-        uri: { type: "string", format: "at-uri" },
-        cid: { type: "string", format: "cid" },
-      },
-    },
-  },
-};
+/** What a record that refs `com.atproto.repo.strongRef` is validated with. */
+const withStrongRef = { lexicons: [loom.strongRefLexicon] };
 
 const generated = fileURLToPath(new URL("../generated", import.meta.url));
+type LexiconDoc = { id: string; lexicon: number; defs?: Record<string, unknown> };
 const read = (id: string) => JSON.parse(readFileSync(`${generated}/${id}.json`, "utf8")) as LexiconDoc;
 
 const documents = [
@@ -61,7 +43,6 @@ const documents = [
   "club.exquisitecorpse.corpse",
   "club.exquisitecorpse.like",
 ].map(read);
-const lexicons = new Lexicons([strongRefDoc, ...documents]);
 
 const drawing = fixtureDrawing();
 const drawingJson = JSON.stringify(drawing);
@@ -100,7 +81,7 @@ const likeRecord: LikeRecord = {
 
 describe("generated lexicon JSON", () => {
   it.each(documents)("$id is a valid lexicon document", (document) => {
-    expect(() => loom.assertValidLexiconDoc(document)).not.toThrow();
+    expect(() => loom.assertValidLexiconDoc(document, withStrongRef)).not.toThrow();
     expect(document.lexicon).toBe(1);
     expect(document.defs?.main?.type).toBe("record");
   });
@@ -145,40 +126,42 @@ describe("generated lexicon JSON", () => {
   });
 });
 
+const validate = (collection: string, record: unknown) =>
+  loom.assertValidRecord(documents.find((document) => document.id === collection), collection, record, withStrongRef);
+
 describe("sample records built from a fixture drawing", () => {
   it("validates a guest section record against the schema and the lexicon", () => {
     expect(() => v.parse(SectionRecordSchema, sectionRecord)).not.toThrow();
-    // @atproto/lexicon's blob validator wants a BlobRef (with a CID instance),
-    // not the JSON form.
-    const blob = BlobRef.asBlobRef({
-      $type: "blob",
-      ref: jsonToIpld({ $link: CID }),
-      mimeType: "application/json",
-      size,
-    });
-    expect(blob).not.toBeNull();
-    expect(() =>
-      lexicons.assertValidRecord("club.exquisitecorpse.section", { ...sectionRecord, drawing: blob }),
-    ).not.toThrow();
+    // the blob ref in the JSON form a PDS returns, no conversion needed
+    expect(() => validate("club.exquisitecorpse.section", sectionRecord)).not.toThrow();
     expect(JSON.parse(drawingJson)).toEqual(drawing);
   });
 
   it("validates a corpse record whose strongRefs point at sections", () => {
     expect(() => v.parse(CorpseRecordSchema, corpseRecord)).not.toThrow();
-    expect(() => lexicons.assertValidRecord("club.exquisitecorpse.corpse", corpseRecord)).not.toThrow();
+    expect(() => validate("club.exquisitecorpse.corpse", corpseRecord)).not.toThrow();
   });
 
   it("validates a like record", () => {
     expect(() => v.parse(LikeRecordSchema, likeRecord)).not.toThrow();
-    expect(() => lexicons.assertValidRecord("club.exquisitecorpse.like", likeRecord)).not.toThrow();
+    expect(() => validate("club.exquisitecorpse.like", likeRecord)).not.toThrow();
   });
 
   it("rejects a record with a missing required field or a wrong value", () => {
     const { title: _title, ...withoutTitle } = sectionRecord;
-    expect(() => lexicons.assertValidRecord("club.exquisitecorpse.section", withoutTitle)).toThrow();
-    expect(() =>
-      lexicons.assertValidRecord("club.exquisitecorpse.section", { ...sectionRecord, type: "side" }),
-    ).toThrow();
+    expect(() => validate("club.exquisitecorpse.section", withoutTitle)).toThrow();
+    // `type` is an open set (knownValues) in the lexicon, so only the schema refuses it.
+    expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, type: "side" })).not.toThrow();
+    expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, drawing: "nope" })).toThrow();
     expect(() => v.parse(SectionRecordSchema, { ...sectionRecord, type: "side" })).toThrow();
+    expect(() =>
+      validate("club.exquisitecorpse.corpse", { ...corpseRecord, top: { uri: "not a uri", cid: CID } }),
+    ).toThrow();
+  });
+
+  it("needs the strongRef document, and says so", () => {
+    expect(() =>
+      loom.assertValidRecord(documents[1], "club.exquisitecorpse.corpse", corpseRecord),
+    ).toThrow(/strongRef/);
   });
 });
