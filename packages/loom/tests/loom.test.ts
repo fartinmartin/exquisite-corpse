@@ -1,6 +1,6 @@
 import { cidForBlob, cidForRecord } from "@loom-sdk/app";
 import { describe, expect, it } from "vitest";
-import { createMemoryBackend, seedFixtures } from "../src/index.js";
+import { assertMemoryBackendAllowed, createMemoryBackend, seedFixtures } from "../src/index.js";
 import { createClient } from "../src/client.js";
 import { fixtureDrawing } from "../src/fixtures.js";
 import { SECTION_COLLECTION } from "../src/constants.js";
@@ -71,6 +71,13 @@ describe("draws", () => {
     expect(repoNames(repos.get(ARTIST))).toContain(section.uri);
     expect(repoNames(repos.get(ARTIST))).not.toContain(corpse!.uri);
     expect(repoNames(repos.get(CLUB))).toContain(corpse!.uri);
+  });
+});
+
+describe("the memory backend", () => {
+  it("is refused without fixtures, even with a club DID", () => {
+    expect(() => assertMemoryBackendAllowed({ ECC_CLUB_DID: CLUB })).toThrow("ECC_FIXTURES=1");
+    expect(() => assertMemoryBackendAllowed({ ECC_FIXTURES: "1" })).not.toThrow();
   });
 });
 

@@ -1,5 +1,6 @@
 import {
   DEFAULT_CLUB_DID,
+  assertMemoryBackendAllowed,
   createClient,
   createMemoryBackend,
   seedFixtures,
@@ -10,9 +11,9 @@ import {
 /**
  * The app's loom backend. One per process, created lazily.
  *
- * Phase 4 runs on the memory store with `ECC_FIXTURES=1`; the Postgres store
- * and the durable outbox arrive in Phase 7 (L2). Without fixtures the process
- * needs `ECC_CLUB_DID` and a real store, which this phase does not wire yet.
+ * Until the Postgres store and durable outbox arrive in Phase 7 (L2) the only
+ * backend is the memory store, which the server refuses to use without
+ * `ECC_FIXTURES=1`.
  */
 export const CLUB_HANDLE = process.env.ECC_CLUB_HANDLE ?? "exquisitecorpse.club";
 export const CLUB_DID = process.env.ECC_CLUB_DID ?? DEFAULT_CLUB_DID;
@@ -31,14 +32,10 @@ export function getLoom(): Promise<AppLoom> {
 }
 
 async function open(): Promise<AppLoom> {
-  if (process.env.ECC_FIXTURES !== "1" && process.env.ECC_CLUB_DID === undefined) {
-    throw new Error("loom needs ECC_FIXTURES=1 or ECC_CLUB_DID until the Postgres backend lands (Phase 7)");
-  }
+  assertMemoryBackendAllowed(process.env);
 
   const backend = await createMemoryBackend({ clubDid: CLUB_DID });
-  if (process.env.ECC_FIXTURES === "1") {
-    await seedFixtures(backend.store, { clubDid: CLUB_DID });
-  }
+  await seedFixtures(backend.store, { clubDid: CLUB_DID });
   const client = createClient(backend.backend, { clubDid: CLUB_DID });
   return { ...backend, client, clubDid: CLUB_DID, clubHandle: CLUB_HANDLE };
 }

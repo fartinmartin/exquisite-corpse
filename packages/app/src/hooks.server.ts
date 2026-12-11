@@ -1,8 +1,9 @@
 import { redirect } from "@sveltejs/kit";
-import type { Handle } from "@sveltejs/kit/hooks";
+import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { joyful } from "joyful";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
 import { isAdmin } from "#lib/server/admin.ts";
+import { getLoom } from "#lib/server/loom.ts";
 import { getSiteState } from "#lib/server/site-mode.ts";
 import { closedPage } from "#lib/server/closed-page.ts";
 
@@ -67,6 +68,11 @@ function isPublic(event: Parameters<Handle>[0]["event"]): boolean {
 
   return !!event.route.id && PUBLIC_ROUTES.has(event.route.id);
 }
+
+/** Fail at startup, not on the first draw, when there's no backend to run on. */
+export const init: ServerInit = async () => {
+  await getLoom();
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
   // Keep likes, cookies and analytics on one domain. Exact match only, so

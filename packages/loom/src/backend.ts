@@ -36,6 +36,19 @@ export interface MemoryBackend {
 export const DEFAULT_CLUB_DID = "did:plc:clubexquisitecorpse00000";
 
 /**
+ * The memory store forgets every drawing on restart, so a server may only run
+ * on it with sample data. A club DID alone is not a backend.
+ *
+ * @throws Error unless `ECC_FIXTURES=1`
+ */
+export function assertMemoryBackendAllowed(env: Readonly<Record<string, string | undefined>>): void {
+  if (env.ECC_FIXTURES === "1") return;
+  throw new Error(
+    "there is no persistent loom backend yet (Phase 7), so this server would lose every drawing: set ECC_FIXTURES=1 to run on sample data",
+  );
+}
+
+/**
  * A memory backend with one actor-bound repo per DID. The server holds the
  * club's repo (D2); a signed-in artist gets their own repo. Publishing into a
  * repo other than the acting DID is still refused by loom (L1).
