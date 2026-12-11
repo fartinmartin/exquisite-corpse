@@ -15,12 +15,10 @@ export const getCorpse = query(v.string(), async (rkey) => {
 
 /** A random complete corpse for the home page. */
 export const randomCorpse = query(async () => {
-  const { client, clubDid } = await getLoom();
-  const page = await client.Corpses.list({ limit: 100 });
-  if (page.items.length === 0) error(404, "no corpses yet");
-  const picked = page.items[Math.floor(Math.random() * page.items.length)]!;
-  const corpse = await client.Corpses.detail(`at://${clubDid}/${CORPSE_COLLECTION}/${picked.rkey}`);
-  if (corpse === null) error(404, "corpse not found");
+  const { client } = await getLoom();
+  const picked = await client.Corpses.random();
+  const corpse = picked === null ? null : await client.Corpses.detail(picked.uri);
+  if (corpse === null) error(404, "no corpses yet");
   return corpseWithSections(corpse);
 });
 
@@ -29,9 +27,8 @@ export const randomCorpse = query(async () => {
  * query: queries are GETs that can be cached, and this should differ every call.
  */
 export const anotherCorpseId = command(v.optional(v.string()), async (current) => {
-  const { client } = await getLoom();
-  const page = await client.Corpses.list({ limit: 100 });
-  const candidates = page.items.filter((item) => item.rkey !== current);
-  if (candidates.length === 0) error(404, "no other corpses yet");
-  return candidates[Math.floor(Math.random() * candidates.length)]!.rkey;
+  const { client, clubDid } = await getLoom();
+  const picked = await client.Corpses.random(current ? `at://${clubDid}/${CORPSE_COLLECTION}/${current}` : "");
+  if (picked === null) error(404, "no other corpses yet");
+  return picked.rkey;
 });

@@ -184,6 +184,11 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       })) as GalleryPageOf<CorpseIndex>;
     },
 
+    /** Any visible corpse but `excludeUri`. */
+    async random(excludeUri = ""): Promise<CorpseIndex | null> {
+      return (await club.call("randomCorpse", { excludeUri })) as CorpseIndex | null;
+    },
+
     /**
      * Admin "make corpse": assemble around an existing section, always in the
      * club repo. A hidden section would show through a new corpse, so no.

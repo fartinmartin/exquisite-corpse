@@ -331,6 +331,21 @@ export function createFunctions(options: FunctionOptions) {
     },
   });
 
+  /** A random visible corpse out of all of them, skipping the one on screen. */
+  const randomCorpse = app.query({
+    input: { excludeUri: v.string() },
+    handler: async (ctx, input): Promise<CorpseIndex | null> => {
+      const visible = ctx.db.corpses.where({ hidden: false });
+      const row =
+        input.excludeUri === ""
+          ? await visible.random(random)
+          : ((others) => others[Math.floor(random() * others.length)])(
+              (await visible.collect()).filter((entry) => entry.uri !== input.excludeUri),
+            );
+      return row === undefined ? null : toCorpse(row);
+    },
+  });
+
   /** Every visible corpse that uses the section, newest first. */
   const corpsesForSection = app.query({
     input: { uri: v.string(), includeHidden: v.boolean() },
@@ -590,6 +605,7 @@ export function createFunctions(options: FunctionOptions) {
     listCorpses,
     corpsesForSection,
     randomSibling,
+    randomCorpse,
     like,
     unlike,
     likeState,

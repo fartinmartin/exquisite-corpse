@@ -293,6 +293,28 @@ describe("most liked", () => {
   });
 });
 
+describe("random", () => {
+  it("reaches every visible corpse, not just the newest 100, and skips the one on screen", async () => {
+    let next = 0.999;
+    const env = await createMemoryBackend({ clubDid: CLUB, random: () => next });
+    await seedFixtures(env.store, { clubDid: CLUB, perType: 150, now: () => NOW });
+    const client = createClient(env.backend, { clubDid: CLUB });
+    const all = (await client.Corpses.list({ limit: 1000 })).items;
+    expect(all.length).toBeGreaterThan(100);
+
+    const seen = new Set<string>();
+    for (let index = 0; index < all.length; index++) {
+      next = (index + 0.5) / all.length;
+      seen.add((await client.Corpses.random())!.uri);
+    }
+    expect(seen.size).toBe(all.length);
+
+    next = 0;
+    const first = (await client.Corpses.random())!;
+    expect((await client.Corpses.random(first.uri))!.uri).not.toBe(first.uri);
+  });
+});
+
 describe("reads", () => {
   it("picks random visible siblings and never the hidden or excluded section", async () => {
     const { client, backend } = await setup();
