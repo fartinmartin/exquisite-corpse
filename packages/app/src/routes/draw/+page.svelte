@@ -18,6 +18,7 @@
   import Swap from "#lib/fresh/swap.svelte";
   import { doodles as doodleState } from "#lib/fresh/doodle-settings.svelte.ts";
   import { pausedMessage } from "#lib/site-mode.ts";
+  import { viewer } from "#lib/viewer.svelte.ts";
   import type { PageData } from "./$types";
 
   type Step = "pick" | "draw" | "sign";
@@ -247,13 +248,18 @@
         this {LABELS[section]} is called
         <input bind:value={title} maxlength="40" aria-label="title" size={Math.max(8, title.length)} />
         by
-        <input
-          bind:value={artist}
-          maxlength="30"
-          aria-label="artist name"
-          placeholder={rememberedArtist}
-          size={Math.max(8, (artist || rememberedArtist).length)}
-        />
+        {#if viewer.user}
+          <!-- signed in: the section is saved in your own repo, under your handle -->
+          <span class="signed-as">@{viewer.user.handle}</span>
+        {:else}
+          <input
+            bind:value={artist}
+            maxlength="30"
+            aria-label="artist name"
+            placeholder={rememberedArtist}
+            size={Math.max(8, (artist || rememberedArtist).length)}
+          />
+        {/if}
         <button class="circled" type="submit" disabled={saving}><Swap labels={["reveal", "…"]} active={saving ? 1 : 0} /> <Arrow /><Circled /></button>
       </form>
       <button class="squiggle mono-link" onclick={() => (step = "draw")}><Arrow back />keep drawing</button>

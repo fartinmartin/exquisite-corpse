@@ -3,11 +3,13 @@
 
   type Props = {
     name: string;
+    /** A signed-in artist's atproto handle (or DID): links to their page and replaces the typed name. */
+    handle?: string;
     /** -1 while the name sits somewhere hidden (e.g. the back of a sheet that's face up). */
     tabindex?: number;
   };
 
-  let { name, tabindex }: Props = $props();
+  let { name, handle, tabindex }: Props = $props();
 
   /*
    * Every artist name goes through here, so linking names to an
@@ -19,7 +21,9 @@
   const href = $derived(artistHref(name));
 </script>
 
-{#if href}
+{#if handle}
+  <a class="squiggle artist" href={`/@${handle}`} {tabindex}>@{handle}</a>
+{:else if href}
   <a class="squiggle artist" {href} target="_blank" rel="noopener noreferrer" {tabindex}>{name}</a>
 {:else}
   <span class="artist">{name}</span>

@@ -8,6 +8,7 @@ import type { SectionType } from "#lib/types.ts";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
 import { requireWritable } from "#lib/server/writable.ts";
 import { CLUB_DID, clubUri, getLoom } from "#lib/server/loom.ts";
+import { getActor } from "#lib/server/session.ts";
 
 const SIBLING_TYPES: Record<SectionType, SectionType[]> = {
   top: ["mid", "bot"],
@@ -65,16 +66,15 @@ const SaveInput = v.object({
 export const saveDrawing = command(SaveInput, async (input) => {
   await requireWritable();
   const event = getRequestEvent();
-  const artist =
-    input.artist.trim() ||
-    event.cookies.get(GUEST_HANDLE_COOKIE) ||
-    "anonymous";
+  // Signed in, the section goes into the artist's own repo and carries no typed
+  // name (the byline is their handle). A guest draws into the club's repo.
+  const actor = await getActor(event.cookies);
+  const artist = actor ? "" : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";
 
-  // Phase 4 draws as the club (a guest). Phase 5 sends the signed-in DID here.
   const { client } = await getLoom();
   let saved;
   try {
-    saved = await client.Sections.draw(CLUB_DID, {
+    saved = await client.Sections.draw(actor?.did ?? CLUB_DID, {
       type: input.type,
       title: input.title,
       artist,
@@ -89,7 +89,7 @@ export const saveDrawing = command(SaveInput, async (input) => {
   const { section, corpse } = saved;
 
   // Remember a typed artist name as the default for this visitor's next drawing.
-  if (input.artist.trim()) {
+  if (!actor && input.artist.trim()) {
     // The draw page reads this one, so it can't be httpOnly (SvelteKit's default).
     event.cookies.set(GUEST_HANDLE_COOKIE, artist, { ...COOKIE_OPTIONS, httpOnly: false });
   }

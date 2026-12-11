@@ -6,6 +6,8 @@
   import { drawingsToPng } from "@ecc/core/browser";
   import { copyText } from "./copy.ts";
   import Swap from "./swap.svelte";
+  import SignIn from "./sign-in.svelte";
+  import { viewer } from "#lib/viewer.svelte.ts";
 
   type Props = {
     collection: "sections" | "corpses";
@@ -30,6 +32,8 @@
   let busy = $state(false);
   let burst = $state(0);
   let copied = $state(false);
+  /** A guest pressed the heart: ask them to sign in, as a record in their own repo is what a like is. */
+  let askSignIn = $state(false);
   let token = 0;
 
   const current = $derived(own?.id === id ? own : null);
@@ -50,6 +54,10 @@
 
   async function like() {
     if (busy) return;
+    if (!viewer.user) {
+      askSignIn = !askSignIn;
+      return;
+    }
     busy = true;
     const target = { collection, uri };
     const before = { likes, liked };
@@ -125,8 +133,25 @@
   <button class="stamp" style:--r="2deg" onclick={download}>download</button>
   {@render children?.()}
 </p>
+{#if askSignIn && !viewer.user}
+  <div class="ask mono">
+    <p>liking is saved in your own atproto account, so sign in to like.</p>
+    <SignIn returnTo={`${location.pathname}${location.search}`} oncancel={() => (askSignIn = false)} autofocus />
+  </div>
+{/if}
 
 <style>
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .ask p {
+    margin: 0;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

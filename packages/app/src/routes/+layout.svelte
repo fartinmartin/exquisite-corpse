@@ -6,6 +6,8 @@
   import { doodles } from "#lib/fresh/doodles.remote.ts";
   import Circled from "#lib/fresh/circled.svelte";
   import { learned } from "#lib/fresh/learned.svelte.ts";
+  import SignIn from "#lib/fresh/sign-in.svelte";
+  import { loadViewer, viewer } from "#lib/viewer.svelte.ts";
   import { toss, type Side } from "#lib/fresh/toss.ts";
   // The old site's base styles: /admin still wears them until it's restyled.
   import "#lib/styles/global.scss";
@@ -18,6 +20,10 @@
   const admin = $derived(page.route.id?.startsWith("/admin") ?? false);
 
   $effect(() => learned.load());
+  $effect(() => loadViewer());
+
+  /** The handle box under the header, opened by "sign in". */
+  let signingIn = $state(false);
 
   /*
    * Creature to creature (home, /c/[rkey], "random", back/forward):
@@ -189,8 +195,23 @@
         <!-- the one call to action, on every page -->
         <!-- no href while you're there: it would only ask to leave, then stay -->
         <a class="circled cta" href={drawing ? undefined : "/draw"} aria-current={drawing ? "page" : undefined}>draw<Circled pencil /></a>
+        <!-- quiet on purpose: signing in is optional, and "draw" is the one call to action -->
+        {#if viewer.user}
+          <a class="squiggle who" href={`/@${viewer.user.handle}`}>@{viewer.user.handle}</a>
+          <form method="POST" action={`/logout?return=${encodeURIComponent(page.url.pathname)}`}>
+            <button class="squiggle" type="submit">sign out</button>
+          </form>
+        {:else if viewer.loaded}
+          <button class="squiggle" type="button" aria-expanded={signingIn} onclick={() => (signingIn = !signingIn)}>sign in</button>
+        {/if}
       </nav>
     </header>
+
+    {#if signingIn && !viewer.user}
+      <div class="sign-in-row">
+        <SignIn returnTo={page.url.pathname + page.url.search} oncancel={() => (signingIn = false)} autofocus />
+      </div>
+    {/if}
 
 
     <div class="content">
@@ -467,6 +488,25 @@
       font-variation-settings: "CASL" var(--h-casl, 0), "MONO" var(--h-mono, 0);
       font-weight: var(--h-wght, 600);
     }
+  }
+
+  .sign-in-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 var(--gutter) 12px;
+  }
+
+  nav form {
+    display: contents;
+  }
+
+  nav .who {
+    max-width: 18ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   nav {

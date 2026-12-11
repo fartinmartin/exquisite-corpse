@@ -18,7 +18,7 @@
 </script>
 
 <Seo
-  title={`${section.title} by ${section.artist}`}
+  title={`${section.title} by ${section.handle ? `@${section.handle}` : section.artist}`}
   description={`a ${LABELS[section.type]} third of an exquisite corpse!`}
   image={ogImage("sections", section, page.url.origin)}
 />
@@ -30,7 +30,7 @@
     <div class="below">
       <h1>{section.title}</h1>
       <!-- one artist per third, so the name is in plain sight (creatures hide theirs on the back) -->
-      <p class="byline">a {LABELS[section.type]} by <Artist name={section.artist} /></p>
+      <p class="byline">a {LABELS[section.type]} by <Artist name={section.artist} handle={section.handle} /></p>
       <Actions
         collection="sections"
         id={section.id}
@@ -45,7 +45,7 @@
 
   {#if result.moreBy.length}
     <section>
-      <h2 class="mono">more by <Artist name={section.artist} /></h2>
+      <h2 class="mono">more by <Artist name={section.artist} handle={section.handle} /></h2>
       <ul class="sections">
         {#each result.moreBy as other (other.id)}
           <li style:--tilt="{tiltFor(other.id, 2)}deg">

@@ -3,26 +3,31 @@ import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import type { LikeState } from "#lib/types.ts";
 import { getLoom } from "#lib/server/loom.ts";
+import { getActor, requireActor } from "#lib/server/session.ts";
+import { requireWritable } from "#lib/server/writable.ts";
 
 const LikeTarget = v.object({
   collection: v.picklist(["sections", "corpses"]),
   uri: v.string(),
 });
 
-/**
- * Read-only like state until Phase 5 adds atproto sign-in. Liking is a record
- * in the liker's repo (D8), so it needs an OAuth session; the legacy count is
- * all this phase can honestly show.
- */
+/** The count (legacy plus like records) and whether the signed-in visitor has liked it; guests have not. */
 export const getLikeState = query(LikeTarget, async (input): Promise<LikeState> => {
   const { client } = await getLoom();
   const shown =
     input.collection === "sections" ? await client.Sections.detail(input.uri) : await client.Corpses.detail(input.uri);
   if (shown === null) return { likes: 0, liked: false };
-  return client.Likes.state(input.uri, "");
+  const actor = await getActor();
+  return client.Likes.state(input.uri, actor?.did ?? "");
 });
 
-/** Toggling needs a signed-in artist (D8); Phase 5 wires the session. */
-export const toggleLike = command(LikeTarget, async (): Promise<LikeState> => {
-  error(401, "sign in to like a drawing");
+/** Liking is a record in the liker's own repo (D8), so it needs a signed-in session. */
+export const toggleLike = command(LikeTarget, async (input): Promise<LikeState> => {
+  const actor = await requireActor();
+  await requireWritable();
+  const { client } = await getLoom();
+  const shown =
+    input.collection === "sections" ? await client.Sections.detail(input.uri) : await client.Corpses.detail(input.uri);
+  if (shown === null) error(404, "nothing to like");
+  return client.Likes.toggle(actor.did, shown.uri, shown.cid);
 });

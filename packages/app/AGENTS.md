@@ -44,11 +44,23 @@ Two experimental flags are enabled:
   queries (`listGallery`, `getSection`, `getCorpse`, `getArtist`) as
   CDN-cacheable; per-visitor state (like counts) comes from `getLikeState` after
   hydration.
-- **Admin** — `/admin` is guarded in `+page.server.ts`. The cookie is a signed
-  timestamp keyed by `ECC_ADMIN_PASSWORD`; signing/verification lives in
-  `@ecc/core` (`Admin`), the cookie and `error(401)` plumbing in
-  `src/lib/server/admin.ts`. `requireAdmin(cookies)` guards admin remote commands.
-  The backstage reads and writes the loom index.
+- **Sign-in** — atproto OAuth through loom (`atprotoOAuth`, built in `@ecc/loom`'s
+  `oauth.ts`, wired in `lib/server/loom.ts`). `/login?handle=` starts it,
+  `/oauth/callback` sets the `loom_session` cookie (httpOnly; the browser never
+  sees an atproto token), `POST /logout` revokes the grant,
+  `/oauth-client-metadata.json` serves the client metadata. Locally the client is
+  atproto's loopback one on `http://127.0.0.1:$PORT`; set `ECC_OAUTH_CLIENT_ID`
+  and `ECC_OAUTH_REDIRECT_URI` for previews and production. Remote functions read
+  the session with `getActor()` (`lib/server/session.ts`). The header's viewer
+  (`lib/viewer.svelte.ts`) is fetched in the browser after hydration so cached
+  public pages stay the same for everyone. A signed-in draw writes the section to
+  the artist's own PDS; the corpse always goes to the club repo.
+- **Admin** — `/admin` is open to a signed-in account whose DID is in
+  `ECC_ADMIN_DIDS` (`src/lib/server/admin.ts`); anyone else sees the door page
+  (`admin/access.svelte`). `requireAdmin(cookies)` guards admin remote commands
+  and returns the DID the audit log records. The backstage reads and writes the
+  loom index. `scripts/signin-smoke.mjs` is the HTTP smoke test against a
+  Vivarium.
 - **Site mode** — open / read-only / closed, stored per deploy in Netlify Blobs
   (`src/lib/server/site-mode.ts`) and changed from `/admin` or the budget hook.
 
@@ -59,8 +71,7 @@ The whole app reads `@ecc/loom`, through the lazy memory backend in
 in the repo for the Phase 8 import). The server refuses to start unless
 `ECC_FIXTURES=1`, which seeds the loom index from `packages/loom/src/fixtures.ts`:
 the memory store would lose every drawing, and a club DID alone does not make a
-backend. This stays until Phase 7 adds Postgres. Admin auth is still the password cookie until
-Phase 5; audit rows carry a placeholder admin DID.
+backend. This stays until Phase 7 adds Postgres.
 
 ## Routes and shell
 

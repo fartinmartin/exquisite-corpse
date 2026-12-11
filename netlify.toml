@@ -13,7 +13,7 @@
   NODE_VERSION = "24"
 
 # Server-side env (set in the Netlify UI, not committed):
-#   ECC_ADMIN_PASSWORD, ECC_CLUB_DID, ECC_CLUB_HANDLE (Firebase is only for the Phase 8 import now)
+#   ECC_ADMIN_DIDS, ECC_OAUTH_CLIENT_ID, ECC_OAUTH_REDIRECT_URI, ECC_OAUTH_SECRET, ECC_CLUB_DID, ECC_CLUB_HANDLE (Firebase is only for the Phase 8 import now)
 
 # Static assets that aren't content-hashed. A day in browsers, longer at the CDN
 # (a deploy purges the CDN cache, so edits still go out on deploy).

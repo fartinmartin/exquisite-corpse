@@ -1,6 +1,6 @@
 import { query } from "$app/server";
 import * as v from "valibot";
-import { getLoom } from "#lib/server/loom.ts";
+import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView } from "#lib/server/loom-views.ts";
 
 const GalleryInput = v.object({
@@ -21,5 +21,6 @@ export const listGallery = query(GalleryInput, async (input) => {
   }
 
   const result = await client.Sections.list({ type: input.filter, offset, limit: pageSize, sort: input.sort });
+  await warmHandles(result.items.map((item) => item.did));
   return { kind: "sections" as const, items: result.items.map(sectionView), page: result.page, hasMore: result.hasMore };
 });

@@ -11,7 +11,7 @@ the existing Firebase project (`exquisite-corpse-club`).
 |---|---|---|
 | `packages/lexicons` | `@ecc/lexicons` | Valibot schemas + inferred TS types. Source of truth for all data shapes. |
 | `packages/firestore` | `@ecc/firestore` | Firestore domains: `Sections`, `Corpses`, `Likes`, `Admin`, `Thumbs`, `Drawing`, `Integrity`, `Audit`. Server-only. |
-| `packages/core` | `@ecc/core` | Canvas composition, thumb/OG rendering, admin token signing. No SvelteKit, Netlify or native canvas dependency. |
+| `packages/core` | `@ecc/core` | Canvas composition, thumb/OG rendering. No SvelteKit, Netlify or native canvas dependency. |
 | `packages/loom` | `@ecc/loom` | Loom index + backend for the atproto rebuild: tables, functions, client, fixtures. Replaces `@ecc/firestore` for new code. Server-only. |
 | `packages/app` | `@ecc/app` | SvelteKit app. Routes, remote functions, UI, Netlify glue. |
 | `packages/scripts` | `@ecc/scripts` | One-off Firestore tooling (migrations, integrity, clone). |

@@ -1,15 +1,21 @@
 import { error } from "@sveltejs/kit";
 import { command, query } from "$app/server";
 import * as v from "valibot";
-import { CORPSE_COLLECTION } from "@ecc/loom";
-import { getLoom } from "#lib/server/loom.ts";
+import { CORPSE_COLLECTION, type LoomClient } from "@ecc/loom";
+import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseWithSections } from "#lib/server/loom-views.ts";
+
+/** Links to a third's artist go to `/@handle`, so resolve the handles first. */
+async function warmPanels(corpse: Awaited<ReturnType<LoomClient["Corpses"]["detail"]>> & object): Promise<void> {
+  await warmHandles(Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])));
+}
 
 /** Public corpse page data, by rkey (corpses always live in the club repo). */
 export const getCorpse = query(v.string(), async (rkey) => {
   const { client, clubDid } = await getLoom();
   const corpse = await client.Corpses.detail(`at://${clubDid}/${CORPSE_COLLECTION}/${rkey}`);
   if (corpse === null) error(404, "corpse not found");
+  await warmPanels(corpse);
   return corpseWithSections(corpse);
 });
 
@@ -19,6 +25,7 @@ export const randomCorpse = query(async () => {
   const picked = await client.Corpses.random();
   const corpse = picked === null ? null : await client.Corpses.detail(picked.uri);
   if (corpse === null) error(404, "no corpses yet");
+  await warmPanels(corpse);
   return corpseWithSections(corpse);
 });
 

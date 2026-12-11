@@ -67,7 +67,7 @@
         <p>
           <a class="squiggle" href={panel.href} tabindex={turned ? 0 : -1}>{panel.title}</a>
           <span class="by">by</span>
-          <Artist name={panel.artist} tabindex={turned ? 0 : -1} />
+          <Artist name={panel.artist} handle={panel.handle} tabindex={turned ? 0 : -1} />
         </p>
       {/each}
     </Printed>

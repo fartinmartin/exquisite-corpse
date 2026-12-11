@@ -30,7 +30,7 @@ The atproto rewrite lives on the `archive/atproto` tag (and the old Nuxt app on
 ```
 packages/
   firestore/  @ecc/firestore  — Firestore domains (Sections, Corpses, Likes, Admin, Drawing, Thumbs)
-  core/       @ecc/core       — image composition + rendering, admin token signing
+  core/       @ecc/core       — image composition + rendering
   lexicons/   @ecc/lexicons   — Valibot schemas shared with the atproto branch
   app/        @ecc/app        — SvelteKit app
   scripts/    @ecc/scripts    — one-off tooling
@@ -52,4 +52,4 @@ Environment variables are documented in `packages/app/.env.schema` and
 ## Deploy
 
 Netlify builds the app (`netlify.toml`); Firebase only stores data now. Set the
-service-account variables and `ECC_ADMIN_PASSWORD` in the Netlify UI.
+service-account variables, `ECC_ADMIN_DIDS` and the OAuth variables (`ECC_OAUTH_CLIENT_ID`, `ECC_OAUTH_REDIRECT_URI`, `ECC_OAUTH_SECRET`) in the Netlify UI.
