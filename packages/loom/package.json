@@ -18,7 +18,6 @@
     "dev": "tsc --watch"
   },
   "dependencies": {
-    "@atproto/common-web": "^0.5.22",
     "@ecc/lexicons": "workspace:*",
     "@loom-sdk/app": "link:../../../../loom/packages/app",
     "valibot": "^1.5.0"

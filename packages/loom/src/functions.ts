@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
-import { TID } from "@atproto/common-web";
-import { ValidationError, asId, v, type Ctx } from "@loom-sdk/app";
+import { ValidationError, asId, nextTid, v, type Ctx } from "@loom-sdk/app";
 import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
 import { assertValidEccRecord } from "./records.js";
@@ -163,7 +162,7 @@ export function createFunctions(options: FunctionOptions) {
       const type = checkType(input.type);
       const drawing = parseDrawing(input.drawingJson);
       const actor = await ctx.auth.requireActor();
-      const rkey = TID.nextStr();
+      const rkey = nextTid();
       const uri = sectionUri(actor.did, rkey);
 
       const drawingJson = JSON.stringify(drawing);
@@ -222,7 +221,7 @@ export function createFunctions(options: FunctionOptions) {
     },
     handler: async (ctx, input): Promise<CorpseIndex> => {
       const actor = await ctx.auth.requireActor();
-      const rkey = TID.nextStr();
+      const rkey = nextTid();
       const createdAt = now();
       const record = {
         $type: CORPSE_COLLECTION,
@@ -369,7 +368,7 @@ export function createFunctions(options: FunctionOptions) {
       const actor = await ctx.auth.requireActor();
       const existing = await ctx.db.likes.where({ did: actor.did, subjectUri: input.subjectUri }).first();
       if (existing === undefined) {
-        const rkey = TID.nextStr();
+        const rkey = nextTid();
         const createdAt = now();
         const record = {
           $type: LIKE_COLLECTION,
