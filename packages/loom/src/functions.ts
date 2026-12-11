@@ -263,6 +263,7 @@ export function createFunctions(options: FunctionOptions) {
       limit: v.number(),
       type: v.string(),
       did: v.string(),
+      artist: v.string(),
       includeHidden: v.boolean(),
     },
     handler: async (ctx, input): Promise<GalleryPageOf<SectionIndex>> => {
@@ -270,6 +271,7 @@ export function createFunctions(options: FunctionOptions) {
       const where = {
         ...(input.type === "" ? {} : { type: input.type }),
         ...(input.did === "" ? {} : { did: input.did as `did:${string}` }),
+        ...(input.artist === "" ? {} : { artist: input.artist }),
         ...(input.includeHidden ? {} : { hidden: false }),
       };
       const rows = await ctx.db.sections

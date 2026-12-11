@@ -230,6 +230,20 @@ describe("hidden and deleted drawings", () => {
   });
 });
 
+describe("more by", () => {
+  it("lists only the same guest's other sections, of any third", async () => {
+    const { client } = await setup(10);
+    const all = (await client.Sections.list({ limit: 100 })).items;
+    const section = all.find((item) => item.artist === "anon-b")!;
+
+    const more = await client.Sections.moreBy(section);
+    expect(more.length).toBeGreaterThan(0);
+    expect(more.every((item) => item.artist === "anon-b" && item.uri !== section.uri)).toBe(true);
+    expect(new Set(more.map((item) => item.type)).size).toBeGreaterThan(1);
+    expect(await client.Sections.moreBy(all.find((item) => item.artist === undefined)!)).toEqual([]);
+  });
+});
+
 describe("likes", () => {
   it("toggles a like record in the liker's repo", async () => {
     const { client, repos } = await setup();

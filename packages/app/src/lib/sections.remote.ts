@@ -21,15 +21,12 @@ export const getSection = query(SectionTarget, async ({ handle, rkey }) => {
   const section = await client.Sections.detail(uri);
   if (section === null) error(404, "section not found");
 
-  const [featured, more] = await Promise.all([
-    client.Corpses.forSection(uri),
-    client.Sections.list({ did: section.did, type: section.type, limit: 50 }),
-  ]);
+  const [featured, more] = await Promise.all([client.Corpses.forSection(uri), client.Sections.moreBy(section)]);
 
   return {
     section: sectionWithDrawing(section),
     featuredIn: featured.map(corpseView),
-    moreBy: more.items.filter((item) => item.uri !== uri).map(sectionView),
+    moreBy: more.map(sectionView),
   };
 });
 

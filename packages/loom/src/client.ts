@@ -124,15 +124,38 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     detail: (uri: string, includeHidden = false) => sectionDetail(uri, includeHidden),
 
     async list(
-      input: { offset?: number; limit?: number; type?: string; did?: string; includeHidden?: boolean } = {},
+      input: {
+        offset?: number;
+        limit?: number;
+        type?: string;
+        did?: string;
+        artist?: string;
+        includeHidden?: boolean;
+      } = {},
     ): Promise<GalleryPageOf<SectionIndex>> {
       return (await club.call("listSections", {
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
         type: input.type ?? "",
         did: input.did ?? "",
+        artist: input.artist ?? "",
         includeHidden: input.includeHidden ?? false,
       })) as GalleryPageOf<SectionIndex>;
+    },
+
+    /**
+     * Other visible sections by the same artist, most liked first. The club
+     * repo holds every guest, so there the typed name tells them apart; an
+     * unnamed one has no "others", as on the Firestore site.
+     */
+    async moreBy(section: SectionIndex, limit = 6): Promise<SectionIndex[]> {
+      const guest = section.did === options.clubDid;
+      if (guest && !section.artist) return [];
+      const page = await this.list({ did: section.did, ...(guest ? { artist: section.artist } : {}), limit: 1000 });
+      return page.items
+        .filter((item) => item.uri !== section.uri)
+        .sort((a, b) => (b.legacyLikes ?? 0) - (a.legacyLikes ?? 0))
+        .slice(0, limit);
     },
 
     /** A random visible section of one third; L8 replaces the index scan. */
