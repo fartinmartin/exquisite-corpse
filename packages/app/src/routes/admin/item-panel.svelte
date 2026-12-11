@@ -183,8 +183,8 @@
     </div>
 
     {#if pendingDelete}
+      {@const count = pendingDelete.corpses.length}
       <div class="delete-preview">
-        {@const count = pendingDelete.corpses.length}
         <h2>
           {#if !pendingDelete.section}
             deletes this corpse. its sections stay.
