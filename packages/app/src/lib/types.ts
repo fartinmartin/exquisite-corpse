@@ -35,6 +35,8 @@ export interface Corpse {
   uri: string;
   href: string;
   sections: Record<SectionType, string>;
+  /** Changes when any third stops (or starts) showing; keys image URLs. */
+  panelKey: string;
   hidden: boolean;
   hiddenBy?: string;
 }

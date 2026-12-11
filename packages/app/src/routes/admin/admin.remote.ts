@@ -6,7 +6,7 @@ import type { AuditAction } from "@ecc/lexicons";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { getSiteState, setSiteState } from "#lib/server/site-mode.ts";
 import { forgetThumbs } from "#lib/server/thumbs.ts";
-import { CLUB_DID, getLoom } from "#lib/server/loom.ts";
+import { getLoom } from "#lib/server/loom.ts";
 import { corpseView, sectionView } from "#lib/server/loom-views.ts";
 import type { Corpse, Section, SectionType } from "#lib/types.ts";
 
@@ -19,6 +19,8 @@ const ADMIN_DID = "did:web:exquisitecorpse.club";
 
 const TYPES: SectionType[] = ["top", "mid", "bot"];
 const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
+const didOf = (uri: string): string => uri.split("/")[2] ?? "";
+const corpseTarget = (uri: string) => ({ collection: "corpses" as const, id: rkeyOf(uri), did: didOf(uri) });
 
 function context() {
   const event = getRequestEvent();
@@ -96,8 +98,10 @@ async function applyHidden(
 ): Promise<string[]> {
   const { client } = await getLoom();
   const cascaded: string[] = [];
+  const targets: Parameters<typeof forgetThumbs>[0] = [];
   for (const id of ids) {
     const uri = await uriFor(collection, id);
+    targets.push({ collection, id, did: didOf(uri) });
     const changed = hidden
       ? await client.Admin.hide(ADMIN_DID, collection, uri, undoes)
       : await client.Admin.unhide(ADMIN_DID, collection, uri, undoes);
@@ -105,10 +109,7 @@ async function applyHidden(
   }
 
   if (hidden) {
-    await forgetThumbs([
-      ...ids.map((id) => ({ collection, id, did: CLUB_DID })),
-      ...cascaded.map((uri) => ({ collection: "corpses" as const, id: rkeyOf(uri), did: CLUB_DID })),
-    ]);
+    await forgetThumbs([...targets, ...cascaded.map(corpseTarget)]);
   }
 
   await summaries().refresh();
@@ -149,8 +150,10 @@ export const deleteSection = command(v.string(), async (id) => {
   const { client } = await getLoom();
   const section = await findSection(id);
   if (section === undefined) error(404, "section not found");
+  // Their renders show this drawing too, hidden ones included.
+  const featured = await client.Corpses.forSection(section.uri, true);
   await client.Admin.remove(ADMIN_DID, "sections", section.uri);
-  await forgetThumbs([{ collection: "sections", id, did: section.did }]);
+  await forgetThumbs([{ collection: "sections", id, did: section.did }, ...featured.map((corpse) => corpseTarget(corpse.uri))]);
   await summaries().refresh();
   await recentActions().refresh();
   return { corpseIds: [] as string[] };
@@ -176,7 +179,7 @@ export const makeCorpse = command(v.string(), async (sectionId) => {
   const section = await findSection(sectionId);
   if (section === undefined) error(404, "section not found");
   const corpse = await client.Corpses.make(section.uri);
-  if (corpse === null) error(409, "there aren't two other thirds to assemble yet");
+  if (corpse === null) error(409, "that section is hidden: unhide it first");
   await summaries().refresh();
   await recentActions().refresh();
   return { corpseId: corpse.rkey };

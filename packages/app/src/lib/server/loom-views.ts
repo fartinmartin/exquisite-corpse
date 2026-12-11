@@ -41,7 +41,12 @@ export function corpseView(corpse: CorpseIndex): Corpse {
     did: corpse.did,
     uri: corpse.uri,
     href: `/c/${corpse.rkey}`,
-    sections: { top: "", mid: "", bot: "" },
+    sections: {
+      top: rkeyOf(corpse.refs?.top ?? ""),
+      mid: rkeyOf(corpse.refs?.mid ?? ""),
+      bot: rkeyOf(corpse.refs?.bot ?? ""),
+    },
+    panelKey: corpse.panelKey ?? "",
     hidden: corpse.hidden,
     ...(corpse.hiddenBy === undefined ? {} : { hiddenBy: corpse.hiddenBy }),
   };
@@ -69,6 +74,7 @@ export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections
     did: corpse.did,
     uri: corpse.uri,
     href: `/c/${corpse.rkey}`,
+    panelKey: corpse.panelKey ?? "",
     sections: {
       top: panelRkey(corpse.panels.top),
       mid: panelRkey(corpse.panels.mid),

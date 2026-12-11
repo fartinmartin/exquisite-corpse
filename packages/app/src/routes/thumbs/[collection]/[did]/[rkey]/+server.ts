@@ -1,10 +1,9 @@
 import { error } from "@sveltejs/kit";
-import { Thumb, type Compose } from "@ecc/core";
-import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/loom";
+import { Thumb } from "@ecc/core";
 import { isAdmin } from "#lib/server/admin.ts";
 import { serverCanvas } from "#lib/server/canvas.ts";
 import { readCached, writeCached } from "#lib/server/thumbs.ts";
-import { getLoom } from "#lib/server/loom.ts";
+import { renderSource } from "#lib/server/render-source.ts";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -28,28 +27,9 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   const cached = version ? await readCached(key) : null;
   if (cached) return image(cached, "image/webp", { ...headers, "x-thumb-source": "blob" });
 
-  const { client } = await getLoom();
-  const includeHidden = isAdmin(cookies);
-  const uri = `at://${params.did}/${collection === "sections" ? SECTION_COLLECTION : CORPSE_COLLECTION}/${params.rkey}`;
-
-  let panels: Compose.Panel[];
-  let hidden = false;
-  if (collection === "sections") {
-    const section = await client.Sections.detail(uri, includeHidden);
-    if (section === null) error(404, "thumb not found");
-    panels = [{ kind: "drawing", drawing: section.drawing }];
-    hidden = section.hidden;
-  } else {
-    const corpse = await client.Corpses.detail(uri, includeHidden);
-    if (corpse === null) error(404, "thumb not found");
-    panels = (["top", "mid", "bot"] as const).map((type) => {
-      const panel = corpse.panels[type];
-      return panel.state === "present" && panel.section !== undefined
-        ? ({ kind: "drawing", drawing: panel.section.drawing } as const)
-        : ({ kind: "tombstone" } as const);
-    });
-    hidden = corpse.hidden;
-  }
+  const source = await renderSource(collection, params.did, params.rkey, isAdmin(cookies));
+  if (source === null) error(404, "not found");
+  const { panels, hidden } = source;
 
   const rendered = await Thumb.renderThumbPanels(panels, {
     key,
@@ -67,6 +47,18 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
       "cache-control": noStore,
       "netlify-cdn-cache-control": noStore,
       "x-thumb-source": "render-hidden",
+    });
+  }
+
+  // A `?v=` that isn't the current one is never stored: anyone can type one, and
+  // a stored render would outlive a later hide or delete at that URL.
+  if (version && version !== source.version) {
+    const short = "public, max-age=300";
+    return image(rendered, "image/webp", {
+      ...headers,
+      "cache-control": short,
+      "netlify-cdn-cache-control": short,
+      "x-thumb-source": "render-stale",
     });
   }
 

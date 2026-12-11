@@ -31,23 +31,21 @@ const RENDER_VERSION = "r1";
 
 export interface ThumbRef {
   id: string;
-  /** Loom records key their URLs on the DID and record CID. */
-  did?: string;
-  cid?: string;
-  /** Firestore-era items (still used by the admin until it moves) key on a counter. */
-  thumbVersion?: number;
+  did: string;
+  /** The record CID. */
+  cid: string;
+  /** Corpses only: their record doesn't change when a third is hidden or deleted. */
+  panelKey?: string;
 }
 
-/**
- * Cache-forever URL for a thumbnail rendered from the item's drawing(s). A
- * loom record uses its CID as the version and its DID as a path segment; a
- * Firestore-era item keeps the old `/thumbs/<collection>/<id>` shape.
- */
+/** The `?v=` of an item's images: new content, new URL, so old renders are never reused. */
+export function imageVersion({ cid, panelKey }: Pick<ThumbRef, "cid" | "panelKey">): string {
+  return [RENDER_VERSION, cid, panelKey].filter(Boolean).join("-");
+}
+
+/** Cache-forever URL for a thumbnail rendered from the item's drawing(s). */
 export function thumbUrl(collection: Collection, item: ThumbRef): string {
-  if (item.did !== undefined && item.cid !== undefined) {
-    return `/thumbs/${collection}/${item.did}/${item.id}?v=${RENDER_VERSION}-${item.cid}`;
-  }
-  return `/thumbs/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion ?? 0}`;
+  return `/thumbs/${collection}/${item.did}/${item.id}?v=${imageVersion(item)}`;
 }
 
 function resized(source: string, width: number): string {
@@ -77,10 +75,7 @@ export function thumbAttrs(collection: Collection, item: ThumbRef) {
  */
 export function ogImage(collection: Collection, item: ThumbRef, origin: string): Compose.OgImage {
   return {
-    url:
-      item.did !== undefined && item.cid !== undefined
-        ? `${origin}/og/${collection}/${item.did}/${item.id}?v=${RENDER_VERSION}-${item.cid}`
-        : `${origin}/og/${collection}/${item.id}?v=${RENDER_VERSION}-${item.thumbVersion ?? 0}`,
+    url: `${origin}/og/${collection}/${item.did}/${item.id}?v=${imageVersion(item)}`,
     width: OG_WIDTH,
     height: OG_HEIGHT,
   };

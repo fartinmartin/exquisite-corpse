@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { TID } from "@atproto/common-web";
 import { ValidationError, asId, v, type Ctx } from "@loom-sdk/app";
 import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
@@ -37,6 +38,7 @@ export function toSection(row: SectionRow): SectionIndex {
 
 export function toCorpse(row: CorpseRow): CorpseIndex {
   return {
+    refs: { top: row.topUri, mid: row.midUri, bot: row.botUri },
     did: row.did,
     rkey: row.rkey,
     uri: row.uri,
@@ -49,13 +51,31 @@ export function toCorpse(row: CorpseRow): CorpseIndex {
   };
 }
 
-function panel(ref: { uri: string; cid: string }, section: SectionRow | undefined): CorpsePanel {
-  if (section === undefined) return { ref, state: "missing" };
+/** A hash of what the public sees in each third: the section's CID, or nothing. */
+function panelKey(row: CorpseRow, find: (uri: string) => SectionRow | undefined): string {
+  const seen = [
+    [row.topUri, row.topCid],
+    [row.midUri, row.midCid],
+    [row.botUri, row.botCid],
+  ].map(([uri, cid]) => {
+    const section = find(uri!);
+    return section !== undefined && !section.hidden && section.cid === cid ? cid : "";
+  });
+  return createHash("sha256").update(seen.join(",")).digest("hex").slice(0, 16);
+}
+
+async function toCorpses(ctx: CtxTables, rows: readonly CorpseRow[]): Promise<CorpseIndex[]> {
+  const sections = new Map((await ctx.db.sections.where({}).collect()).map((section) => [section.uri, section]));
+  return rows.map((row) => ({ ...toCorpse(row), panelKey: panelKey(row, (uri) => sections.get(uri)) }));
+}
+
+function panel(ref: { uri: string; cid: string }, section: SectionRow | undefined, includeHidden: boolean): CorpsePanel {
+  if (section === undefined || (section.hidden && !includeHidden)) return { ref, state: "missing" };
   if (section.cid !== ref.cid) return { ref, state: "changed", section: toSection(section) };
   return { ref, state: "present", section: toSection(section) };
 }
 
-async function panelRows(ctx: CtxTables, row: CorpseRow): Promise<CorpseWithPanels> {
+async function panelRows(ctx: CtxTables, row: CorpseRow, includeHidden: boolean): Promise<CorpseWithPanels> {
   const refs = {
     top: { uri: row.topUri, cid: row.topCid },
     mid: { uri: row.midUri, cid: row.midCid },
@@ -63,12 +83,14 @@ async function panelRows(ctx: CtxTables, row: CorpseRow): Promise<CorpseWithPane
   };
 
   const panels = {} as Record<SectionType, CorpsePanel>;
+  const found = new Map<string, SectionRow>();
   for (const type of SECTION_TYPES) {
     const section = await ctx.db.sections.where({ uri: refs[type].uri }).first();
-    panels[type] = panel(refs[type], section);
+    if (section !== undefined) found.set(section.uri, section);
+    panels[type] = panel(refs[type], section, includeHidden);
   }
 
-  return { ...toCorpse(row), panels };
+  return { ...toCorpse(row), panelKey: panelKey(row, (uri) => found.get(uri)), panels };
 }
 
 function checkType(value: string): SectionType {
@@ -231,7 +253,7 @@ export function createFunctions(options: FunctionOptions) {
       const row = await ctx.db.corpses.where({ uri: input.uri }).first();
       if (row === undefined) return null;
       if (row.hidden && !input.includeHidden) return null;
-      return panelRows(ctx, row);
+      return panelRows(ctx, row, input.includeHidden);
     },
   });
 
@@ -270,7 +292,7 @@ export function createFunctions(options: FunctionOptions) {
         .query({ where, orderBy: { by: "createdAt", direction: "desc" }, offset: input.offset, limit: input.limit + 1 })
         .collect();
       return {
-        items: rows.slice(0, input.limit).map(toCorpse),
+        items: await toCorpses(ctx, rows.slice(0, input.limit)),
         page,
         hasMore: rows.length > input.limit,
       };
@@ -302,9 +324,10 @@ export function createFunctions(options: FunctionOptions) {
       const rows = await ctx.db.corpses
         .query({ where: input.includeHidden ? {} : { hidden: false }, orderBy: { by: "createdAt", direction: "desc" } })
         .collect();
-      return rows
-        .filter((row) => row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri)
-        .map(toCorpse);
+      return toCorpses(
+        ctx,
+        rows.filter((row) => row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri),
+      );
     },
   });
 
@@ -535,7 +558,7 @@ export function createFunctions(options: FunctionOptions) {
       const rows = await ctx.db.corpses.query({ where: {} }).collect();
       const broken: { corpse: CorpseIndex; panels: CorpseWithPanels["panels"] }[] = [];
       for (const row of rows) {
-        const withPanels = await panelRows(ctx, row);
+        const withPanels = await panelRows(ctx, row, true);
         if (SECTION_TYPES.some((type) => withPanels.panels[type].state !== "present")) {
           broken.push({ corpse: toCorpse(row), panels: withPanels.panels });
         }

@@ -59,11 +59,17 @@ const corpseFields = {
 } as const;
 
 /** A corpse row for listings, without its panels. */
-export const CorpseIndexSchema = v.object(corpseFields);
+export const CorpseIndexSchema = v.object({
+  ...corpseFields,
+  /** The section URIs its record pins. */
+  refs: v.optional(v.object({ top: v.string(), mid: v.string(), bot: v.string() })),
+  /** Changes whenever what the public sees in any third changes; part of image URLs. */
+  panelKey: v.optional(v.string()),
+});
 
 /** A corpse with its three panels, as the corpse page builds them. */
 export const CorpseWithPanelsSchema = v.object({
-  ...corpseFields,
+  ...CorpseIndexSchema.entries,
   panels: CorpsePanelsSchema,
 });
 

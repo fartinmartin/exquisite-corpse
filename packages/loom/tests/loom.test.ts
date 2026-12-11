@@ -196,6 +196,40 @@ describe("moderation", () => {
   });
 });
 
+describe("hidden and deleted drawings", () => {
+  const featured = async (client: Awaited<ReturnType<typeof setup>>["client"]) => {
+    const corpse = (await client.Corpses.list({ limit: 1 })).items[0]!;
+    const detail = (await client.Corpses.detail(corpse.uri))!;
+    return { corpse, top: detail.panels.top.section! };
+  };
+  const keyOf = async (client: Awaited<ReturnType<typeof setup>>["client"], uri: string) =>
+    (await client.Corpses.list({ limit: 100, includeHidden: true })).items.find((item) => item.uri === uri)!.panelKey;
+
+  it("changes the corpse's image key when a third is deleted", async () => {
+    const { client } = await setup();
+    const { corpse, top } = await featured(client);
+
+    await client.Admin.remove(ADMIN, "sections", top.uri);
+    const key = await keyOf(client, corpse.uri);
+    expect(key).not.toBe(corpse.panelKey);
+    expect((await client.Corpses.detail(corpse.uri))!.panelKey).toBe(key);
+  });
+
+  it("never shows a hidden third to the public, even if its corpse is unhidden on its own", async () => {
+    const { client } = await setup();
+    const { corpse, top } = await featured(client);
+
+    await client.Admin.hide(ADMIN, "sections", top.uri);
+    await client.Admin.unhide(ADMIN, "corpses", corpse.uri);
+
+    const detail = (await client.Corpses.detail(corpse.uri))!;
+    expect(detail.panels.top).toEqual({ ref: expect.anything(), state: "missing" });
+    expect(detail.panelKey).not.toBe(corpse.panelKey);
+    expect((await client.Corpses.detail(corpse.uri, true))!.panels.top.state).toBe("present");
+    expect(await client.Corpses.make(top.uri)).toBeNull();
+  });
+});
+
 describe("likes", () => {
   it("toggles a like record in the liker's repo", async () => {
     const { client, repos } = await setup();

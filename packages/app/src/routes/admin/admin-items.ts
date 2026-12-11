@@ -1,5 +1,5 @@
 import type { Collection, Corpse, Section, SectionType } from "#lib/types.ts";
-import { thumbUrl } from "#lib/thumbs.ts";
+import { thumbUrl, type ThumbRef } from "#lib/thumbs.ts";
 
 export type Item = Section | Corpse;
 export type Visibility = "all" | "visible" | "hidden";
@@ -60,6 +60,6 @@ export function browseHref(collection: Collection, id?: string): string {
  * CDN, because the CDN fetches without the admin cookie and hidden items would
  * 404 there.
  */
-export function adminThumb(collection: Collection, item: { id: string; did?: string; cid?: string }): string {
+export function adminThumb(collection: Collection, item: ThumbRef): string {
   return thumbUrl(collection, item);
 }

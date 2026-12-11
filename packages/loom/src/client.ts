@@ -156,16 +156,19 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       })) as GalleryPageOf<CorpseIndex>;
     },
 
-    /** Admin "make corpse": assemble around an existing section, always in the club repo. */
+    /**
+     * Admin "make corpse": assemble around an existing section, always in the
+     * club repo. A hidden section would show through a new corpse, so no.
+     */
     async make(uri: string): Promise<CorpseIndex | null> {
       const section = await sectionDetail(uri, true);
-      if (section === null) return null;
+      if (section === null || section.hidden) return null;
       return assemble(section);
     },
 
-    /** Visible corpses that use this section, newest first. */
-    async forSection(uri: string): Promise<CorpseIndex[]> {
-      return (await club.call("corpsesForSection", { uri, includeHidden: false })) as CorpseIndex[];
+    /** Corpses that use this section, newest first. */
+    async forSection(uri: string, includeHidden = false): Promise<CorpseIndex[]> {
+      return (await club.call("corpsesForSection", { uri, includeHidden })) as CorpseIndex[];
     },
   };
 
