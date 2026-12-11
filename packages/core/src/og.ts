@@ -2,7 +2,7 @@ import type { DrawingData } from "@ecc/lexicons";
 import type { Canvas, SKRSContext2D } from "@napi-rs/canvas";
 import type { CanvasFactory, RenderData } from "@fartinmartin/canvas-paint/render";
 import * as errore from "errore";
-import { OG_HEIGHT, OG_WIDTH, stack, THUMB_WIDTH } from "./compose.js";
+import { OG_HEIGHT, OG_WIDTH, PANEL_HEIGHT, renderTombstone, stack, THUMB_WIDTH, type Panel } from "./compose.js";
 
 export class OgRenderError extends errore.createTaggedError({
   name: "OgRenderError",
@@ -42,13 +42,26 @@ const DOT_SIZE = 4;
  */
 export async function renderOg(
   drawings: DrawingData[],
+  options: { key: string; createCanvas: CanvasFactory }
+): Promise<Uint8Array<ArrayBuffer> | OgRenderError> {
+  return renderOgPanels(
+    drawings.map((drawing) => ({ kind: "drawing" as const, drawing })),
+    options
+  );
+}
+
+/** A card for mixed panels (drawings and tombstones). */
+export async function renderOgPanels(
+  panels: Panel[],
   { key, createCanvas }: { key: string; createCanvas: CanvasFactory }
 ): Promise<Uint8Array<ArrayBuffer> | OgRenderError> {
   try {
     const { render } = await import("@fartinmartin/canvas-paint/render");
 
-    const sources = drawings.map((drawing) =>
-      render(drawing as unknown as RenderData, { createCanvas })
+    const sources = panels.map((panel) =>
+      panel.kind === "drawing"
+        ? render(panel.drawing as unknown as RenderData, { createCanvas })
+        : renderTombstone({ width: THUMB_WIDTH, height: PANEL_HEIGHT, createCanvas })
     );
     const artwork = stack(sources, { width: THUMB_WIDTH, createCanvas });
 

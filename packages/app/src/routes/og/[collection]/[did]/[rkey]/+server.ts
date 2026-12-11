@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { Og } from "@ecc/core";
+import { Og, type Compose } from "@ecc/core";
 import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/loom";
 import { isAdmin } from "#lib/server/admin.ts";
 import { serverCanvas } from "#lib/server/canvas.ts";
@@ -28,24 +28,26 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   const includeHidden = isAdmin(cookies);
   const uri = `at://${params.did}/${collection === "sections" ? SECTION_COLLECTION : CORPSE_COLLECTION}/${params.rkey}`;
 
-  let drawings;
+  let panels: Compose.Panel[];
   let hidden = false;
   if (collection === "sections") {
     const section = await client.Sections.detail(uri, includeHidden);
     if (section === null) error(404, "not found");
-    drawings = [section.drawing];
+    panels = [{ kind: "drawing", drawing: section.drawing }];
     hidden = section.hidden;
   } else {
     const corpse = await client.Corpses.detail(uri, includeHidden);
     if (corpse === null) error(404, "not found");
-    drawings = (["top", "mid", "bot"] as const)
-      .map((type) => corpse.panels[type])
-      .filter((panel) => panel.section !== undefined && panel.state !== "missing")
-      .map((panel) => panel.section!.drawing);
+    panels = (["top", "mid", "bot"] as const).map((type) => {
+      const panel = corpse.panels[type];
+      return panel.state === "present" && panel.section !== undefined
+        ? ({ kind: "drawing", drawing: panel.section.drawing } as const)
+        : ({ kind: "tombstone" } as const);
+    });
     hidden = corpse.hidden;
   }
 
-  const rendered = await Og.renderOg(drawings, { key, createCanvas: await serverCanvas() });
+  const rendered = await Og.renderOgPanels(panels, { key, createCanvas: await serverCanvas() });
   if (rendered instanceof Error) {
     console.error(rendered.message, rendered.cause);
     error(500, "og render failed");
