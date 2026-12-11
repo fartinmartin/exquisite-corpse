@@ -33,7 +33,12 @@
       : randomFold({ rand: prng(hash(corpse.id)) })
   );
 
-  const credits = $derived(TYPES.flatMap((type) => (corpse.panels[type] ? [corpse.panels[type]!] : [])));
+  // once each: an early creature can use one drawing for several thirds
+  const credits = $derived(
+    TYPES.flatMap((type) => corpse.panels[type] ?? []).filter(
+      (panel, index, all) => all.findIndex((other) => other.id === panel.id) === index
+    )
+  );
 
   const date = (iso: string) =>
     new Date(iso).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" }).toLowerCase();

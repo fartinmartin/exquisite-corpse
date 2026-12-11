@@ -65,13 +65,13 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
   async function assemble(
     section: SectionIndex,
     shown: Partial<Record<SectionType, SectionIndex>> = {},
-  ): Promise<CorpseIndex | null> {
+  ): Promise<CorpseIndex> {
     const refs: Partial<Record<SectionType, SectionIndex>> = { [section.type]: section };
     for (const type of SECTION_TYPES) {
       if (type === section.type) continue;
-      const sibling = shown[type] ?? (await pickSibling(type, section.uri));
-      if (sibling === null) return null;
-      refs[type] = sibling;
+      // With nothing drawn for a third yet, this drawing fills it too, as the
+      // Firestore site did: the first draws still make a corpse.
+      refs[type] = shown[type] ?? (await pickSibling(type, section.uri)) ?? section;
     }
 
     const top = refs.top!;
@@ -112,7 +112,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     async draw(
       actorDid: string,
       input: { type: SectionType; title: string; artist: string; drawingJson: string; siblings?: Siblings },
-    ): Promise<{ section: SectionIndex; corpse: CorpseIndex | null }> {
+    ): Promise<{ section: SectionIndex; corpse: CorpseIndex }> {
       const { siblings = {}, ...drawing } = input;
       // Checked before saving, so a bad request leaves no orphan section.
       const shown = await shownSiblings(input.type, siblings);

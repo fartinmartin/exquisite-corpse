@@ -12,7 +12,7 @@
 
   /** "a, b, and c" */
   const artists = $derived(
-    TYPES.flatMap((type) => corpse.panels[type]?.artist ?? [])
+    [...new Set(TYPES.flatMap((type) => corpse.panels[type]?.artist ?? []))]
       .join(", ")
       .replace(/,(?!.*,)/gim, ", and")
   );

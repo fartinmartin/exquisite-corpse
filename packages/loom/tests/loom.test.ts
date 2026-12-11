@@ -81,6 +81,26 @@ describe("the memory backend", () => {
   });
 });
 
+describe("the first draws", () => {
+  it("fills the thirds nobody has drawn yet with your own", async () => {
+    const env = await createMemoryBackend({ clubDid: CLUB });
+    const client = createClient(env.backend, { clubDid: CLUB });
+
+    const { section, corpse } = await client.Sections.draw(CLUB, {
+      type: "mid",
+      title: "first",
+      artist: "anon-a",
+      drawingJson: drawing("mid"),
+    });
+
+    const detail = (await client.Corpses.detail(corpse.uri))!;
+    for (const type of ["top", "mid", "bot"] as const) {
+      expect(detail.panels[type]).toMatchObject({ state: "present", ref: { uri: section.uri } });
+    }
+    expect(corpse.title).toBe("first first first");
+  });
+});
+
 describe("siblings", () => {
   it("assembles the corpse from the thirds shown while drawing and names it from their titles", async () => {
     const { client } = await setup(5);

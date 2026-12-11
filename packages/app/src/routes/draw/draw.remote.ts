@@ -86,7 +86,6 @@ export const saveDrawing = command(SaveInput, async (input) => {
     throw cause;
   }
   const { section, corpse } = saved;
-  if (corpse === null) error(409, "there aren't two other thirds to assemble yet");
 
   // Remember a typed artist name as the default for this visitor's next drawing.
   if (input.artist.trim()) {
