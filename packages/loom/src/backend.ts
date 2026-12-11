@@ -8,6 +8,7 @@ import {
   createMemoryStore,
   serverAdapters,
   serviceRepoResolver,
+  type Auth,
   type Backend,
   type Did,
   type MemoryRepo,
@@ -24,6 +25,19 @@ export interface MemoryBackendOptions {
   readonly random?: () => number;
   /** Tests and fixtures keep the store to inspect or seed rows. */
   readonly store?: Store;
+  /**
+   * Who a request is. Defaults to "always the club". The app passes the OAuth
+   * adapter (`atprotoOAuth`), so a session cookie authenticates a signed-in
+   * artist. The club is a service actor and never goes through this.
+   */
+  readonly auth?: Auth;
+  /**
+   * Where every actor but the club writes. Defaults to a memory repo per DID;
+   * the app passes `oauthRepoResolver` so a signed-in artist's section is
+   * published to their own PDS with their grant. It must not be asked to
+   * restore the club DID: the club's repo is routed to the service repo.
+   */
+  readonly personal?: RepoResolver;
 }
 
 export interface MemoryBackend {
@@ -72,7 +86,7 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
   // holds, and every other actor gets their own repo.
   const resolver: RepoResolver = serviceRepoResolver({
     services: new Map([[options.clubDid as Did, repoFor(options.clubDid)]]),
-    personal: {
+    personal: options.personal ?? {
       forActor: (actor) => repoFor(actor.did),
       forRead: (_actor, repo) => repoFor(repo),
     },
@@ -86,7 +100,7 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
 
   const adapters = await serverAdapters({
     store,
-    auth: { authenticate: async () => ({ did: options.clubDid as Did }) },
+    auth: options.auth ?? { authenticate: async () => ({ did: options.clubDid as Did }) },
     repos: resolver,
     groups: createMemoryGroups({}),
     spaces: createMemorySpaces(),

@@ -14,7 +14,12 @@ only for the Phase 8 import.
 - `src/client.ts` — `createClient(backend, { clubDid })`, the namespaces the app
   uses: `Sections`, `Corpses`, `Likes`, `Admin`.
 - `src/backend.ts` — `createMemoryBackend`, a memory store with one
-  actor-bound repo per DID. The server holds the club's repo.
+  actor-bound repo per DID. The server holds the club's repo. It takes the OAuth
+  `auth` and a `personal` resolver so a signed-in artist writes to their own PDS.
+- `src/oauth.ts` — `createOAuth` (loom's `atprotoOAuth`, sqlite or memory
+  stores), `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
+  session-cookie helpers the app uses. `tests/oauth.test.ts` signs in against a
+  Vivarium (`VIVARIUM_URL=http://localhost:2583 pnpm test`; skipped without it).
 - `src/fixtures.ts` — `seedFixtures`/`fixtureDrawing` for `ECC_FIXTURES=1`.
 - `src/records.ts` — `assertValidEccRecord`: every record is checked against its published lexicon (with `strongRefLexicon`) before it is written.
 
