@@ -16,25 +16,34 @@ only for the Phase 8 import.
 - `src/backend.ts` — `createMemoryBackend`, a memory store with one
   actor-bound repo per DID. The server holds the club's repo.
 - `src/fixtures.ts` — `seedFixtures`/`fixtureDrawing` for `ECC_FIXTURES=1`.
-- `src/rkeys.ts` — TIDs and the derived CID used in the memory phase.
+- `src/records.ts` — `assertValidEccRecord`: every record is checked against its published lexicon (with `strongRefLexicon`) before it is written.
 
 ## Draw orchestration and loom asks
 
 One loom handler writes one actor's repo. A draw needs two: the section in the
 artist's repo (or the club's, for a guest) and the corpse in the club's. The
 client therefore calls two loom contexts inside one app mutation — never a
-foreign publish. This is the L1 seam; the durable outbox path in Phase 6 still
-needs loom's answer.
+foreign publish (L1: this is loom's endorsed shape; `serviceRepoResolver` routes
+the club DID to the credential the server holds). The two writes are not atomic.
 
-Other open seams, all logged in `docs/plans/loom-backend.md`:
+- A draw takes the thirds the artist drew against as section URIs, checks them
+  (wrong third → `SiblingSectionError`, before anything is saved), and falls
+  back to a random visible section for one that is gone. A third nobody has
+  drawn yet is filled with the new drawing. Corpse titles are a word from each
+  third's title.
+- Record keys are `nextTid()`; CIDs are what the repo returns (`cidForRecord`
+  and `cidForBlob` hooks on the memory repo). `insert` throws on an existing
+  id, so never reuse a key.
+- Public views treat a hidden section as missing. `panelKey` (on corpse index
+  rows) changes whenever what the public sees in any third changes; the app
+  puts it in thumb and OG URLs, because a corpse's own CID does not change when
+  a third is hidden or deleted.
+- Listing queries take `sort: "date" | "likes"` and rank every match before
+  paging; likes are `legacyLikes` plus like records (`countBy`).
 
-- **L5** — the memory repo returns no CID, so the index derives one from the
-  record JSON. A real PDS supplies the authoritative CID.
-- **L8** — random visible siblings and like counts scan the index. Replace with
-  the loom primitive when it lands.
-- **L11** — publishes do not attach the lexicon: loom's validator cannot resolve
-  `com.atproto.repo.strongRef` or a blob JSON field yet. The Phase 2 tests
-  validate the JSON and sample records.
+Open seams are logged in `docs/plans/loom-backend.md` (Edges hit): a PDS
+adapter's own `lexicon` check takes one document, and `random()` cannot skip a
+row.
 
 ## "Reset likes" (D8)
 

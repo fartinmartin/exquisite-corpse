@@ -23,7 +23,7 @@ version is only on the tag.
 ## Commands
 
 ```bash
-pnpm dev               # app + varlock secrets
+pnpm dev               # app + varlock secrets (needs ECC_FIXTURES=1 on the loom branch)
 pnpm build             # lexicons → firestore + core → app
 pnpm check             # type-check every package
 pnpm lexicons:generate # regenerate atproto JSON from the Valibot schemas

@@ -21,12 +21,18 @@ Two experimental flags are enabled:
   (`draw/draw.remote.ts`), shared ones in `lib/` (`lib/corpses.remote.ts`,
   `lib/sections.remote.ts`, `lib/gallery.remote.ts`, `lib/artist.remote.ts`).
   Public data comes from `@ecc/loom` through the lazy backend in
-  `lib/server/loom.ts`; `lib/server/loom-views.ts` maps index shapes to the
+  `lib/server/loom.ts` (started at boot by the `init` hook, so a server with
+  no backend fails at startup); `lib/server/loom-views.ts` maps index shapes to the
   view types in `lib/types.ts`.
 - **Writes** — `command` in the same place, called from event handlers. Every
   visitor-facing write calls `requireWritable()` first (`src/lib/server/writable.ts`);
   it can't live in the `handle` hook because remote requests carry a
   client-controlled page URL.
+- **Images** — `/thumbs` and `/og` are keyed `<collection>/<did>/<rkey>?v=<render>-<cid>[-<panelKey>]`
+  (`lib/thumbs.ts`). A corpse's `panelKey` changes when a third is hidden or
+  deleted, and `lib/server/render-source.ts` is the one place that decides what
+  a render shows. A render is stored only under the current `?v=`; hide and
+  delete call `forgetThumbs` for the item and every corpse it is in.
 - **SSR** — page data uses `$derived(await query(...))` **without** a
   `<svelte:boundary pending>` wrapper: a boundary with a `pending` snippet renders
   only that snippet on the server. Use boundaries only for intentionally
@@ -50,8 +56,10 @@ Two experimental flags are enabled:
 
 The whole app reads `@ecc/loom`, through the lazy memory backend in
 `lib/server/loom.ts`; `@ecc/firestore` is no longer an app dependency (it stays
-in the repo for the Phase 8 import). `ECC_FIXTURES=1` seeds the loom index from
-`packages/loom/src/fixtures.ts`. Admin auth is still the password cookie until
+in the repo for the Phase 8 import). The server refuses to start unless
+`ECC_FIXTURES=1`, which seeds the loom index from `packages/loom/src/fixtures.ts`:
+the memory store would lose every drawing, and a club DID alone does not make a
+backend. This stays until Phase 7 adds Postgres. Admin auth is still the password cookie until
 Phase 5; audit rows carry a placeholder admin DID.
 
 ## Routes and shell
@@ -113,6 +121,8 @@ package still talks to Firestore).
 ## Deploy
 
 Netlify (SSR functions) via `@sveltejs/adapter-netlify`; `netlify.toml` at the repo
-root sets `base = packages/app`. The `firestore` branch is production. Netlify
+root sets `base = packages/app` and Node 24 (loom's `engines`). This branch cannot
+deploy yet: `@ecc/loom` `link:`s a sibling loom checkout that Netlify's build
+doesn't have, until loom is on npm (L7). The `firestore` branch is production. Netlify
 holds `FIREBASE_SERVICE_ACCOUNT` and `ECC_ADMIN_PASSWORD`; Firebase keeps the data
 but no longer serves the app. `netlify/edge-functions/` rate limits saves and likes.
