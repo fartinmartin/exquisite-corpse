@@ -1,6 +1,9 @@
 import * as v from "valibot";
 import { BlobRefSchema } from "./refs.js";
 
+/** A drawing's JSON may be at most this big: the Firestore site's document budget (900 KB). */
+export const MAX_DRAWING_BYTES = 900_000;
+
 export const SectionTypeSchema = v.picklist(["top", "mid", "bot"]);
 
 /**

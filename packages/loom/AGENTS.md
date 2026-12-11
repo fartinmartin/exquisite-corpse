@@ -41,6 +41,13 @@ the club DID to the credential the server holds). The two writes are not atomic.
 - Listing queries take `sort: "date" | "likes"` and rank every match before
   paging; likes are `legacyLikes` plus like records (`countBy`).
 
+- A drawing over `MAX_DRAWING_BYTES` (900 KB) is refused before it is
+  uploaded (`DrawingTooLargeError`); the lexicon's blob `maxSize` says the same.
+- `deletions` remembers records an admin deleted from the index but not from
+  their owner's repo. `Admin.ingestSection` is the rebuild's entry point and
+  skips them; a rebuild must never truncate `deletions`, `hidden` or the audit
+  log.
+
 Open seams are logged in `docs/plans/loom-backend.md` (Edges hit): a PDS
 adapter's own `lexicon` check takes one document, and `random()` cannot skip a
 row.

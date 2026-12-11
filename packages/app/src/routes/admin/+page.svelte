@@ -152,7 +152,7 @@
     <section class="paper card">
       <p class="mono eyebrow">data check</p>
       <p class="card-note">
-        checks that sections and corpses point at each other. read-only until you repair.
+        checks that every corpse still shows all three of its thirds. read-only.
       </p>
       <a class="squiggle more" href="/admin/health">open the check</a>
     </section>

@@ -63,10 +63,24 @@ export const auditActions = defineTable("auditActions", {
   undoes: v.string().server(),
 });
 
-export const app = defineApp({ sections, corpses, likes, auditActions });
+/**
+ * An admin delete of a record that lives in someone else's repo removes only
+ * the index row (D4); the record stays in their repo. The index row was the one
+ * place that remembered the delete, so this remembers it for a rebuild.
+ */
+export const deletions = defineTable("deletions", {
+  uri: v.string().server(),
+  collection: v.string().server(),
+  did: v.did().server(),
+  at: v.string().server(),
+  by: v.string().server(),
+});
+
+export const app = defineApp({ sections, corpses, likes, auditActions, deletions });
 export const tables = app.tables;
 
 export type SectionRow = Row<typeof sections>;
 export type CorpseRow = Row<typeof corpses>;
 export type LikeRow = Row<typeof likes>;
 export type AuditRow = Row<typeof auditActions>;
+export type DeletionRow = Row<typeof deletions>;

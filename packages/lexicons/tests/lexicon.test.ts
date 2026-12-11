@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import * as v from "valibot";
 import {
   CorpseRecordSchema,
+  MAX_DRAWING_BYTES,
   LikeRecordSchema,
   SectionRecordSchema,
   type CorpseRecord,
@@ -150,13 +151,20 @@ describe("sample records built from a fixture drawing", () => {
   it("rejects a record with a missing required field or a wrong value", () => {
     const { title: _title, ...withoutTitle } = sectionRecord;
     expect(() => validate("club.exquisitecorpse.section", withoutTitle)).toThrow();
-    // `type` is an open set (knownValues) in the lexicon, so only the schema refuses it.
-    expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, type: "side" })).not.toThrow();
+    // `type` is a closed `enum`, so the lexicon refuses it too.
+    expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, type: "side" })).toThrow();
     expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, drawing: "nope" })).toThrow();
     expect(() => v.parse(SectionRecordSchema, { ...sectionRecord, type: "side" })).toThrow();
     expect(() =>
       validate("club.exquisitecorpse.corpse", { ...corpseRecord, top: { uri: "not a uri", cid: CID } }),
     ).toThrow();
+  });
+
+  it("caps the drawing blob at the Firestore budget", () => {
+    const blob = (size: number) => ({ ...sectionRecord, drawing: { ...sectionRecord.drawing, size } });
+    expect(() => validate("club.exquisitecorpse.section", blob(MAX_DRAWING_BYTES))).not.toThrow();
+    expect(() => validate("club.exquisitecorpse.section", blob(MAX_DRAWING_BYTES + 1))).toThrow(/at most/);
+    expect(MAX_DRAWING_BYTES).toBe(900_000);
   });
 
   it("needs the strongRef document, and says so", () => {

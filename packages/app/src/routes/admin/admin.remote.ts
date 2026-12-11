@@ -263,40 +263,19 @@ export const undoAction = command(v.string(), async (id) => {
 export const integrityReport = query(async () => {
   context();
   const { client } = await getLoom();
-  const [sections, corpses] = await Promise.all([allSections(), allCorpses()]);
-  const broken = (await client.Admin.integrity()) as {
-    corpse: { rkey: string };
-    panels: Record<SectionType, { ref: { uri: string }; state: string }>;
-  }[];
-
-  const used = new Set<string>();
-  for (const corpse of corpses) {
-    const detail = await client.Corpses.detail(corpse.uri, true);
-    if (detail === null) continue;
-    for (const type of TYPES) used.add(detail.panels[type].ref.uri);
-  }
-
+  const check = await client.Admin.dataCheck();
   return {
-    sections: sections.length,
-    corpses: corpses.length,
+    sections: check.sections,
+    corpses: check.corpses,
     checkedAt: new Date().toISOString(),
-    featuredIn: [] as { sectionId: string; extra: string[]; missing: string[] }[],
-    brokenPanels: broken.flatMap(({ corpse, panels }) =>
-      TYPES.filter((type) => panels[type].state !== "present").map((type) => ({
-        corpseId: corpse.rkey,
-        type,
-        sectionId: rkeyOf(panels[type].ref.uri),
-        problem: panels[type].state,
-      })),
-    ),
-    unused: sections.filter((section) => !used.has(section.uri)).map((section) => section.id),
+    brokenPanels: check.brokenPanels.map((item) => ({
+      corpseId: rkeyOf(item.corpse),
+      type: item.type,
+      sectionId: rkeyOf(item.section),
+      problem: item.problem,
+    })),
+    unused: check.unused.map(rkeyOf),
   };
-});
-
-/** StrongRefs make `featuredIn` impossible to drift; nothing to repair under loom. */
-export const repairReferences = command(async () => {
-  context();
-  return { repaired: 0 };
 });
 
 /* ---------------------------------------------------------------- shared */

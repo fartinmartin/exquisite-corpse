@@ -3,7 +3,7 @@ import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { joyful } from "joyful";
 import { DrawingDataSchema, SectionTypeSchema, type DrawingData } from "@ecc/lexicons";
-import { CORPSE_COLLECTION, SiblingSectionError } from "@ecc/loom";
+import { CORPSE_COLLECTION, DrawingTooLargeError, SiblingSectionError } from "@ecc/loom";
 import type { SectionType } from "#lib/types.ts";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
 import { requireWritable } from "#lib/server/writable.ts";
@@ -83,6 +83,7 @@ export const saveDrawing = command(SaveInput, async (input) => {
     });
   } catch (cause) {
     if (cause instanceof SiblingSectionError) error(400, cause.message);
+    if (cause instanceof DrawingTooLargeError) error(413, cause.message);
     throw cause;
   }
   const { section, corpse } = saved;

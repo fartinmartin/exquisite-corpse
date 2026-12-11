@@ -269,8 +269,53 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       return result.updated;
     },
 
-    async integrity(): Promise<unknown> {
-      return club.call("integrity", {});
+    /**
+     * The data check: thirds a corpse points at that are gone or changed, and
+     * sections no corpse uses. (Section → corpse links are derived from the
+     * corpses' own refs, so there is no second list that could drift.)
+     */
+    async dataCheck(): Promise<{
+      sections: number;
+      corpses: number;
+      brokenPanels: { corpse: string; type: SectionType; section: string; problem: string }[];
+      unused: string[];
+    }> {
+      const sections = (await club.call("listSections", {
+        offset: 0, limit: 100_000, sort: "date", type: "", did: "", artist: "", includeHidden: true,
+      })) as GalleryPageOf<SectionIndex>;
+      const corpses = (await club.call("listCorpses", {
+        offset: 0, limit: 100_000, sort: "date", includeHidden: true,
+      })) as GalleryPageOf<CorpseIndex>;
+      const broken = (await club.call("integrity", {})) as {
+        corpse: CorpseIndex;
+        panels: Record<SectionType, { ref: { uri: string }; state: string }>;
+      }[];
+      const used = new Set(corpses.items.flatMap((corpse) => Object.values(corpse.refs ?? {})));
+      return {
+        sections: sections.items.length,
+        corpses: corpses.items.length,
+        brokenPanels: broken.flatMap(({ corpse, panels }) =>
+          SECTION_TYPES.filter((type) => panels[type].state !== "present").map((type) => ({
+            corpse: corpse.uri,
+            type,
+            section: panels[type].ref.uri,
+            problem: panels[type].state,
+          })),
+        ),
+        unused: sections.items.filter((section) => !used.has(section.uri)).map((section) => section.uri),
+      };
+    },
+
+    /** Records an admin deleted from the index but not from their owner's repo. */
+    async deleted(): Promise<string[]> {
+      return (await club.call("deletedUris", {})) as string[];
+    },
+
+    /** Phase 6: put a repo record's section in the index, unless an admin deleted it. */
+    async ingestSection(input: {
+      did: string; rkey: string; cid: string; type: SectionType; title: string; artist: string; drawingJson: string; createdAt: string;
+    }): Promise<boolean> {
+      return ((await club.call("ingestSection", input)) as { ingested: boolean }).ingested;
     },
 
     async audit(limit = 50): Promise<readonly AuditRow[]> {

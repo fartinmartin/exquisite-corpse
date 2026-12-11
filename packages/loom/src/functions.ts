@@ -3,7 +3,15 @@ import { ValidationError, asId, nextTid, v, type Ctx } from "@loom-sdk/app";
 import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
 import { assertValidEccRecord } from "./records.js";
+import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionRow } from "./model.js";
+
+export class DrawingTooLargeError extends Error {
+  override readonly name = "DrawingTooLargeError";
+  constructor(readonly kb: number) {
+    super(`drawing is too large to save (${kb} KB, limit ${Math.round(MAX_DRAWING_BYTES / 1000)} KB)`);
+  }
+}
 
 export interface FunctionOptions {
   readonly clubDid: string;
@@ -167,8 +175,10 @@ export function createFunctions(options: FunctionOptions) {
 
       const drawingJson = JSON.stringify(drawing);
       const createdAt = now();
+      const bytes = new TextEncoder().encode(drawingJson);
+      if (bytes.byteLength > MAX_DRAWING_BYTES) throw new DrawingTooLargeError(Math.round(bytes.byteLength / 1000));
       const blob = await ctx.atproto.uploadBlob({
-        data: new TextEncoder().encode(drawingJson),
+        data: bytes,
         type: "application/json",
       });
 
@@ -478,10 +488,24 @@ export function createFunctions(options: FunctionOptions) {
         return true;
       };
 
+      /** The record is still in its owner's repo: remember, so a rebuild doesn't bring the row back. */
+      const remember = async (row: { uri: string; did: `did:${string}` }, recordDeleted: boolean) => {
+        if (recordDeleted) return;
+        const actor = await ctx.auth.requireActor();
+        await ctx.db.deletions.insert({
+          uri: row.uri,
+          collection,
+          did: row.did,
+          at: now(),
+          by: actor.did,
+        });
+      };
+
       if (collection === "sections") {
         const row = await ctx.db.sections.where({ uri: input.uri }).first();
         if (row === undefined) return { deleted: false, recordDeleted: false };
         const recordDeleted = await removeRecord(row.did, row.rkey);
+        await remember(row, recordDeleted);
         await ctx.db.sections.delete(row.id);
         return { deleted: true, recordDeleted };
       }
@@ -489,6 +513,7 @@ export function createFunctions(options: FunctionOptions) {
       const row = await ctx.db.corpses.where({ uri: input.uri }).first();
       if (row === undefined) return { deleted: false, recordDeleted: false };
       const recordDeleted = await removeRecord(row.did, row.rkey);
+      await remember(row, recordDeleted);
       await ctx.db.corpses.delete(row.id);
       return { deleted: true, recordDeleted };
     },
@@ -583,6 +608,58 @@ export function createFunctions(options: FunctionOptions) {
     },
   });
 
+  /**
+   * A rebuild's way in (Phase 6): the section a repo record describes. A uri
+   * an admin deleted stays out; a row that already exists keeps its app-only
+   * columns (hidden, likes) and takes the record's fields.
+   */
+  const ingestSection = app.mutation({
+    input: {
+      did: v.string(),
+      rkey: v.string(),
+      cid: v.string(),
+      type: v.string(),
+      title: v.string(),
+      artist: v.string(),
+      drawingJson: v.string(),
+      createdAt: v.string(),
+    },
+    handler: async (ctx, input): Promise<{ ingested: boolean }> => {
+      const did = input.did as `did:${string}`;
+      const uri = sectionUri(did, input.rkey);
+      if ((await ctx.db.deletions.where({ uri }).first()) !== undefined) return { ingested: false };
+      const fields = {
+        cid: input.cid,
+        type: checkType(input.type),
+        title: input.title,
+        artist: input.artist,
+        drawingJson: JSON.stringify(parseDrawing(input.drawingJson)),
+        createdAt: input.createdAt,
+      };
+      const existing = await ctx.db.sections.where({ uri }).first();
+      if (existing !== undefined) {
+        await ctx.db.sections.update(existing.id, fields);
+      } else {
+        await ctx.db.sections.insert({
+          id: asId<"sections">(input.rkey),
+          did,
+          rkey: input.rkey,
+          uri,
+          ...fields,
+          legacyLikes: 0,
+          hidden: false,
+          hiddenBy: "",
+        });
+      }
+      return { ingested: true };
+    },
+  });
+
+  const deletedUris = app.query({
+    input: {},
+    handler: async (ctx): Promise<string[]> => (await ctx.db.deletions.where({}).collect()).map((row) => row.uri),
+  });
+
   const integrity = app.query({
     input: {},
     handler: async (ctx) => {
@@ -619,6 +696,8 @@ export function createFunctions(options: FunctionOptions) {
     recentAudit,
     summaries,
     resetLegacyLikes,
+    ingestSection,
+    deletedUris,
     integrity,
   };
 }

@@ -8,16 +8,17 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MAX_DRAWING_BYTES } from "../schemas/section.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outDir = join(__dirname, "../../generated");
 mkdirSync(outDir, { recursive: true });
 
 type LexProperty =
-  | { type: "string"; format?: string; knownValues?: string[]; maxLength?: number; maxGraphemes?: number }
+  | { type: "string"; format?: string; enum?: string[]; maxLength?: number; maxGraphemes?: number }
   | { type: "integer"; minimum?: number }
   | { type: "boolean" }
-  | { type: "blob"; accept: string[] }
+  | { type: "blob"; accept: string[]; maxSize?: number }
   | { type: "ref"; ref: string };
 
 interface LexRecord {
@@ -52,7 +53,7 @@ const section = lexicon("club.exquisitecorpse.section", "A drawn third of an exq
     type: "object",
     required: ["type", "title", "drawing", "createdAt"],
     properties: {
-      type: { type: "string", knownValues: ["top", "mid", "bot"], description: "Which third of the corpse." },
+      type: { type: "string", enum: ["top", "mid", "bot"], description: "Which third of the corpse." },
       title: { ...label, description: "The drawing's title." },
       artist: {
         ...label,
@@ -61,6 +62,7 @@ const section = lexicon("club.exquisitecorpse.section", "A drawn third of an exq
       drawing: {
         type: "blob",
         accept: ["application/json"],
+        maxSize: MAX_DRAWING_BYTES,
         description: "canvas-paint drawing JSON, published as a blob so the record stays small and float-free.",
       },
       createdAt,

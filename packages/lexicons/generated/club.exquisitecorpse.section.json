@@ -18,7 +18,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "knownValues": [
+            "enum": [
               "top",
               "mid",
               "bot"
@@ -42,6 +42,7 @@
             "accept": [
               "application/json"
             ],
+            "maxSize": 900000,
             "description": "canvas-paint drawing JSON, published as a blob so the record stays small and float-free."
           },
           "createdAt": {

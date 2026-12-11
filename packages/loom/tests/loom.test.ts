@@ -154,6 +154,75 @@ describe("validation", () => {
   });
 });
 
+describe("drawing size", () => {
+  it("refuses a drawing over 900 KB before uploading it", async () => {
+    const { client, repos } = await setup();
+    const big = fixtureDrawing("top", 1);
+    big.paths[0]!.points = Array.from({ length: 20_000 }, (_, i) => ({ x: i, y: i, color: "#231f20", size: 5 }));
+    const before = repos.get(CLUB)!.blobs.length;
+    await expect(
+      client.Sections.draw(CLUB, { type: "top", title: "huge", artist: "", drawingJson: JSON.stringify(big) }),
+    ).rejects.toThrow(/too large/);
+    expect(repos.get(CLUB)!.blobs.length).toBe(before);
+    await expect(
+      client.Sections.draw(CLUB, { type: "top", title: "ok", artist: "", drawingJson: drawing("top") }),
+    ).resolves.toBeDefined();
+  });
+});
+
+describe("deleting an artist's section", () => {
+  const input = (drawn: ReturnType<typeof drawing>) => ({ type: "mid" as const, title: "t", artist: "", drawingJson: drawn });
+
+  it("is remembered, so a rebuild does not bring the row back", async () => {
+    const { client } = await setup();
+    const { section } = await client.Sections.draw(ARTIST, input(drawing("mid")));
+    await client.Admin.remove(ADMIN, "sections", section.uri);
+    expect(await client.Sections.detail(section.uri, true)).toBeNull();
+    expect(await client.Admin.deleted()).toEqual([section.uri]);
+
+    // Phase 6: the rebuild walks the artist's repo, where the record still is.
+    const again = await client.Admin.ingestSection({
+      did: ARTIST, rkey: section.rkey, cid: section.cid, type: "mid", title: "t", artist: "",
+      drawingJson: drawing("mid"), createdAt: section.createdAt,
+    });
+    expect(again).toBe(false);
+    expect(await client.Sections.detail(section.uri, true)).toBeNull();
+  });
+
+  it("does not remember a club record, and a rebuild keeps hidden and likes", async () => {
+    const { client } = await setup();
+    const kept = (await client.Sections.list({ limit: 1 })).items[0]!;
+    await client.Admin.hide(ADMIN, "sections", kept.uri);
+    await client.Admin.ingestSection({
+      did: kept.did, rkey: kept.rkey, cid: kept.cid, type: kept.type, title: "renamed", artist: "",
+      drawingJson: JSON.stringify(kept.drawing), createdAt: kept.createdAt,
+    });
+    const after = (await client.Sections.detail(kept.uri, true))!;
+    expect(after.title).toBe("renamed");
+    expect(after.hidden).toBe(true);
+    expect(after.legacyLikes).toBe(kept.legacyLikes);
+
+    const guest = await client.Sections.draw(CLUB, input(drawing("mid")));
+    await client.Admin.remove(ADMIN, "sections", guest.section.uri);
+    expect(await client.Admin.deleted()).toEqual([]);
+  });
+});
+
+describe("the data check", () => {
+  it("reports broken thirds and unused sections, with no section-to-corpse list to drift", async () => {
+    const { client } = await setup();
+    const check = await client.Admin.dataCheck();
+    expect(check).not.toHaveProperty("featuredIn");
+    expect(check.brokenPanels).toEqual([
+      expect.objectContaining({ type: "mid", problem: "missing", section: expect.stringContaining("fx-mid-gone") }),
+    ]);
+    const all = (await client.Sections.list({ limit: 100, includeHidden: true })).items;
+    expect(check.sections).toBe(all.length);
+    expect(check.unused.length).toBeGreaterThan(0);
+    expect(check.unused.length).toBeLessThan(all.length);
+  });
+});
+
 describe("record keys and CIDs", () => {
   it("writes TID rkeys and the CIDs a PDS would compute", async () => {
     const { client, repos } = await setup();
