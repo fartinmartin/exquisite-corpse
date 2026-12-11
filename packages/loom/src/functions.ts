@@ -199,6 +199,7 @@ export function createFunctions(options: FunctionOptions) {
         record,
       });
 
+      await rememberArtist(ctx, actor.did, options.clubDid, createdAt);
       const row = await ctx.db.sections.insert({
         id: asId<"sections">(rkey),
         did: actor.did,
@@ -393,6 +394,7 @@ export function createFunctions(options: FunctionOptions) {
           rkey,
           record,
         });
+        await rememberArtist(ctx, actor.did, options.clubDid, createdAt);
         await ctx.db.likes.insert({
           id: asId<"likes">(rkey),
           did: actor.did,
@@ -655,6 +657,88 @@ export function createFunctions(options: FunctionOptions) {
     },
   });
 
+  /** A rebuild's way in for a corpse record; app-only columns of an existing row stay. */
+  const ingestCorpse = app.mutation({
+    input: {
+      did: v.string(),
+      rkey: v.string(),
+      cid: v.string(),
+      title: v.string(),
+      createdAt: v.string(),
+      topUri: v.string(),
+      topCid: v.string(),
+      midUri: v.string(),
+      midCid: v.string(),
+      botUri: v.string(),
+      botCid: v.string(),
+    },
+    handler: async (ctx, input): Promise<{ ingested: boolean }> => {
+      const did = input.did as `did:${string}`;
+      const uri = `at://${did}/${CORPSE_COLLECTION}/${input.rkey}`;
+      if ((await ctx.db.deletions.where({ uri }).first()) !== undefined) return { ingested: false };
+      const { did: _did, rkey: _rkey, ...fields } = input;
+      const existing = await ctx.db.corpses.where({ uri }).first();
+      if (existing !== undefined) {
+        await ctx.db.corpses.update(existing.id, fields);
+      } else {
+        await ctx.db.corpses.insert({
+          id: asId<"corpses">(input.rkey),
+          did,
+          rkey: input.rkey,
+          uri,
+          ...fields,
+          legacyLikes: 0,
+          hidden: false,
+          hiddenBy: "",
+        });
+      }
+      return { ingested: true };
+    },
+  });
+
+  const ingestLike = app.mutation({
+    input: { did: v.string(), rkey: v.string(), cid: v.string(), subjectUri: v.string(), subjectCid: v.string(), createdAt: v.string() },
+    handler: async (ctx, input): Promise<{ ingested: boolean }> => {
+      const did = input.did as `did:${string}`;
+      const uri = `at://${did}/${LIKE_COLLECTION}/${input.rkey}`;
+      const { did: _did, rkey: _rkey, ...fields } = input;
+      const existing = await ctx.db.likes.where({ uri }).first();
+      if (existing !== undefined) {
+        await ctx.db.likes.update(existing.id, fields);
+      } else {
+        await ctx.db.likes.insert({ id: asId<"likes">(input.rkey), did, rkey: input.rkey, uri, ...fields });
+      }
+      return { ingested: true };
+    },
+  });
+
+  /**
+   * After a complete walk of a repo: drop the index rows of that DID whose
+   * record the walk did not see (deleted or never published). Only the record
+   * tables; app data is never pruned.
+   */
+  const pruneUnseen = app.mutation({
+    input: { did: v.string(), collection: v.string(), seenJson: v.string() },
+    handler: async (ctx, input): Promise<{ removed: string[] }> => {
+      const did = input.did as `did:${string}`;
+      const seen = new Set(JSON.parse(input.seenJson) as string[]);
+      const table =
+        input.collection === SECTION_COLLECTION ? ctx.db.sections : input.collection === CORPSE_COLLECTION ? ctx.db.corpses : ctx.db.likes;
+      const removed: string[] = [];
+      for (const row of await (table as typeof ctx.db.sections).where({ did }).collect()) {
+        if (seen.has(row.uri)) continue;
+        await (table as typeof ctx.db.sections).delete(row.id);
+        removed.push(row.uri);
+      }
+      return { removed };
+    },
+  });
+
+  const knownArtists = app.query({
+    input: {},
+    handler: async (ctx): Promise<string[]> => (await ctx.db.artists.where({}).collect()).map((row) => row.did),
+  });
+
   const deletedUris = app.query({
     input: {},
     handler: async (ctx): Promise<string[]> => (await ctx.db.deletions.where({}).collect()).map((row) => row.uri),
@@ -697,9 +781,19 @@ export function createFunctions(options: FunctionOptions) {
     summaries,
     resetLegacyLikes,
     ingestSection,
+    ingestCorpse,
+    ingestLike,
+    pruneUnseen,
+    knownArtists,
     deletedUris,
     integrity,
   };
+}
+
+async function rememberArtist(ctx: CtxTables, did: string, clubDid: string, at: string): Promise<void> {
+  if (did === clubDid) return;
+  const known = did as `did:${string}`;
+  if ((await ctx.db.artists.where({ did: known }).first()) === undefined) await ctx.db.artists.insert({ did: known, seenAt: at });
 }
 
 async function likeStateFor(ctx: CtxTables, subjectUri: string, liker: string): Promise<LikeState> {

@@ -20,6 +20,7 @@ only for the Phase 8 import.
   stores), `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
   session-cookie helpers the app uses. `tests/oauth.test.ts` signs in against a
   Vivarium (`VIVARIUM_URL=http://localhost:2583 pnpm test`; skipped without it).
+- `src/pds.ts` — the club on a real PDS: `clubCredential` (app-password session that renews itself), `clubPdsRepo`, `publishLexicons`, and `rebuildIndex` (pages `listRecords` over the club and every known artist repo into the index, in place, pruning rows whose record is gone). `tests/pds.test.ts` runs it against a Vivarium. `vivariumTransport` (in `oauth.ts`) answers handle verification from the box; dev and tests only.
 - `src/fixtures.ts` — `seedFixtures`/`fixtureDrawing` for `ECC_FIXTURES=1`.
 - `src/records.ts` — `assertValidEccRecord`: every record is checked against its published lexicon (with `strongRefLexicon`) before it is written.
 
@@ -63,6 +64,8 @@ Only the frozen `legacyLikes` columns are cleared. Like records live in other
 people's repos and are never touched by an admin action.
 
 ## Dependency on loom
+
+Rebuilding never truncates: app-only columns live on the same rows as the record columns, so an in-place rebuild keeps them and a rebuild into an empty index loses them.
 
 Until L7 ships an npm alpha, `@loom-sdk/app` is a `link:` to `../loom`. It needs
 a built sibling checkout (`packages/*/dist`), which is also why the tests load

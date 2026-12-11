@@ -1,6 +1,8 @@
 import {
   DEFAULT_CLUB_DID,
   assertMemoryBackendAllowed,
+  clubCredential,
+  clubPdsRepo,
   createClient,
   createIdentity,
   createMemoryBackend,
@@ -8,8 +10,12 @@ import {
   didOf,
   handleOf,
   loopbackConfig,
+  pdsOf,
   personalRepos,
+  publishLexicons,
+  rebuildIndex,
   seedFixtures,
+  vivariumTransport,
   type AtprotoOAuth,
   type LoomClient,
   type MemoryBackend,
@@ -42,14 +48,47 @@ export function getLoom(): Promise<AppLoom> {
 async function open(): Promise<AppLoom> {
   assertMemoryBackendAllowed(process.env);
 
+  // With `ECC_CLUB_SERVICE` the club's records live on a real PDS (Vivarium
+  // locally), written with the server's own credential (L1). The index is still
+  // memory until Phase 7, so it is rebuilt from the repos at boot (D3, D13).
+  const service = process.env.ECC_CLUB_SERVICE;
+  const clubRepo = service
+    ? clubPdsRepo({
+        service,
+        token: clubCredential({
+          service,
+          identifier: process.env.ECC_CLUB_IDENTIFIER ?? CLUB_HANDLE,
+          password: process.env.ECC_CLUB_PASSWORD ?? "",
+          ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL) } : {}),
+        }),
+      })
+    : undefined;
+
   const oauth = createOAuth(oauthConfig());
   const backend = await createMemoryBackend({
     clubDid: CLUB_DID,
     auth: oauth,
     personal: personalRepos(oauth),
+    ...(clubRepo ? { clubRepo } : {}),
   });
-  await seedFixtures(backend.store, { clubDid: CLUB_DID });
   const client = createClient(backend.backend, { clubDid: CLUB_DID });
+  if (clubRepo) {
+    await publishLexicons(clubRepo, CLUB_DID);
+    const report = await rebuildIndex({
+      client,
+      clubDid: CLUB_DID,
+      clubRepo,
+      pdsFor: (did) => pdsOf(identity, did),
+      extraDids: (process.env.ECC_REBUILD_DIDS ?? "").split(",").map((did) => did.trim()).filter(Boolean),
+      ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL) } : {}),
+    });
+    console.log(
+      `index rebuilt from ${report.sources.length} repos: ${report.sections} sections, ${report.corpses} corpses, ${report.likes} likes` +
+        (report.skipped.length || report.failed.length ? `; ${report.skipped.length} skipped, ${report.failed.length} failed` : ""),
+    );
+  } else {
+    await seedFixtures(backend.store, { clubDid: CLUB_DID });
+  }
   return { ...backend, client, clubDid: CLUB_DID, clubHandle: CLUB_HANDLE, oauth };
 }
 
@@ -58,7 +97,8 @@ async function open(): Promise<AppLoom> {
  * metadata and callback URLs (`ECC_OAUTH_CLIENT_ID`, `ECC_OAUTH_REDIRECT_URI`);
  * with neither set it is the loopback client of `vite dev` (L3).
  *
- * `ECC_PLC_URL` points DID lookups at a local Vivarium instead of plc.directory.
+ * `ECC_PLC_URL` points DID and handle lookups at a local Vivarium (plc.directory,
+ * DNS and the well-known file are answered from the box; development only).
  */
 function oauthConfig(): Parameters<typeof createOAuth>[0] {
   const secret = process.env.ECC_OAUTH_SECRET || undefined;
@@ -70,21 +110,13 @@ function oauthConfig(): Parameters<typeof createOAuth>[0] {
     ...urls,
     ...(secret ? { secret, dbPath: process.env.ECC_OAUTH_DB ?? ".data/oauth.sqlite" } : {}),
     development: !configured,
-    ...(process.env.ECC_PLC_URL ? { fetch: plcFetch(process.env.ECC_PLC_URL) } : {}),
-  };
-}
-
-function plcFetch(plc: string): typeof fetch {
-  return (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.origin === "https://plc.directory") return fetch(new URL(url.pathname + url.search, plc), init);
-    return fetch(input, init);
+    ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL) } : {}),
   };
 }
 
 const identity = createIdentity({
   development: !process.env.ECC_OAUTH_CLIENT_ID,
-  ...(process.env.ECC_PLC_URL ? { fetch: plcFetch(process.env.ECC_PLC_URL), plcDirectoryUrl: process.env.ECC_PLC_URL } : {}),
+  ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL), plcDirectoryUrl: process.env.ECC_PLC_URL } : {}),
 });
 
 /** DID → handle for every DID seen so far, so views can link `/@handle` without awaiting. */

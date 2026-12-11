@@ -318,6 +318,29 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       return ((await club.call("ingestSection", input)) as { ingested: boolean }).ingested;
     },
 
+    async ingestCorpse(input: {
+      did: string; rkey: string; cid: string; title: string; createdAt: string;
+      topUri: string; topCid: string; midUri: string; midCid: string; botUri: string; botCid: string;
+    }): Promise<boolean> {
+      return ((await club.call("ingestCorpse", input)) as { ingested: boolean }).ingested;
+    },
+
+    async ingestLike(input: {
+      did: string; rkey: string; cid: string; subjectUri: string; subjectCid: string; createdAt: string;
+    }): Promise<void> {
+      await club.call("ingestLike", input);
+    },
+
+    /** Drop the DID's index rows in a record collection that a complete walk did not see. */
+    async pruneUnseen(did: string, collection: string, seen: readonly string[]): Promise<string[]> {
+      return ((await club.call("pruneUnseen", { did, collection, seenJson: JSON.stringify(seen) })) as { removed: string[] }).removed;
+    },
+
+    /** DIDs that have written to their own repo through this site. */
+    async artists(): Promise<string[]> {
+      return (await club.call("knownArtists", {})) as string[];
+    },
+
     async audit(limit = 50): Promise<readonly AuditRow[]> {
       return (await club.call("recentAudit", { limit })) as readonly AuditRow[];
     },

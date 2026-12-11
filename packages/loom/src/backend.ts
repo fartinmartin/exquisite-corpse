@@ -8,6 +8,7 @@ import {
   createMemoryStore,
   serverAdapters,
   serviceRepoResolver,
+  type Atproto,
   type Auth,
   type Backend,
   type Did,
@@ -38,6 +39,11 @@ export interface MemoryBackendOptions {
    * restore the club DID: the club's repo is routed to the service repo.
    */
   readonly personal?: RepoResolver;
+  /**
+   * The club's repo. Defaults to a memory repo; Phase 6 passes `pdsRepo` with
+   * the club's credential, so the club's records land on a real PDS.
+   */
+  readonly clubRepo?: Atproto;
 }
 
 export interface MemoryBackend {
@@ -85,7 +91,7 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
   // The production shape (L1): the club's repo is a credential the server
   // holds, and every other actor gets their own repo.
   const resolver: RepoResolver = serviceRepoResolver({
-    services: new Map([[options.clubDid as Did, repoFor(options.clubDid)]]),
+    services: new Map([[options.clubDid as Did, options.clubRepo ?? repoFor(options.clubDid)]]),
     personal: options.personal ?? {
       forActor: (actor) => repoFor(actor.did),
       forRead: (_actor, repo) => repoFor(repo),
