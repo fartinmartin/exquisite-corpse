@@ -420,6 +420,7 @@ export function createFunctions(options: FunctionOptions) {
     handler: async (ctx, input): Promise<LikeState> => likeStateFor(ctx, input.subjectUri, input.liker),
   });
 
+  /** `changed` is what the cascade touched, not the item itself. */
   const setHidden = app.mutation({
     input: { collection: v.string(), uri: v.string(), hidden: v.boolean(), by: v.string() },
     handler: async (ctx, input): Promise<{ changed: string[] }> => {
@@ -429,14 +430,12 @@ export function createFunctions(options: FunctionOptions) {
         const row = await ctx.db.corpses.where({ uri: input.uri }).first();
         if (row === undefined) return { changed };
         await ctx.db.corpses.update(row.id, { hidden: input.hidden, hiddenBy: input.hidden ? input.by : "" });
-        changed.push(row.uri);
         return { changed };
       }
 
       const row = await ctx.db.sections.where({ uri: input.uri }).first();
       if (row === undefined) return { changed };
       await ctx.db.sections.update(row.id, { hidden: input.hidden, hiddenBy: input.hidden ? input.by : "" });
-      changed.push(row.uri);
 
       const all = await ctx.db.corpses.query({ where: {} }).collect();
       const cause = `section:${input.uri}`;

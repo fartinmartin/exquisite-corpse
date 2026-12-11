@@ -83,6 +83,9 @@ function auditView(row: AuditRow) {
 export const summaries = query(async () => {
   context();
   const [sections, corpses] = await Promise.all([allSections(), allCorpses()]);
+  for (const section of sections) {
+    section.featuredIn = corpses.filter((corpse) => Object.values(corpse.sections).includes(section.id)).map((corpse) => corpse.id);
+  }
   return { sections, corpses };
 });
 
@@ -130,12 +133,14 @@ export const setHidden = command(HideInput, async (input) => {
 
 /* --------------------------------------------------------------- delete */
 
-/** What deleting a section would also remove. Loom leaves tombstones, so it's just the section. */
+/** The corpses a deleted section leaves a gap in. They stay; only the section goes. */
 export const sectionDeletePreview = query(v.string(), async (id) => {
   context();
   const section = await findSection(id);
   if (section === undefined) error(404, "section not found");
-  return { section, corpses: [] as Corpse[] };
+  const { client } = await getLoom();
+  const featured = await client.Corpses.forSection(section.uri, true);
+  return { section, corpses: featured.map(corpseView) };
 });
 
 export const corpseDeletePreview = query(v.string(), async (id) => {
@@ -156,7 +161,7 @@ export const deleteSection = command(v.string(), async (id) => {
   await forgetThumbs([{ collection: "sections", id, did: section.did }, ...featured.map((corpse) => corpseTarget(corpse.uri))]);
   await summaries().refresh();
   await recentActions().refresh();
-  return { corpseIds: [] as string[] };
+  return { ok: true };
 });
 
 export const deleteCorpse = command(v.string(), async (id) => {

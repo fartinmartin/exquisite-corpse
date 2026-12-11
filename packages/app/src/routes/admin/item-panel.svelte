@@ -28,7 +28,10 @@
 
   let { collection, item, onopen, onartist, onclose }: Props = $props();
 
-  /** Everything a pending delete would remove, shown before confirming. */
+  /**
+   * A pending delete, shown before confirming. With a `section`, the corpses
+   * are the ones left with a gap; without, the one being deleted.
+   */
   let pendingDelete = $state.raw<{ section?: Section; corpses: Corpse[] } | null>(null);
   let busy = $state(false);
   let message = $state.raw<Message | null>(null);
@@ -181,9 +184,16 @@
 
     {#if pendingDelete}
       <div class="delete-preview">
+        {@const count = pendingDelete.corpses.length}
         <h2>
-          deletes {pendingDelete.section ? "1 section + " : ""}{pendingDelete.corpses.length}
-          corpse{pendingDelete.corpses.length === 1 ? "" : "s"}{pendingDelete.section ? " it's in" : ""}.
+          {#if !pendingDelete.section}
+            deletes this corpse. its sections stay.
+          {:else if count}
+            deletes this section. the {count === 1 ? "corpse" : `${count} corpses`} it's in
+            {count === 1 ? "stays" : "stay"}, with that third left empty.
+          {:else}
+            deletes this section. it isn't in any corpse.
+          {/if}
           this can't be undone; hiding can.
         </h2>
         <div class="preview-grid">

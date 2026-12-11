@@ -150,10 +150,9 @@
   <div class="panel" data-type={type}>
     <div class="face front" data-crease={creases[type]} data-blank={drawing || tombstone ? undefined : ""}>
       {#if tombstone}
-        <div class="tombstone" role="note" aria-label="this third was taken back by its artist">
+        <div class="tombstone" role="note" aria-label="this third is gone">
           <span class="mono">this third</span>
-          <span class="was">was taken back</span>
-          <span class="mono">by its artist</span>
+          <span class="was">is gone</span>
         </div>
       {:else if drawing}
         {@const play = playback?.thirds[type]}

@@ -178,7 +178,10 @@ describe("moderation", () => {
     const detail = (await corpses.Corpses.detail(corpse.uri)) as CorpseWithPanels;
     const sectionUri = detail.panels.top.section!.uri;
 
+    const featured = await client.Corpses.forSection(sectionUri);
     const changed = await client.Admin.hide(ADMIN, "sections", sectionUri);
+    // The corpses only: the section itself isn't counted as part of its cascade.
+    expect(changed.sort()).toEqual(featured.map((item) => item.uri).sort());
     expect(changed).toContain(corpse.uri);
     expect(await client.Corpses.detail(corpse.uri)).toBeNull();
     expect(await client.Corpses.detail(corpse.uri, true)).not.toBeNull();

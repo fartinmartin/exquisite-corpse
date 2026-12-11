@@ -43,7 +43,7 @@ export function stack<T extends Source>(
   return canvas;
 }
 
-/** One third of a corpse for image rendering: a drawing, or a taken-back tombstone. */
+/** One third of a corpse for image rendering: a drawing, or a tombstone. */
 export type Panel = { readonly kind: "drawing"; readonly drawing: import("@ecc/lexicons").DrawingData } | { readonly kind: "tombstone" };
 
 /** A panel's height at thumb width: the site's 3:1 third. */
@@ -84,15 +84,11 @@ export function renderTombstone({
 
   ctx.fillStyle = "#6d7690";
   ctx.font = `${small}px sans-serif`;
-  ctx.fillText("this third", width / 2, middle - main * 0.95);
+  ctx.fillText("this third", width / 2, middle - main * 0.65);
 
   ctx.fillStyle = "#231f20";
   ctx.font = `600 ${main}px sans-serif`;
-  ctx.fillText("was taken back", width / 2, middle);
-
-  ctx.fillStyle = "#6d7690";
-  ctx.font = `${small}px sans-serif`;
-  ctx.fillText("by its artist", width / 2, middle + main * 0.95);
+  ctx.fillText("is gone", width / 2, middle + main * 0.35);
 
   return canvas;
 }
