@@ -1,6 +1,6 @@
 # @ecc/core — shared domain, no environment
 
-Canvas composition, server-side image rendering and admin token signing. Compiles
+Canvas composition and server-side image rendering. Compiles
 to `dist/` (NodeNext ESM); build with `pnpm --filter @ecc/core build` (the app's
 build does it too).
 

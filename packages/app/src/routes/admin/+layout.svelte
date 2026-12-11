@@ -1,11 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
+  import Access from "./access.svelte";
   import type { LayoutData } from "./$types";
 
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
-
-  const login = $derived(page.route.id === "/admin/login");
 
   const LINKS = [
     { href: "/admin", label: "overview" },
@@ -27,16 +26,16 @@
     <nav class="top" aria-label="site">
       <a class="squiggle" href="/">view site</a>
       {#if data.authed}
-        <form method="POST" action="/admin/logout">
+        <form method="POST" action="/logout">
           <button class="squiggle" type="submit">sign out</button>
         </form>
       {/if}
     </nav>
   </header>
 
-  {#if login}
+  {#if !data.authed}
     <main class="login-main">
-      {@render children()}
+      <Access signedInAs={data.signedInAs} />
     </main>
   {:else}
     <div class="body">

@@ -12,7 +12,7 @@ import { getSiteState } from "./site-mode.ts";
  */
 export async function requireWritable(): Promise<void> {
   const event = getRequestEvent();
-  if (isAdmin(event.cookies)) return;
+  if (await isAdmin(event.cookies)) return;
   const { mode } = await getSiteState(event.platform);
   if (mode !== "open") error(503, "drawing is paused");
 }

@@ -1,10 +1,14 @@
-import { redirect } from "@sveltejs/kit";
-import { isAdmin } from "#lib/server/admin.ts";
+import { getActor } from "#lib/server/session.ts";
+import { adminDids } from "#lib/server/admin.ts";
 import type { LayoutServerLoad } from "./$types";
 
-/** Every admin route needs the cookie; only the login page is open. */
-export const load: LayoutServerLoad = ({ cookies, url }) => {
-  const authed = isAdmin(cookies);
-  if (!authed && url.pathname !== "/admin/login") redirect(307, "/admin/login");
-  return { authed };
+/**
+ * Who is looking: an allowlisted admin, a signed-in account that isn't one, or
+ * a guest. The admin pages show a sign-in page to everyone but the first; the
+ * remote functions refuse them regardless (`requireAdmin`).
+ */
+export const load: LayoutServerLoad = async ({ cookies }) => {
+  const actor = await getActor(cookies);
+  const authed = actor !== undefined && adminDids().has(actor.did);
+  return { authed, signedInAs: actor && !authed ? actor.did : null };
 };

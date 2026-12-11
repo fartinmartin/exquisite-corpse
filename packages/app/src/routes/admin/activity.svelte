@@ -53,6 +53,7 @@
               <small>(+{entry.cascaded.length} corpse{entry.cascaded.length === 1 ? "" : "s"})</small>
             {/if}
             {#if entry.undoneBy}<small>undone</small>{/if}
+            <small class="by" title={entry.by}>by {entry.by}</small>
           </span>
           {#if entry.undoable}
             <button class="stamp undo" disabled={busy !== null} onclick={() => undo(entry.id)}>
@@ -125,6 +126,10 @@
     font-family: var(--mono);
     font-size: 0.6875rem;
     color: var(--ink-soft);
+  }
+
+  .by {
+    overflow-wrap: anywhere;
   }
 
   .undo {

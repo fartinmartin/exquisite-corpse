@@ -1,10 +1,10 @@
 import type { CorpseIndex, CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
 import type { Corpse, CorpseWithSections, Section, SectionWithDrawing, SectionType } from "#lib/types.ts";
 import { TYPES } from "#lib/corpse/types.ts";
-import { CLUB_DID, CLUB_HANDLE, handleForDid } from "#lib/server/loom.ts";
+import { CLUB_DID, handleForDid } from "#lib/server/loom.ts";
 
 function sectionHref(did: string, rkey: string): string {
-  return `/@${handleForDid(did, CLUB_DID, CLUB_HANDLE)}/${rkey}`;
+  return `/@${handleForDid(did)}/${rkey}`;
 }
 
 const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
@@ -15,6 +15,7 @@ export function sectionView(section: SectionIndex): Section {
     type: section.type,
     title: section.title,
     artist: section.artist ?? "",
+    ...(section.did === CLUB_DID ? {} : { handle: handleForDid(section.did) }),
     date: section.createdAt,
     likes: section.likes ?? section.legacyLikes ?? 0,
     cid: section.cid,

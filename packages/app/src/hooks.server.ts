@@ -44,13 +44,14 @@ function allowFraming(response: Response): Response {
  * Goes by the requested URL, not `event.url`: for remote calls SvelteKit sets
  * that to the calling page, from a header the client controls.
  */
-function isExempt(event: Parameters<Handle>[0]["event"]): boolean {
+async function isExempt(event: Parameters<Handle>[0]["event"]): Promise<boolean> {
   const { pathname } = new URL(event.request.url);
   return (
     pathname.startsWith("/admin") ||
     pathname === "/api/budget" ||
     pathname.startsWith("/thumbs/") ||
-    isAdmin(event.cookies)
+    // A closed site can't be signed in to; an admin signs in on /admin and is then let through.
+    (await isAdmin(event.cookies))
   );
 }
 
@@ -83,7 +84,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // Site mode gate: closed serves a holding page. Read-only is enforced by the
   // write commands themselves (`requireWritable`).
-  if (!isExempt(event)) {
+  if (!(await isExempt(event))) {
     const state = await getSiteState(event.platform);
     if (state.mode === "closed") return allowFraming(closedPage(state));
   }
