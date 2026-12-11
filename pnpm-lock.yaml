@@ -150,6 +150,9 @@ importers:
 
   packages/loom:
     dependencies:
+      '@atproto/common-web':
+        specifier: ^0.5.22
+        version: 0.5.22
       '@ecc/lexicons':
         specifier: workspace:*
         version: link:../lexicons

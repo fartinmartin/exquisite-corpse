@@ -1,8 +1,8 @@
+import { TID } from "@atproto/common-web";
 import { ValidationError, asId, v, type Ctx } from "@loom-sdk/app";
 import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
 import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionRow } from "./model.js";
-import { newRkey, recordCid } from "./rkeys.js";
 
 export interface FunctionOptions {
   readonly clubDid: string;
@@ -94,6 +94,12 @@ function parseDrawing(json: string): DrawingData {
   return value as DrawingData;
 }
 
+/** Every repo loom writes to returns the record's CID; strongRefs depend on it. */
+function requireCid(published: { uri: string; cid?: string }): string {
+  if (published.cid === undefined) throw new Error(`the repo returned no CID for ${published.uri}`);
+  return published.cid;
+}
+
 /** Inserts, updates and deletes stage their own publish through the handler. */
 export function createFunctions(options: FunctionOptions) {
   const now = () => iso(options);
@@ -110,10 +116,11 @@ export function createFunctions(options: FunctionOptions) {
       const type = checkType(input.type);
       const drawing = parseDrawing(input.drawingJson);
       const actor = await ctx.auth.requireActor();
-      const rkey = newRkey(random);
+      const rkey = TID.nextStr();
       const uri = sectionUri(actor.did, rkey);
 
       const drawingJson = JSON.stringify(drawing);
+      const createdAt = now();
       const blob = await ctx.atproto.uploadBlob({
         data: new TextEncoder().encode(drawingJson),
         type: "application/json",
@@ -125,7 +132,7 @@ export function createFunctions(options: FunctionOptions) {
         title: input.title,
         ...(input.artist === "" ? {} : { artist: input.artist }),
         drawing: blob,
-        createdAt: now(),
+        createdAt,
       };
       const published = await ctx.atproto.publish({
         kind: "repo",
@@ -140,12 +147,12 @@ export function createFunctions(options: FunctionOptions) {
         did: actor.did,
         rkey,
         uri: published.uri,
-        cid: published.cid ?? recordCid(record),
+        cid: requireCid(published),
         type,
         title: input.title,
         artist: input.artist,
         drawingJson,
-        createdAt: now(),
+        createdAt,
         legacyLikes: 0,
         hidden: false,
         hiddenBy: "",
@@ -167,14 +174,15 @@ export function createFunctions(options: FunctionOptions) {
     },
     handler: async (ctx, input): Promise<CorpseIndex> => {
       const actor = await ctx.auth.requireActor();
-      const rkey = newRkey(random);
+      const rkey = TID.nextStr();
+      const createdAt = now();
       const record = {
         $type: CORPSE_COLLECTION,
         top: { uri: input.topUri, cid: input.topCid },
         mid: { uri: input.midUri, cid: input.midCid },
         bot: { uri: input.botUri, cid: input.botCid },
         title: input.title,
-        createdAt: now(),
+        createdAt,
       };
       const published = await ctx.atproto.publish({
         kind: "repo",
@@ -189,9 +197,9 @@ export function createFunctions(options: FunctionOptions) {
         did: actor.did,
         rkey,
         uri: published.uri,
-        cid: published.cid ?? recordCid(record),
+        cid: requireCid(published),
         title: input.title,
-        createdAt: now(),
+        createdAt,
         topUri: input.topUri,
         topCid: input.topCid,
         midUri: input.midUri,
@@ -306,11 +314,12 @@ export function createFunctions(options: FunctionOptions) {
       const actor = await ctx.auth.requireActor();
       const existing = await ctx.db.likes.where({ did: actor.did, subjectUri: input.subjectUri }).first();
       if (existing === undefined) {
-        const rkey = newRkey(random);
+        const rkey = TID.nextStr();
+        const createdAt = now();
         const record = {
           $type: LIKE_COLLECTION,
           subject: { uri: input.subjectUri, cid: input.subjectCid },
-          createdAt: now(),
+          createdAt,
         };
         const published = await ctx.atproto.publish({
           kind: "repo",
@@ -324,10 +333,10 @@ export function createFunctions(options: FunctionOptions) {
           did: actor.did,
           rkey,
           uri: published.uri,
-          cid: published.cid ?? recordCid(record),
+          cid: requireCid(published),
           subjectUri: input.subjectUri,
           subjectCid: input.subjectCid,
-          createdAt: now(),
+          createdAt,
         });
       }
       return likeStateFor(ctx, input.subjectUri, actor.did);

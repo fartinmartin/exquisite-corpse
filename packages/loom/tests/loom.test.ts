@@ -1,3 +1,4 @@
+import { cidForBlob, cidForRecord } from "@loom-sdk/app";
 import { describe, expect, it } from "vitest";
 import { createMemoryBackend, seedFixtures } from "../src/index.js";
 import { createClient } from "../src/client.js";
@@ -112,6 +113,33 @@ describe("siblings", () => {
       }),
     ).rejects.toThrow("wrong third");
     expect((await client.Sections.list({ limit: 100 })).items).toHaveLength(before.length);
+  });
+});
+
+describe("record keys and CIDs", () => {
+  it("writes TID rkeys and the CIDs a PDS would compute", async () => {
+    const { client, repos } = await setup();
+    const draw = () =>
+      client.Sections.draw(CLUB, { type: "top", title: "hat", artist: "", drawingJson: drawing("top") });
+    const first = await draw();
+    const second = await draw();
+    const like = await client.Likes.toggle(ARTIST, first.section.uri, first.section.cid);
+    expect(like.liked).toBe(true);
+
+    const records = [...repos.get(CLUB)!.records, ...repos.get(ARTIST)!.records];
+    for (const entry of records) {
+      expect(entry.uri.split("/").at(-1)).toMatch(/^[234567abcdefghij][234567a-z]{12}$/);
+      expect(entry.cid).toBe(await cidForRecord(entry.record));
+    }
+    expect(second.section.rkey).not.toBe(first.section.rkey);
+    expect(records.find((entry) => entry.uri === first.section.uri)!.cid).toBe(first.section.cid);
+
+    const record = records.find((entry) => entry.uri === first.section.uri)!.record as {
+      drawing: { ref: { $link: string } };
+      createdAt: string;
+    };
+    expect(record.drawing.ref.$link).toBe(await cidForBlob(new TextEncoder().encode(drawing("top"))));
+    expect(record.createdAt).toBe(first.section.createdAt);
   });
 });
 

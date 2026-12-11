@@ -1,4 +1,6 @@
 import {
+  cidForBlob,
+  cidForRecord,
   createBackend,
   createMemoryGroups,
   createMemoryRepo,
@@ -45,7 +47,8 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
   const repoFor = (did: string): MemoryRepo => {
     let repo = repos.get(did);
     if (repo === undefined) {
-      repo = createMemoryRepo(did as Did);
+      // The CIDs a real PDS would compute, so strongRefs hold up.
+      repo = createMemoryRepo(did as Did, { cid: cidForRecord, blobCid: cidForBlob });
       repos.set(did, repo);
     }
     return repo;

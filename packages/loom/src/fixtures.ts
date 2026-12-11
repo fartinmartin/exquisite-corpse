@@ -1,8 +1,7 @@
-import type { Store } from "@loom-sdk/app";
+import { cidForBlob, cidForRecord, type Store } from "@loom-sdk/app";
 import type { DrawingData } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, type SectionType } from "./constants.js";
 import type { CorpseRow, SectionRow } from "./model.js";
-import { recordCid } from "./rkeys.js";
 
 /** A doodled third, in the fixture generator's style: integer-ish strokes, floats fine. */
 export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
@@ -52,6 +51,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
       const rkey = `fx-${type}-${pad(index)}`;
       const drawing = fixtureDrawing(type, index + type.length);
       const drawingJson = JSON.stringify(drawing);
+      const bytes = new TextEncoder().encode(drawingJson);
       const record = {
         $type: SECTION_COLLECTION,
         type,
@@ -64,7 +64,10 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
         did,
         rkey,
         uri: `at://${options.clubDid}/${SECTION_COLLECTION}/${rkey}`,
-        cid: recordCid({ ...record, drawing: drawingJson }),
+        cid: await cidForRecord({
+          ...record,
+          drawing: { $type: "blob", ref: { $link: await cidForBlob(bytes) }, mimeType: "application/json", size: bytes.byteLength },
+        }),
         type,
         title: record.title,
         artist: record.artist,
@@ -99,7 +102,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
       did,
       rkey,
       uri: `at://${options.clubDid}/${CORPSE_COLLECTION}/${rkey}`,
-      cid: recordCid(record),
+      cid: await cidForRecord(record),
       title: `fixture creature ${index + 1}`,
       createdAt,
       topUri: top.uri,
@@ -123,13 +126,13 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
     did,
     rkey: brokenKey,
     uri: `at://${options.clubDid}/${CORPSE_COLLECTION}/${brokenKey}`,
-    cid: recordCid({ broken: true }),
+    cid: await cidForRecord({ broken: true }),
     title: "fixture creature with a missing middle",
     createdAt: new Date(now - 99 * 5_400_000).toISOString(),
     topUri: top.uri,
     topCid: top.cid,
     midUri: `at://${options.clubDid}/${SECTION_COLLECTION}/fx-mid-gone`,
-    midCid: recordCid({ gone: true }),
+    midCid: await cidForRecord({ gone: true }),
     botUri: bot.uri,
     botCid: bot.cid,
     legacyLikes: 0,
