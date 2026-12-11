@@ -155,7 +155,7 @@
         title: title.trim() || "untitled",
         artist: artist.trim(),
         drawing,
-        siblings: { top: siblings.top?.id, mid: siblings.mid?.id, bot: siblings.bot?.id },
+        siblings: { top: siblings.top?.uri, mid: siblings.mid?.uri, bot: siblings.bot?.uri },
       });
       corpseId = result.corpseId;
       saved = true;

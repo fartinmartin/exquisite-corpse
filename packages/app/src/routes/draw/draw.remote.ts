@@ -3,7 +3,7 @@ import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { joyful } from "joyful";
 import { DrawingDataSchema, SectionTypeSchema, type DrawingData } from "@ecc/lexicons";
-import { CORPSE_COLLECTION } from "@ecc/loom";
+import { CORPSE_COLLECTION, SiblingSectionError } from "@ecc/loom";
 import type { SectionType } from "#lib/types.ts";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
 import { requireWritable } from "#lib/server/writable.ts";
@@ -17,6 +17,7 @@ const SIBLING_TYPES: Record<SectionType, SectionType[]> = {
 
 export interface Sibling {
   id: string;
+  uri: string;
   type: SectionType;
   title: string;
   artist: string;
@@ -33,6 +34,7 @@ export const getSiblings = query(SectionTypeSchema, async (type) => {
     if (!section) continue;
     siblings[section.type] = {
       id: section.rkey,
+      uri: section.uri,
       type: section.type,
       title: section.title,
       artist: section.artist ?? "",
@@ -70,12 +72,20 @@ export const saveDrawing = command(SaveInput, async (input) => {
 
   // Phase 4 draws as the club (a guest). Phase 5 sends the signed-in DID here.
   const { client } = await getLoom();
-  const { section, corpse } = await client.Sections.draw(CLUB_DID, {
-    type: input.type,
-    title: input.title,
-    artist,
-    drawingJson: JSON.stringify(input.drawing),
-  });
+  let saved;
+  try {
+    saved = await client.Sections.draw(CLUB_DID, {
+      type: input.type,
+      title: input.title,
+      artist,
+      drawingJson: JSON.stringify(input.drawing),
+      siblings: input.siblings,
+    });
+  } catch (cause) {
+    if (cause instanceof SiblingSectionError) error(400, cause.message);
+    throw cause;
+  }
+  const { section, corpse } = saved;
   if (corpse === null) error(409, "there aren't two other thirds to assemble yet");
 
   // Remember a typed artist name as the default for this visitor's next drawing.

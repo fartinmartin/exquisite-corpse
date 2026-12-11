@@ -9,8 +9,26 @@ export interface ClientOptions {
   readonly random?: () => number;
 }
 
-const WORDS = ["lumpy", "quiet", "crooked", "shy", "bright", "tall", "soft", "odd"];
-const NOUNS = ["creature", "fellow", "beast", "friend"];
+/** The section URIs the artist was shown while drawing. */
+export type Siblings = Partial<Record<SectionType, string>>;
+
+export class SiblingSectionError extends Error {
+  override readonly name = "SiblingSectionError";
+  constructor(readonly uri: string) {
+    super(`sibling section ${uri} is the wrong third`);
+  }
+}
+
+/** One random word from each section title, the live site's corpse naming. */
+function mashupTitle(titles: string[], random: () => number): string {
+  const fallbacks = ["the", "strange", "creature"];
+  return titles
+    .map((title, index) => {
+      const words = title.trim().split(/\s+/).filter(Boolean);
+      return words[Math.floor(random() * words.length)] ?? fallbacks[index]!;
+    })
+    .join(" ");
+}
 
 /** Namespaces over the loom functions, in this repo's style. */
 export function createClient(backend: Backend<typeof tables, EccFunctions>, options: ClientOptions) {
@@ -30,11 +48,28 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     })) as SectionIndex | null;
   }
 
-  async function assemble(section: SectionIndex): Promise<CorpseIndex | null> {
+  /** The shown siblings that still exist and are visible; the rest are picked at random. */
+  async function shownSiblings(own: SectionType, siblings: Siblings): Promise<Partial<Record<SectionType, SectionIndex>>> {
+    const found: Partial<Record<SectionType, SectionIndex>> = {};
+    for (const type of SECTION_TYPES) {
+      const uri = siblings[type];
+      if (type === own || uri === undefined) continue;
+      const section = await sectionDetail(uri, false);
+      if (section === null) continue;
+      if (section.type !== type) throw new SiblingSectionError(uri);
+      found[type] = section;
+    }
+    return found;
+  }
+
+  async function assemble(
+    section: SectionIndex,
+    shown: Partial<Record<SectionType, SectionIndex>> = {},
+  ): Promise<CorpseIndex | null> {
     const refs: Partial<Record<SectionType, SectionIndex>> = { [section.type]: section };
     for (const type of SECTION_TYPES) {
       if (type === section.type) continue;
-      const sibling = await pickSibling(type, section.uri);
+      const sibling = shown[type] ?? (await pickSibling(type, section.uri));
       if (sibling === null) return null;
       refs[type] = sibling;
     }
@@ -42,11 +77,9 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     const top = refs.top!;
     const mid = refs.mid!;
     const bot = refs.bot!;
-    const word = WORDS[Math.floor(random() * WORDS.length)]!;
-    const noun = NOUNS[Math.floor(random() * NOUNS.length)]!;
 
     return (await club.call("assembleCorpse", {
-      title: `${word} ${noun}`,
+      title: mashupTitle([top.title, mid.title, bot.title], random),
       topUri: top.uri,
       topCid: top.cid,
       midUri: mid.uri,
@@ -78,10 +111,13 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     /** Draw as `actorDid`: the section lands in that repo, the corpse in the club's. */
     async draw(
       actorDid: string,
-      input: { type: SectionType; title: string; artist: string; drawingJson: string },
+      input: { type: SectionType; title: string; artist: string; drawingJson: string; siblings?: Siblings },
     ): Promise<{ section: SectionIndex; corpse: CorpseIndex | null }> {
-      const section = (await as(actorDid).call("saveSection", input)) as SectionIndex;
-      const corpse = await assemble(section);
+      const { siblings = {}, ...drawing } = input;
+      // Checked before saving, so a bad request leaves no orphan section.
+      const shown = await shownSiblings(input.type, siblings);
+      const section = (await as(actorDid).call("saveSection", drawing)) as SectionIndex;
+      const corpse = await assemble(section, shown);
       return { section, corpse };
     },
 

@@ -73,6 +73,48 @@ describe("draws", () => {
   });
 });
 
+describe("siblings", () => {
+  it("assembles the corpse from the thirds shown while drawing and names it from their titles", async () => {
+    const { client } = await setup(5);
+    const shown = (await client.Sections.list({ limit: 100 })).items;
+    const mid = shown.filter((item) => item.type === "mid").at(-1)!;
+    const bot = shown.filter((item) => item.type === "bot").at(-1)!;
+
+    const { corpse } = await client.Sections.draw(CLUB, {
+      type: "top",
+      title: "velvet",
+      artist: "anon-a",
+      drawingJson: drawing("top"),
+      siblings: { mid: mid.uri, bot: bot.uri },
+    });
+
+    const detail = (await client.Corpses.detail(corpse!.uri)) as CorpseWithPanels;
+    expect(detail.panels.mid.ref.uri).toBe(mid.uri);
+    expect(detail.panels.bot.ref.uri).toBe(bot.uri);
+    const [first, second, third] = corpse!.title.split(" ");
+    expect(first).toBe("velvet");
+    expect(mid.title.split(" ")).toContain(second);
+    expect(bot.title.split(" ")).toContain(third);
+  });
+
+  it("refuses a sibling of the wrong third without saving anything", async () => {
+    const { client } = await setup();
+    const before = (await client.Sections.list({ limit: 100 })).items;
+    const top = before.find((item) => item.type === "top")!;
+
+    await expect(
+      client.Sections.draw(CLUB, {
+        type: "bot",
+        title: "x",
+        artist: "",
+        drawingJson: drawing("bot"),
+        siblings: { mid: top.uri },
+      }),
+    ).rejects.toThrow("wrong third");
+    expect((await client.Sections.list({ limit: 100 })).items).toHaveLength(before.length);
+  });
+});
+
 describe("moderation", () => {
   it("hiding a section hides the corpses it is in, and unhiding brings them back", async () => {
     const { client, client: corpses } = await setup();
