@@ -96,13 +96,15 @@ function blobLink(blob: BlobRef): string | undefined {
 /**
  * Rebuilds the record-derived index from the repos (D3, D13): every
  * `listRecords` page of the app repo and of every known artist repo is
- * validated and ingested. Existing rows are updated in place, so app-only
- * columns (hidden, legacy likes) and the audit log, deletions and artist roll
- * survive; rows whose record is gone are removed, but only for a repo whose
- * walk finished.
+ * validated and ingested into the record-derived tables (`sections`, `corpses`,
+ * `likes`) only. The app-only tables (`itemState`: hidden and legacy likes;
+ * `deletions`, `artists`, `auditActions`) are never written or truncated, so
+ * they survive a wipe of the record tables and apply to the rebuilt rows by
+ * uri. Rows whose record is gone are removed, but only for a repo whose walk
+ * finished.
  *
  * Hand-rolled over `repoIndex` because that read model projects into rows it
- * owns (`_loomIndex`), and ECC keeps the app-only columns on the same row.
+ * owns (`_loomIndex`); ECC's app-only data lives in tables of its own.
  */
 export async function rebuildIndex(options: RebuildOptions): Promise<RebuildReport> {
   const request = options.fetch ?? fetch;

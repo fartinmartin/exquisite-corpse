@@ -291,7 +291,8 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       expect(rebuilt.skipped).toEqual([]);
       expect(await snapshot(freshClient)).toEqual(before);
       expect((await freshClient.Likes.state(gone.section.uri, artist.did)).likes).toBe(1);
-      // what is lost is only what the index alone knew
+      // a brand-new store has none of the app-only tables (they are not in the repos); a wipe of
+      // the record tables alone keeps them (tests/app-state.test.ts)
       expect((await freshClient.Sections.detail(hidden.uri, true))?.hidden).toBe(false);
       expect(await freshClient.Admin.artists()).toEqual([]);
 

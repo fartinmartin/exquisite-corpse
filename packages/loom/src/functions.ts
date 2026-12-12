@@ -26,6 +26,7 @@ import {
   tables,
   type AuditRow,
   type CorpseRow,
+  type ItemStateRow,
   type LikeRow,
   type SectionRow,
 } from "./model.js";
@@ -54,7 +55,47 @@ function sectionUri(did: string, rkey: string): string {
   return `at://${did}/${SECTION_COLLECTION}/${rkey}`;
 }
 
-export function toSection(row: SectionRow): SectionIndex {
+/**
+ * What only this app knows about a record (the `itemState` table): hidden,
+ * who hid it, and the frozen legacy like count. No row means the defaults.
+ */
+export interface ItemState {
+  readonly hidden: boolean;
+  readonly hiddenBy: string;
+  readonly legacyLikes: number;
+}
+
+export const NO_STATE: ItemState = { hidden: false, hiddenBy: "", legacyLikes: 0 };
+
+type States = ReadonlyMap<string, ItemStateRow>;
+
+const stateOf = (states: States, uri: string): ItemState => states.get(uri) ?? NO_STATE;
+
+/** Every `itemState` row, by uri. Rows exist only for hidden or legacy-liked items, so this is small. */
+async function loadStates(ctx: CtxTables): Promise<States> {
+  return new Map((await ctx.db.itemState.where({}).collect()).map((row) => [row.uri, row]));
+}
+
+async function loadState(ctx: CtxTables, uri: string): Promise<ItemState> {
+  return (await ctx.db.itemState.get(asId<"itemState">(uri))) ?? NO_STATE;
+}
+
+/** Upserts a uri's state; a state back at the defaults deletes its row. */
+async function saveState(ctx: CtxTables, uri: string, patch: Partial<ItemState>): Promise<void> {
+  const id = asId<"itemState">(uri);
+  const existing = await ctx.db.itemState.get(id);
+  const next = { ...(existing ?? NO_STATE), ...patch };
+  const isDefault = !next.hidden && next.hiddenBy === "" && next.legacyLikes === 0;
+  if (isDefault) {
+    if (existing !== undefined) await ctx.db.itemState.delete(id);
+    return;
+  }
+  const fields = { hidden: next.hidden, hiddenBy: next.hiddenBy, legacyLikes: next.legacyLikes };
+  if (existing === undefined) await ctx.db.itemState.insert({ id, uri, ...fields });
+  else await ctx.db.itemState.update(id, fields);
+}
+
+export function toSection(row: SectionRow, state: ItemState = NO_STATE): SectionIndex {
   return {
     did: row.did,
     rkey: row.rkey,
@@ -65,13 +106,13 @@ export function toSection(row: SectionRow): SectionIndex {
     ...(row.artist === "" ? {} : { artist: row.artist }),
     createdAt: row.createdAt,
     drawing: JSON.parse(row.drawingJson) as DrawingData,
-    ...(row.legacyLikes > 0 ? { legacyLikes: row.legacyLikes } : {}),
-    hidden: row.hidden,
-    ...(row.hiddenBy === "" ? {} : { hiddenBy: row.hiddenBy }),
+    ...(state.legacyLikes > 0 ? { legacyLikes: state.legacyLikes } : {}),
+    hidden: state.hidden,
+    ...(state.hiddenBy === "" ? {} : { hiddenBy: state.hiddenBy }),
   };
 }
 
-export function toCorpse(row: CorpseRow): CorpseIndex {
+export function toCorpse(row: CorpseRow, state: ItemState = NO_STATE): CorpseIndex {
   return {
     refs: { top: row.topUri, mid: row.midUri, bot: row.botUri },
     did: row.did,
@@ -80,43 +121,52 @@ export function toCorpse(row: CorpseRow): CorpseIndex {
     cid: row.cid,
     title: row.title,
     createdAt: row.createdAt,
-    ...(row.legacyLikes > 0 ? { legacyLikes: row.legacyLikes } : {}),
-    hidden: row.hidden,
-    ...(row.hiddenBy === "" ? {} : { hiddenBy: row.hiddenBy }),
+    ...(state.legacyLikes > 0 ? { legacyLikes: state.legacyLikes } : {}),
+    hidden: state.hidden,
+    ...(state.hiddenBy === "" ? {} : { hiddenBy: state.hiddenBy }),
   };
 }
 
 /** A hash of what the public sees in each section: the section's CID, or nothing. */
-function panelKey(row: CorpseRow, find: (uri: string) => SectionRow | undefined): string {
+function panelKey(
+  row: CorpseRow,
+  find: (uri: string) => { row: SectionRow; state: ItemState } | undefined,
+): string {
   const seen = [
     [row.topUri, row.topCid],
     [row.midUri, row.midCid],
     [row.botUri, row.botCid],
   ].map(([uri, cid]) => {
     const section = find(uri!);
-    return section !== undefined && !section.hidden && section.cid === cid ? cid : "";
+    return section !== undefined && !section.state.hidden && section.row.cid === cid ? cid : "";
   });
   return createHash("sha256").update(seen.join(",")).digest("hex").slice(0, 16);
 }
 
 async function toCorpses(ctx: CtxTables, rows: readonly CorpseRow[]): Promise<CorpseIndex[]> {
+  const states = await loadStates(ctx);
   const sections = new Map(
-    (await ctx.db.sections.where({}).collect()).map((section) => [section.uri, section]),
+    (await ctx.db.sections.where({}).collect()).map((section) => [
+      section.uri,
+      { row: section, state: stateOf(states, section.uri) },
+    ]),
   );
   return rows.map((row) => ({
-    ...toCorpse(row),
+    ...toCorpse(row, stateOf(states, row.uri)),
     panelKey: panelKey(row, (uri) => sections.get(uri)),
   }));
 }
 
 function panel(
   ref: { uri: string; cid: string },
-  section: SectionRow | undefined,
+  found: { row: SectionRow; state: ItemState } | undefined,
   includeHidden: boolean,
 ): CorpsePanel {
-  if (section === undefined || (section.hidden && !includeHidden)) return { ref, state: "missing" };
-  if (section.cid !== ref.cid) return { ref, state: "changed", section: toSection(section) };
-  return { ref, state: "present", section: toSection(section) };
+  if (found === undefined || (found.state.hidden && !includeHidden))
+    return { ref, state: "missing" };
+  const section = toSection(found.row, found.state);
+  if (found.row.cid !== ref.cid) return { ref, state: "changed", section };
+  return { ref, state: "present", section };
 }
 
 async function panelRows(
@@ -131,14 +181,19 @@ async function panelRows(
   };
 
   const panels = {} as Record<SectionType, CorpsePanel>;
-  const found = new Map<string, SectionRow>();
+  const found = new Map<string, { row: SectionRow; state: ItemState }>();
   for (const type of SECTION_TYPES) {
     const section = await ctx.db.sections.where({ uri: refs[type].uri }).first();
-    if (section !== undefined) found.set(section.uri, section);
-    panels[type] = panel(refs[type], section, includeHidden);
+    if (section !== undefined)
+      found.set(section.uri, { row: section, state: await loadState(ctx, section.uri) });
+    panels[type] = panel(refs[type], found.get(refs[type].uri), includeHidden);
   }
 
-  return { ...toCorpse(row), panelKey: panelKey(row, (uri) => found.get(uri)), panels };
+  return {
+    ...toCorpse(row, await loadState(ctx, row.uri)),
+    panelKey: panelKey(row, (uri) => found.get(uri)),
+    panels,
+  };
 }
 
 function checkType(value: string): SectionType {
@@ -177,13 +232,14 @@ export type Sort = "date" | "likes";
  * One page of rows, newest or most liked first. "Most liked" has to rank every
  * match before paging, so likes are counted for all of them.
  */
-async function ranked<Row extends { uri: string; createdAt: string; legacyLikes: number }>(
+async function ranked<Row extends { uri: string; createdAt: string }>(
   ctx: CtxTables,
   rows: readonly Row[],
+  states: States,
   input: { offset: number; limit: number; sort: string },
 ) {
   const records = await ctx.db.likes.where({}).countBy("subjectUri");
-  const total = (row: Row) => row.legacyLikes + (records.get(row.uri) ?? 0);
+  const total = (row: Row) => stateOf(states, row.uri).legacyLikes + (records.get(row.uri) ?? 0);
   const sorted = [...rows].sort(
     (a, b) =>
       (input.sort === "likes" ? total(b) - total(a) : 0) || b.createdAt.localeCompare(a.createdAt),
@@ -255,9 +311,6 @@ export function createFunctions(options: FunctionOptions) {
         artist: input.artist,
         drawingJson,
         createdAt,
-        legacyLikes: 0,
-        hidden: false,
-        hiddenBy: "",
       });
 
       return toSection(row);
@@ -310,9 +363,6 @@ export function createFunctions(options: FunctionOptions) {
         midCid: input.midCid,
         botUri: input.botUri,
         botCid: input.botCid,
-        legacyLikes: 0,
-        hidden: false,
-        hiddenBy: "",
       });
 
       return toCorpse(row);
@@ -324,8 +374,9 @@ export function createFunctions(options: FunctionOptions) {
     handler: async (ctx, input): Promise<SectionIndex | null> => {
       const row = await ctx.db.sections.where({ uri: input.uri }).first();
       if (row === undefined) return null;
-      if (row.hidden && !input.includeHidden) return null;
-      return toSection(row);
+      const state = await loadState(ctx, row.uri);
+      if (state.hidden && !input.includeHidden) return null;
+      return toSection(row, state);
     },
   });
 
@@ -334,7 +385,7 @@ export function createFunctions(options: FunctionOptions) {
     handler: async (ctx, input): Promise<CorpseWithPanels | null> => {
       const row = await ctx.db.corpses.where({ uri: input.uri }).first();
       if (row === undefined) return null;
-      if (row.hidden && !input.includeHidden) return null;
+      if ((await loadState(ctx, row.uri)).hidden && !input.includeHidden) return null;
       return panelRows(ctx, row, input.includeHidden);
     },
   });
@@ -354,15 +405,21 @@ export function createFunctions(options: FunctionOptions) {
         ...(input.type === "" ? {} : { type: input.type }),
         ...(input.did === "" ? {} : { did: input.did as `did:${string}` }),
         ...(input.artist === "" ? {} : { artist: input.artist }),
-        ...(input.includeHidden ? {} : { hidden: false }),
       };
+      const states = await loadStates(ctx);
       const { rows, page, hasMore, total } = await ranked(
         ctx,
-        await ctx.db.sections.where(where).collect(),
+        (await ctx.db.sections.where(where).collect()).filter(
+          (row) => input.includeHidden || !stateOf(states, row.uri).hidden,
+        ),
+        states,
         input,
       );
       return {
-        items: rows.map((row) => ({ ...toSection(row), likes: total(row) })),
+        items: rows.map((row) => ({
+          ...toSection(row, stateOf(states, row.uri)),
+          likes: total(row),
+        })),
         page,
         hasMore,
       };
@@ -372,10 +429,13 @@ export function createFunctions(options: FunctionOptions) {
   const listCorpses = app.query({
     input: { offset: v.number(), limit: v.number(), sort: v.string(), includeHidden: v.boolean() },
     handler: async (ctx, input): Promise<GalleryPageOf<CorpseIndex>> => {
-      const where = input.includeHidden ? {} : { hidden: false };
+      const states = await loadStates(ctx);
       const { rows, page, hasMore, total } = await ranked(
         ctx,
-        await ctx.db.corpses.where(where).collect(),
+        (await ctx.db.corpses.where({}).collect()).filter(
+          (row) => input.includeHidden || !stateOf(states, row.uri).hidden,
+        ),
+        states,
         input,
       );
       const corpses = await toCorpses(ctx, rows);
@@ -395,14 +455,16 @@ export function createFunctions(options: FunctionOptions) {
     input: { type: v.string(), excludeUri: v.string(), includeHidden: v.boolean() },
     handler: async (ctx, input): Promise<SectionIndex | null> => {
       const type = checkType(input.type);
-      const rows = await ctx.db.sections
-        .query({ where: { type, ...(input.includeHidden ? {} : { hidden: false }) } })
-        .collect();
-      const candidates = rows.filter((row) => row.uri !== input.excludeUri);
+      const states = await loadStates(ctx);
+      const rows = await ctx.db.sections.query({ where: { type } }).collect();
+      const candidates = rows.filter(
+        (row) =>
+          row.uri !== input.excludeUri && (input.includeHidden || !stateOf(states, row.uri).hidden),
+      );
       if (candidates.length === 0) return null;
       const picked =
         candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))]!;
-      return toSection(picked);
+      return toSection(picked, stateOf(states, picked.uri));
     },
   });
 
@@ -410,14 +472,13 @@ export function createFunctions(options: FunctionOptions) {
   const randomCorpse = app.query({
     input: { excludeUri: v.string() },
     handler: async (ctx, input): Promise<CorpseIndex | null> => {
-      const visible = ctx.db.corpses.where({ hidden: false });
-      const row =
-        input.excludeUri === ""
-          ? await visible.random(random)
-          : ((others) => others[Math.floor(random() * others.length)])(
-              (await visible.collect()).filter((entry) => entry.uri !== input.excludeUri),
-            );
-      return row === undefined ? null : toCorpse(row);
+      const states = await loadStates(ctx);
+      // Hidden state is in its own table, so the visible set is a filter, not a `where`.
+      const others = (await ctx.db.corpses.where({}).collect()).filter(
+        (entry) => entry.uri !== input.excludeUri && !stateOf(states, entry.uri).hidden,
+      );
+      const row = others[Math.floor(random() * others.length)];
+      return row === undefined ? null : toCorpse(row, stateOf(states, row.uri));
     },
   });
 
@@ -425,16 +486,16 @@ export function createFunctions(options: FunctionOptions) {
   const corpsesForSection = app.query({
     input: { uri: v.string(), includeHidden: v.boolean() },
     handler: async (ctx, input): Promise<CorpseIndex[]> => {
+      const states = await loadStates(ctx);
       const rows = await ctx.db.corpses
-        .query({
-          where: input.includeHidden ? {} : { hidden: false },
-          orderBy: { by: "createdAt", direction: "desc" },
-        })
+        .query({ where: {}, orderBy: { by: "createdAt", direction: "desc" } })
         .collect();
       return toCorpses(
         ctx,
         rows.filter(
-          (row) => row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri,
+          (row) =>
+            (row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri) &&
+            (input.includeHidden || !stateOf(states, row.uri).hidden),
         ),
       );
     },
@@ -514,35 +575,32 @@ export function createFunctions(options: FunctionOptions) {
     handler: async (ctx, input): Promise<{ changed: string[] }> => {
       const collection = checkCollection(input.collection);
       const changed: string[] = [];
+      const hide = (hidden: boolean, by: string) => ({ hidden, hiddenBy: hidden ? by : "" });
       if (collection === "corpses") {
         const row = await ctx.db.corpses.where({ uri: input.uri }).first();
         if (row === undefined) return { changed };
-        await ctx.db.corpses.update(row.id, {
-          hidden: input.hidden,
-          hiddenBy: input.hidden ? input.by : "",
-        });
+        await saveState(ctx, row.uri, hide(input.hidden, input.by));
         return { changed };
       }
 
       const row = await ctx.db.sections.where({ uri: input.uri }).first();
       if (row === undefined) return { changed };
-      await ctx.db.sections.update(row.id, {
-        hidden: input.hidden,
-        hiddenBy: input.hidden ? input.by : "",
-      });
+      await saveState(ctx, row.uri, hide(input.hidden, input.by));
 
       const all = await ctx.db.corpses.query({ where: {} }).collect();
+      const states = await loadStates(ctx);
       const cause = `section:${input.uri}`;
       for (const corpse of all) {
         const uses =
           corpse.topUri === input.uri || corpse.midUri === input.uri || corpse.botUri === input.uri;
         if (!uses) continue;
+        const state = stateOf(states, corpse.uri);
         if (input.hidden) {
-          if (corpse.hidden) continue;
-          await ctx.db.corpses.update(corpse.id, { hidden: true, hiddenBy: cause });
+          if (state.hidden) continue;
+          await saveState(ctx, corpse.uri, { hidden: true, hiddenBy: cause });
           changed.push(corpse.uri);
-        } else if (corpse.hiddenBy === cause) {
-          await ctx.db.corpses.update(corpse.id, { hidden: false, hiddenBy: "" });
+        } else if (state.hiddenBy === cause) {
+          await saveState(ctx, corpse.uri, hide(false, ""));
           changed.push(corpse.uri);
         }
       }
@@ -592,6 +650,7 @@ export function createFunctions(options: FunctionOptions) {
         const recordDeleted = await removeRecord(row.did, row.rkey);
         await remember(row, recordDeleted);
         await ctx.db.sections.delete(row.id);
+        await saveState(ctx, row.uri, NO_STATE);
         return { deleted: true, recordDeleted };
       }
 
@@ -600,6 +659,7 @@ export function createFunctions(options: FunctionOptions) {
       const recordDeleted = await removeRecord(row.did, row.rkey);
       await remember(row, recordDeleted);
       await ctx.db.corpses.delete(row.id);
+      await saveState(ctx, row.uri, NO_STATE);
       return { deleted: true, recordDeleted };
     },
   });
@@ -656,22 +716,22 @@ export function createFunctions(options: FunctionOptions) {
   const summaries = app.query({
     input: {},
     handler: async (ctx) => {
-      const { sections: allSections, corpses: allCorpses, likes: allLikes } = ctx.db;
-      const [sections, corpses, hiddenSections, hiddenCorpses, likes, sectionRows, corpseRows] =
-        await Promise.all([
-          allSections.where({}).count(),
-          allCorpses.where({}).count(),
-          allSections.where({ hidden: true }).count(),
-          allCorpses.where({ hidden: true }).count(),
-          allLikes.where({}).count(),
-          allSections.where({}).collect(),
-          allCorpses.where({}).collect(),
-        ]);
-      const legacy = [...sectionRows, ...corpseRows].reduce(
-        (total, row) => total + row.legacyLikes,
-        0,
-      );
-      return { sections, corpses, hidden: hiddenSections + hiddenCorpses, likes: legacy + likes };
+      const [states, sectionRows, corpseRows, likes] = await Promise.all([
+        loadStates(ctx),
+        ctx.db.sections.where({}).collect(),
+        ctx.db.corpses.where({}).collect(),
+        ctx.db.likes.where({}).count(),
+      ]);
+      // State rows of a record no longer in the index (pruned) do not count.
+      const rows = [...sectionRows, ...corpseRows].map((row) => stateOf(states, row.uri));
+      const hidden = rows.filter((state) => state.hidden).length;
+      const legacy = rows.reduce((total, state) => total + state.legacyLikes, 0);
+      return {
+        sections: sectionRows.length,
+        corpses: corpseRows.length,
+        hidden,
+        likes: legacy + likes,
+      };
     },
   });
 
@@ -683,16 +743,9 @@ export function createFunctions(options: FunctionOptions) {
     input: {},
     handler: async (ctx): Promise<{ updated: number }> => {
       let updated = 0;
-      const sectionRows = await ctx.db.sections.query({ where: {} }).collect();
-      for (const row of sectionRows) {
+      for (const row of (await loadStates(ctx)).values()) {
         if (row.legacyLikes === 0) continue;
-        await ctx.db.sections.update(row.id, { legacyLikes: 0 });
-        updated += 1;
-      }
-      const corpseRows = await ctx.db.corpses.query({ where: {} }).collect();
-      for (const row of corpseRows) {
-        if (row.legacyLikes === 0) continue;
-        await ctx.db.corpses.update(row.id, { legacyLikes: 0 });
+        await saveState(ctx, row.uri, { legacyLikes: 0 });
         updated += 1;
       }
       return { updated };
@@ -701,8 +754,8 @@ export function createFunctions(options: FunctionOptions) {
 
   /**
    * A rebuild's way in (Phase 6): the section a repo record describes. A uri
-   * an admin deleted stays out; a row that already exists keeps its app-only
-   * columns (hidden, likes) and takes the record's fields.
+   * an admin deleted stays out. Only the record-derived table is written: the
+   * app-only state (`itemState`) is keyed by uri and applies to the new row.
    */
   const ingestSection = app.mutation({
     input: {
@@ -737,16 +790,13 @@ export function createFunctions(options: FunctionOptions) {
           rkey: input.rkey,
           uri,
           ...fields,
-          legacyLikes: 0,
-          hidden: false,
-          hiddenBy: "",
         });
       }
       return { ingested: true };
     },
   });
 
-  /** A rebuild's way in for a corpse record; app-only columns of an existing row stay. */
+  /** A rebuild's way in for a corpse record. */
   const ingestCorpse = app.mutation({
     input: {
       did: v.string(),
@@ -776,9 +826,6 @@ export function createFunctions(options: FunctionOptions) {
           rkey: input.rkey,
           uri,
           ...fields,
-          legacyLikes: 0,
-          hidden: false,
-          hiddenBy: "",
         });
       }
       return { ingested: true };
@@ -860,7 +907,10 @@ export function createFunctions(options: FunctionOptions) {
       for (const row of rows) {
         const withPanels = await panelRows(ctx, row, true);
         if (SECTION_TYPES.some((type) => withPanels.panels[type].state !== "present")) {
-          broken.push({ corpse: toCorpse(row), panels: withPanels.panels });
+          broken.push({
+            corpse: toCorpse(row, await loadState(ctx, row.uri)),
+            panels: withPanels.panels,
+          });
         }
       }
       return broken;
@@ -912,11 +962,8 @@ async function rememberArtist(
 
 async function likeStateFor(ctx: CtxTables, subjectUri: string, liker: string): Promise<LikeState> {
   const rows = await ctx.db.likes.where({ subjectUri }).collect();
-  const subject =
-    (await ctx.db.sections.where({ uri: subjectUri }).first()) ??
-    (await ctx.db.corpses.where({ uri: subjectUri }).first());
   return {
-    likes: (subject?.legacyLikes ?? 0) + rows.length,
+    likes: (await loadState(ctx, subjectUri)).legacyLikes + rows.length,
     liked: liker !== "" && rows.some((row) => row.did === liker),
   };
 }

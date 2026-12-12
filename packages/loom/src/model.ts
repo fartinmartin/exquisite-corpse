@@ -1,9 +1,11 @@
 import { defineApp, defineTable, v, type Row } from "@loom-sdk/app";
 
 /**
- * The index (D3). Every row mirrors a repo record and carries its DID, rkey,
- * uri and CID; `hidden`, `hiddenBy` and `legacyLikes` are app-only columns that
- * live beside the records and survive a rebuild.
+ * The index (D3). `sections`, `corpses` and `likes` mirror repo records and
+ * carry their DID, rkey, uri and CID: they are record-derived, so they can be
+ * wiped and rebuilt from the repos. Everything only this app knows lives in
+ * its own tables (`itemState`, `deletions`, `artists`, `auditActions`), which a
+ * rebuild never touches. Reads join `itemState` back in by record uri.
  */
 
 export const sections = defineTable("sections", {
@@ -18,9 +20,6 @@ export const sections = defineTable("sections", {
   /** Serialized canvas-paint DrawingData, the full drawing JSON (D6). */
   drawingJson: v.string().server(),
   createdAt: v.string().server(),
-  legacyLikes: v.number().server(),
-  hidden: v.boolean().server(),
-  hiddenBy: v.string().server(),
 });
 
 export const corpses = defineTable("corpses", {
@@ -36,9 +35,22 @@ export const corpses = defineTable("corpses", {
   midCid: v.string().server(),
   botUri: v.string().server(),
   botCid: v.string().server(),
-  legacyLikes: v.number().server(),
+});
+
+/**
+ * Moderation state and frozen Firestore-era like counts, per record uri (a
+ * section or a corpse). App-only: no repo record says it. A row exists only
+ * while something is set (hidden, or `legacyLikes` above zero); an item with
+ * no row is visible with no legacy likes. Keyed by uri rather than by the
+ * record's row, so it outlives a wipe of the record tables and applies to the
+ * rebuilt row of the same uri. `hiddenBy` is empty, an admin DID, or
+ * `section:<uri>` when hiding a section hid the corpse.
+ */
+export const itemState = defineTable("itemState", {
+  uri: v.string().server(),
   hidden: v.boolean().server(),
   hiddenBy: v.string().server(),
+  legacyLikes: v.number().server(),
 });
 
 export const likes = defineTable("likes", {
@@ -87,11 +99,20 @@ export const artists = defineTable("artists", {
   seenAt: v.string().server(),
 });
 
-export const app = defineApp({ sections, corpses, likes, auditActions, deletions, artists });
+export const app = defineApp({
+  sections,
+  corpses,
+  likes,
+  itemState,
+  auditActions,
+  deletions,
+  artists,
+});
 export const tables = app.tables;
 
 export type SectionRow = Row<typeof sections>;
 export type CorpseRow = Row<typeof corpses>;
+export type ItemStateRow = Row<typeof itemState>;
 export type LikeRow = Row<typeof likes>;
 export type AuditRow = Row<typeof auditActions>;
 export type DeletionRow = Row<typeof deletions>;

@@ -6,7 +6,7 @@ Code style, domains, naming, state, errors, testing, git and branching, and repo
 
 | Doc                                                            | State      | Subject                                                                                               | Last touched |
 | -------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- | ------------ |
-| [`plans/loom-backend.md`](plans/loom-backend.md)               | current    | loom as the atproto backend: phases 0–6 built, Phase 7 (Postgres index) and Phase 8 (import) ahead    | 12-11        |
+| [`plans/loom-backend.md`](plans/loom-backend.md)               | current    | loom as the atproto backend: phases 0–6 built, Phase 7 (Postgres index) and Phase 8 (import) ahead    | 12-12        |
 | [`copy-audit.md`](copy-audit.md)                               | draft      | read-only audit of the app's user-visible copy against the `firestore` voice; proposals, none applied | 12-11        |
 | [`plans/draw-ui.md`](plans/draw-ui.md)                         | draft      | draw page UI/UX, one question per round; round 1 still open, written for the `2027` design work       | 12-11        |
 | [`plans/fresh.md`](plans/fresh.md)                             | historical | the decision to make the `/fresh` prototype the site, promoted on the `2027` branch                   | 12-11        |

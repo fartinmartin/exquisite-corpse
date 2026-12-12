@@ -6,7 +6,7 @@ import {
   SECTION_TYPES,
   type SectionType,
 } from "./constants.js";
-import type { CorpseRow, SectionRow } from "./model.js";
+import type { CorpseRow, ItemStateRow, SectionRow } from "./model.js";
 
 /** A doodled section, in the fixture generator's style: integer-ish strokes, floats fine. */
 export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
@@ -40,7 +40,7 @@ export interface FixtureOptions {
 const pad = (value: number) => String(value).padStart(4, "0");
 
 /**
- * Seeds the index for `ECC_FIXTURES=1`. Rows only: the gallery, draws and
+ * Seeds the index for `ECC_FIXTURES=1`, app-only state (`itemState`) included. Rows only: the gallery, draws and
  * admin read from the index, and a fixture corpse with a missing section proves
  * the tombstone path before any real repo exists.
  */
@@ -55,6 +55,17 @@ export async function seedFixtures(
   const did = options.appDid as SectionRow["did"];
   const now = options.now?.() ?? Date.parse("2026-12-01T12:00:00.000Z");
   const rows: SectionRow[] = [];
+  const states: ItemStateRow[] = [];
+  const hiddenUris = new Set<string>();
+  const state = (uri: string, fields: Partial<ItemStateRow>) =>
+    states.push({
+      id: uri as ItemStateRow["id"],
+      uri,
+      hidden: false,
+      hiddenBy: "",
+      legacyLikes: 0,
+      ...fields,
+    });
 
   for (const type of SECTION_TYPES) {
     for (let index = 0; index < perType; index++) {
@@ -71,11 +82,17 @@ export async function seedFixtures(
           now - (index * perType + SECTION_TYPES.indexOf(type)) * 3_600_000,
         ).toISOString(),
       };
+      const uri = `at://${options.appDid}/${SECTION_COLLECTION}/${rkey}`;
+      const hidden = index === perType - 1 && type === "mid";
+      const legacyLikes = (index * 7 + SECTION_TYPES.indexOf(type) * 3) % 11;
+      if (hidden) hiddenUris.add(uri);
+      if (hidden || legacyLikes > 0)
+        state(uri, { legacyLikes, hidden, hiddenBy: hidden ? "fixture" : "" });
       rows.push({
         id: rkey as SectionRow["id"],
         did,
         rkey,
-        uri: `at://${options.appDid}/${SECTION_COLLECTION}/${rkey}`,
+        uri,
         cid: await cidForRecord({
           ...record,
           drawing: {
@@ -90,14 +107,12 @@ export async function seedFixtures(
         artist: record.artist,
         drawingJson,
         createdAt: record.createdAt,
-        legacyLikes: (index * 7 + SECTION_TYPES.indexOf(type) * 3) % 11,
-        hidden: index === perType - 1 && type === "mid",
-        hiddenBy: index === perType - 1 && type === "mid" ? "fixture" : "",
       });
     }
   }
 
-  const visible = (type: SectionType) => rows.filter((row) => row.type === type && !row.hidden);
+  const visible = (type: SectionType) =>
+    rows.filter((row) => row.type === type && !hiddenUris.has(row.uri));
 
   const corpses: CorpseRow[] = [];
   for (let index = 0; index < perType; index++) {
@@ -113,11 +128,13 @@ export async function seedFixtures(
       bot: { uri: bot.uri, cid: bot.cid },
       createdAt,
     };
+    const uri = `at://${options.appDid}/${CORPSE_COLLECTION}/${rkey}`;
+    if (index % 5 > 0) state(uri, { legacyLikes: index % 5 });
     corpses.push({
       id: rkey as CorpseRow["id"],
       did,
       rkey,
-      uri: `at://${options.appDid}/${CORPSE_COLLECTION}/${rkey}`,
+      uri,
       cid: await cidForRecord(record),
       title: `fixture corpse ${index + 1}`,
       createdAt,
@@ -127,9 +144,6 @@ export async function seedFixtures(
       midCid: mid.cid,
       botUri: bot.uri,
       botCid: bot.cid,
-      legacyLikes: index % 5,
-      hidden: false,
-      hiddenBy: "",
     });
   }
 
@@ -151,14 +165,12 @@ export async function seedFixtures(
     midCid: await cidForRecord({ gone: true }),
     botUri: bot.uri,
     botCid: bot.cid,
-    legacyLikes: 0,
-    hidden: false,
-    hiddenBy: "",
   });
 
   await store.transaction(async (tx) => {
     for (const row of rows) await tx.put("sections", row as never);
     for (const row of corpses) await tx.put("corpses", row as never);
+    for (const row of states) await tx.put("itemState", row as never);
   });
 
   return { sections: rows.length, corpses: corpses.length };

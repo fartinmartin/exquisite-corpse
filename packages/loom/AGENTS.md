@@ -6,9 +6,13 @@ only for the Phase 8 import.
 
 ## Layout
 
-- `src/model.ts` — the index tables (`sections`, `corpses`, `likes`,
-  `auditActions`) and the loom app. Every row carries its `did`, `rkey`, `uri`
-  and `cid`; `hidden`, `hiddenBy` and `legacyLikes` are app-only columns.
+- `src/model.ts` — the index tables and the loom app. **Record-derived**
+  (wiped and rebuilt from the repos): `sections`, `corpses`, `likes`; each row
+  carries its `did`, `rkey`, `uri` and `cid`. **App-only** (never wiped, never
+  written by a rebuild): `itemState` (`hidden`, `hiddenBy`, `legacyLikes`,
+  keyed by record uri; a row exists only while something is set), `deletions`,
+  `artists`, `auditActions`. Reads join `itemState` in by uri (`loadStates`,
+  `toSection(row, state)`).
 - `src/functions.ts` — the loom queries and mutations: save/assemble, reads,
   random sibling, like/unlike, hide cascade, delete, audit, summaries, integrity.
 - `src/client.ts` — `createClient(backend, { appDid })`, the namespaces the app
@@ -51,8 +55,9 @@ the app DID to the credential the server holds). The two writes are not atomic.
   uploaded (`DrawingTooLargeError`); the lexicon's blob `maxSize` says the same.
 - `deletions` remembers records an admin deleted from the index but not from
   their owner's repo. `Admin.ingestSection` is the rebuild's entry point and
-  skips them; a rebuild must never truncate `deletions`, `hidden` or the audit
-  log.
+  skips them; a rebuild must never touch `deletions`, `itemState`, `artists` or
+  the audit log. `tests/app-state.test.ts` wipes the record tables, rebuilds,
+  and checks all of them are intact and applied to the rebuilt rows.
 
 Open seams are logged in `docs/plans/loom-backend.md` (Edges hit): a PDS
 adapter's own `lexicon` check takes one document, and `random()` cannot skip a
@@ -65,7 +70,7 @@ people's repos and are never touched by an admin action.
 
 ## Dependency on loom
 
-Rebuilding never truncates: app-only columns live on the same rows as the record columns, so an in-place rebuild keeps them and a rebuild into an empty index loses them.
+Rebuilding only writes the record-derived tables, so the app-only tables survive a wipe of those (see Layout).
 
 `@loom-sdk/app` is the npm alpha (`0.1.0-alpha.1`), installed like any package; there is no `link:` and no sibling checkout is needed. `pnpm run loom:local` is for experiments only and is reverted with `pnpm run loom:npm`.
 
