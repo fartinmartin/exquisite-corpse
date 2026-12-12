@@ -56,3 +56,18 @@ export function loadViewer(): void {
     },
   );
 }
+
+/**
+ * Sign out optimistically: the header drops the account the moment "sign out"
+ * is pressed, while the server revokes the session. Returns a function that
+ * puts the previous state back if the request fails.
+ */
+export function signOutOptimistically(): () => void {
+  const previous = { user: viewer.user, hint: viewer.hint };
+  viewer.user = null;
+  clearHint();
+  return () => {
+    viewer.user = previous.user;
+    viewer.hint = previous.hint;
+  };
+}

@@ -8,7 +8,7 @@
   import Circled from "#lib/fresh/circled.svelte";
   import { learned } from "#lib/fresh/learned.svelte.ts";
   import SignIn from "#lib/fresh/sign-in.svelte";
-  import { loadViewer, viewer } from "#lib/viewer.svelte.ts";
+  import { loadViewer, signOutOptimistically, viewer } from "#lib/viewer.svelte.ts";
   import { hasOAuthCallback, stripOAuthParams } from "#lib/return-path.ts";
   import { toss, type Side } from "#lib/fresh/toss.ts";
   // The old site's base styles: /admin still wears them until it's restyled.
@@ -258,7 +258,17 @@
                 <div class="menu" id="account-menu">
                   <span class="mono who">@{account}</span>
                   <a class="squiggle" href={`/@${account}`}>your page</a>
-                  <form {...logout}>
+                  <form
+                    {...logout.enhance(async ({ submit }) => {
+                      accountOpen = false;
+                      const restore = signOutOptimistically();
+                      try {
+                        await submit();
+                      } catch {
+                        restore();
+                      }
+                    })}
+                  >
                     <input {...logout.fields.return.as("hidden", page.url.pathname)} />
                     <button class="squiggle" type="submit">sign out</button>
                   </form>
