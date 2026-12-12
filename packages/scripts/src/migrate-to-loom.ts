@@ -21,6 +21,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { argv } from "./args.js";
 import { Archive } from "./archive.js";
 import { Destination } from "./export/destination.js";
 import { Boot } from "./import/boot.js";
@@ -33,6 +34,7 @@ import { Undo } from "./import/undo.js";
 import { Summary } from "./import/summary.js";
 
 const { values } = parseArgs({
+  args: argv(),
   options: {
     archive: { type: "string" },
     write: { type: "boolean", default: false },
@@ -76,8 +78,7 @@ if (missingSections !== "tombstone" && missingSections !== "skip")
 
 const write = values.write;
 /** The command to resume with: the same arguments, minus the ones that would stop it again, plus --skip-existing. */
-const resume = `pnpm --filter @ecc/scripts migrate:loom -- ${process.argv
-  .slice(2)
+const resume = `pnpm --filter @ecc/scripts migrate:loom -- ${argv()
   .filter(
     (arg, index, all) =>
       arg !== "--skip-existing" &&

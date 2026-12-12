@@ -11,12 +11,14 @@
  */
 import { existsSync, renameSync, rmSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { argv } from "./args.js";
 import { Archive } from "./archive.js";
 import { Collect } from "./export/collect.js";
 import { Destination } from "./export/destination.js";
 import { Source } from "./export/source.js";
 
 const { values } = parseArgs({
+  args: argv(),
   options: { out: { type: "string" }, force: { type: "boolean", default: false } },
 });
 

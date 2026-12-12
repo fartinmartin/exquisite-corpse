@@ -9,6 +9,7 @@
  * Exit code: 0 verified, 1 not.
  */
 import { parseArgs } from "node:util";
+import { argv } from "./args.js";
 import { Archive } from "./archive.js";
 import { Boot } from "./import/boot.js";
 import { Config } from "./import/config.js";
@@ -16,6 +17,7 @@ import { Plan } from "./import/plan.js";
 import { Verify } from "./import/verify.js";
 
 const { values } = parseArgs({
+  args: argv(),
   options: {
     archive: { type: "string" },
     only: { type: "string" },
