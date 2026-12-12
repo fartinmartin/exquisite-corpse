@@ -2,54 +2,11 @@ import { assertValidLexiconDoc, pdsRepo, type Atproto, type Did } from "@loom-sd
 import corpseLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.corpse.json" with { type: "json" };
 import likeLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.like.json" with { type: "json" };
 import sectionLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.section.json" with { type: "json" };
+/** The club's self-renewing app-password credential, from loom (L15). */
+export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
 import type { LoomClient } from "./client.js";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, isSectionType } from "./constants.js";
 import { assertValidEccRecord } from "./records.js";
-
-export interface ClubCredentialOptions {
-  /** The club's PDS, e.g. `https://bsky.social` or a Vivarium URL. */
-  readonly service: string;
-  /** The club account's handle or DID. */
-  readonly identifier: string;
-  /** An app password. Never the account password. */
-  readonly password: string;
-  readonly fetch?: typeof fetch;
-  readonly now?: () => number;
-}
-
-/**
- * A bearer token for the club account that signs in with an app password
- * (`com.atproto.server.createSession`) and renews itself a minute before the
- * access token expires. The server holds this credential (L1). Give it to
- * `pdsRepo({ token })`.
- */
-export function clubCredential(options: ClubCredentialOptions): () => Promise<string> {
-  const request = options.fetch ?? fetch;
-  const now = options.now ?? Date.now;
-  let current: { token: string; expiresAt: number } | undefined;
-  let pending: Promise<string> | undefined;
-
-  const signIn = async (): Promise<string> => {
-    const response = await request(new URL("/xrpc/com.atproto.server.createSession", options.service), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ identifier: options.identifier, password: options.password }),
-    });
-    if (!response.ok) throw new Error(`the club account could not sign in: ${response.status} ${await response.text()}`);
-    const { accessJwt } = (await response.json()) as { accessJwt: string };
-    const exp = (JSON.parse(Buffer.from(accessJwt.split(".")[1] ?? "", "base64url").toString()) as { exp?: number }).exp;
-    current = { token: accessJwt, expiresAt: exp === undefined ? now() + 10 * 60_000 : exp * 1000 };
-    return accessJwt;
-  };
-
-  return () => {
-    if (current !== undefined && current.expiresAt - 60_000 > now()) return Promise.resolve(current.token);
-    pending ??= signIn().finally(() => {
-      pending = undefined;
-    });
-    return pending;
-  };
-}
 
 /** The club's repo on a PDS, written with the server's credential. */
 export function clubPdsRepo(options: { service: string; token: () => Promise<string>; fetch?: typeof fetch }): Atproto {

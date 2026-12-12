@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@ecc/lexicons": "workspace:*",
-    "@loom-sdk/app": "0.1.0-alpha.0",
+    "@loom-sdk/app": "0.1.0-alpha.1",
     "valibot": "^1.5.0"
   },
   "devDependencies": {

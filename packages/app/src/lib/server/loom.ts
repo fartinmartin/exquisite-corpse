@@ -1,7 +1,7 @@
 import {
   DEFAULT_CLUB_DID,
   assertMemoryBackendAllowed,
-  clubCredential,
+  appPasswordSession,
   clubPdsRepo,
   createClient,
   createIdentity,
@@ -55,7 +55,7 @@ async function open(): Promise<AppLoom> {
   const clubRepo = service
     ? clubPdsRepo({
         service,
-        token: clubCredential({
+        token: appPasswordSession({
           service,
           identifier: process.env.ECC_CLUB_IDENTIFIER ?? CLUB_HANDLE,
           password: process.env.ECC_CLUB_PASSWORD ?? "",

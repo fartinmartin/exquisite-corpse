@@ -5,8 +5,9 @@ import {
   LIKE_COLLECTION,
   LOOM_SESSION_COOKIE,
   SECTION_COLLECTION,
+  RepoRequestError,
+  appPasswordSession,
   assertValidEccRecord,
-  clubCredential,
   clubPdsRepo,
   createClient,
   createMemoryBackend,
@@ -22,6 +23,20 @@ import { VIVARIUM_URL, approve, createAccount, sessionToken, vivariumFetch, xrpc
 const BINDING = "ecc-pds-test-binding";
 const unique = () => Date.now().toString(36).slice(-6) + Math.floor(Math.random() * 36 ** 2).toString(36);
 
+describe("the club credential", () => {
+  it("surfaces a rejected sign-in as a tagged RepoRequestError, not a message", async () => {
+    const fetchStub: typeof fetch = async () =>
+      new Response(JSON.stringify({ error: "AuthenticationRequired", message: "Invalid identifier or password" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      });
+    const token = appPasswordSession({ service: "https://pds.test", identifier: "club.test", password: "wrong", fetch: fetchStub });
+    const error = await token().catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(RepoRequestError);
+    expect(error).toMatchObject({ kind: "xrpc", status: 401, error: "AuthenticationRequired" });
+  });
+});
+
 /** Needs a running Vivarium: `VIVARIUM_URL=http://localhost:2583 pnpm test`. */
 describe.skipIf(VIVARIUM_URL === undefined)("publishing and rebuilding on Vivarium (Phase 6)", () => {
   async function setup() {
@@ -29,7 +44,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("publishing and rebuilding on Vivari
     const oauth = createOAuth({ ...loopbackConfig(), development: true, fetch: vivariumFetch });
     const clubRepo = clubPdsRepo({
       service: VIVARIUM_URL!,
-      token: clubCredential({ service: VIVARIUM_URL!, identifier: club.handle, password: "vivarium" }),
+      token: appPasswordSession({ service: VIVARIUM_URL!, identifier: club.handle, password: "vivarium" }),
     });
     const env = await createMemoryBackend({ clubDid: club.did, auth: oauth, personal: personalRepos(oauth), clubRepo });
     const client = createClient(env.backend, { clubDid: club.did });
