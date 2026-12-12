@@ -7,9 +7,9 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "dev": "varlock run -- vite dev",
+    "dev": "varlock run -- vp dev",
     "build": "pnpm --filter @ecc/lexicons build && pnpm --filter @ecc/loom build && pnpm --filter @ecc/core build && vp build",
-    "preview": "varlock run -- vite preview",
+    "preview": "varlock run -- vp preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },
