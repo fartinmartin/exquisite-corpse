@@ -6,6 +6,7 @@ import {
   rebuildIndex,
   type MemoryBackend,
 } from "../src/index.js";
+import { fakePds } from "./support/fake-pds.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
@@ -15,29 +16,6 @@ const PDS = "https://pds.test";
 
 const drawing = (type: "top" | "mid" | "bot", seed: number) =>
   JSON.stringify(fixtureDrawing(type, seed));
-
-/** A PDS in front of the memory repos: `listRecords` and `getBlob`, which is all a rebuild reads. */
-function fakePds(env: MemoryBackend): typeof fetch {
-  return async (input) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    if (url.pathname.endsWith("com.atproto.repo.listRecords")) {
-      const repo = env.repos.get(url.searchParams.get("repo") ?? "");
-      const collection = url.searchParams.get("collection");
-      const records = (repo?.records ?? [])
-        .filter((entry) => entry.collection === collection)
-        .map((entry) => ({ uri: entry.uri, cid: entry.cid, value: entry.record }));
-      return Response.json({ records });
-    }
-    if (url.pathname.endsWith("com.atproto.sync.getBlob")) {
-      const cid = url.searchParams.get("cid");
-      for (const repo of env.repos.values()) {
-        const blob = repo.blobs.find((entry) => entry.ref.ref.$link === cid);
-        if (blob !== undefined) return new Response(blob.data);
-      }
-    }
-    return new Response("not found", { status: 404 });
-  };
-}
 
 /** What the record-derived tables hold, and what only this app knows, side by side. */
 async function view(client: ReturnType<typeof createClient>) {

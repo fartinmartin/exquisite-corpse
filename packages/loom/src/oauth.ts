@@ -8,7 +8,9 @@ import {
   createOAuthBinding,
   memoryOAuthStores,
   oauthRepoResolver,
+  postgresOAuthStores,
   sqliteOAuthStores,
+  type PostgresOAuthDatabase,
   type AtprotoOAuth,
   type Did,
   type Identity,
@@ -43,10 +45,15 @@ export interface OAuthConfig {
   /** The metadata URL (production) or the loopback client id (local development). */
   readonly clientId: string;
   readonly redirectUri: string;
-  /** Secret that encrypts stored grants. Required for the sqlite store. */
+  /** Secret that encrypts stored grants. Required for the sqlite and Postgres stores. */
   readonly secret?: string;
   /** SQLite file for grants and sessions. Absent: memory stores (tests only). */
   readonly dbPath?: string;
+  /**
+   * Postgres for grants, sessions and the shared request lock: the same
+   * `createPoolDatabase(pool)` wrapper the backend uses. Wins over `dbPath`.
+   */
+  readonly db?: PostgresOAuthDatabase;
   /** Allows loopback and `http:` endpoints. Local development only. */
   readonly development?: boolean;
   /** Transport for DID, PAR and token requests; a test or Vivarium rewrites plc.directory here. */
@@ -68,9 +75,38 @@ export function loopbackConfig(
   };
 }
 
+/**
+ * Where the OAuth client lives. Production and previews name the exact
+ * metadata and callback URLs (`ECC_OAUTH_CLIENT_ID`, `ECC_OAUTH_REDIRECT_URI`);
+ * with neither set it is the loopback client of `vite dev` (L3).
+ *
+ * `ECC_PLC_URL` points DID and handle lookups at a local Vivarium (plc.directory,
+ * DNS and the well-known file are answered from the box; development only).
+ */
+export function oauthConfigFromEnv(env: Readonly<Record<string, string | undefined>>): OAuthConfig {
+  const secret = env.ECC_OAUTH_SECRET || undefined;
+  const configured = env.ECC_OAUTH_CLIENT_ID && env.ECC_OAUTH_REDIRECT_URI;
+  const urls = configured
+    ? { clientId: env.ECC_OAUTH_CLIENT_ID!, redirectUri: env.ECC_OAUTH_REDIRECT_URI! }
+    : loopbackConfig(`http://127.0.0.1:${env.PORT ?? 5173}`);
+  return {
+    ...urls,
+    ...(secret ? { secret, dbPath: env.ECC_OAUTH_DB ?? ".data/oauth.sqlite" } : {}),
+    development: !configured,
+    ...(env.ECC_PLC_URL ? { fetch: vivariumTransport(env.ECC_PLC_URL) } : {}),
+  };
+}
+
 export function createOAuth(config: OAuthConfig): AtprotoOAuth {
-  let stores: ReturnType<typeof memoryOAuthStores> | ReturnType<typeof sqliteOAuthStores>;
-  if (config.dbPath === undefined) {
+  let stores:
+    | ReturnType<typeof memoryOAuthStores>
+    | ReturnType<typeof sqliteOAuthStores>
+    | ReturnType<typeof postgresOAuthStores>;
+  if (config.db !== undefined) {
+    if (!config.secret)
+      throw new Error("ECC_OAUTH_SECRET is required to keep OAuth grants in Postgres");
+    stores = postgresOAuthStores({ db: config.db, secret: config.secret });
+  } else if (config.dbPath === undefined) {
     stores = memoryOAuthStores();
   } else {
     if (!config.secret)

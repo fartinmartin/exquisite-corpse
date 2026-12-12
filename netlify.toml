@@ -12,7 +12,16 @@ ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CAC
 NODE_VERSION = "24"
 
 # Server-side env (set in the Netlify UI, not committed):
-#   ECC_ADMIN_DIDS, ECC_OAUTH_CLIENT_ID, ECC_OAUTH_REDIRECT_URI, ECC_OAUTH_SECRET, ECC_SERVICE_DID, ECC_SERVICE_HANDLE (Firebase is only for the Phase 8 import now)
+#   ECC_ADMIN_DIDS, ECC_OAUTH_CLIENT_ID, ECC_OAUTH_REDIRECT_URI, ECC_OAUTH_SECRET, ECC_SERVICE_DID, ECC_SERVICE_HANDLE, ECC_SERVICE_PDS, ECC_SERVICE_PASSWORD (Firebase is only for the Phase 8 import now)
+# The database is Netlify Database: it injects NETLIFY_DB_URL by itself (ECC_DATABASE_URL overrides it).
+
+# User functions, relative to `base`. `netlify/functions/flush.ts` is the
+# scheduled outbox flush (a cron, every minute). It sits beside the functions
+# the SvelteKit adapter writes to `.netlify/functions-internal`; the two don't
+# collide. Scheduled functions run only for the published production deploy,
+# never for branch deploys or deploy previews.
+[functions]
+directory = "netlify/functions"
 
 # Static assets that aren't content-hashed. A day in browsers, longer at the CDN
 # (a deploy purges the CDN cache, so edits still go out on deploy).

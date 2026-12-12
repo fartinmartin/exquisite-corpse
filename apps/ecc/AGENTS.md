@@ -71,12 +71,20 @@ Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+
 
 ## Data
 
-The whole app reads `@ecc/loom`, through the lazy memory backend in
+The whole app reads `@ecc/loom`, through the lazy backend in
 `lib/server/loom.ts`; `@ecc/firestore` is no longer an app dependency (it stays
-in the repo for the Phase 8 import). The server refuses to start unless
-`ECC_FIXTURES=1`, which seeds the loom index from `packages/loom/src/fixtures.ts`:
-the memory store would lose every drawing, and a app DID alone does not make a
-backend. This stays until Phase 7 adds Postgres.
+in the repo for the Phase 8 import). `lib/server/loom-backend.ts` (`openBackend`,
+no `#lib` or `$app` imports, so the scheduled function can import it) picks the
+store with `chooseStore`: with `NETLIFY_DB_URL` (injected by Netlify Database) or
+`ECC_DATABASE_URL` it is Postgres (`createPostgresBackend` and `postgresOAuthStores`
+on one shared `createPoolDatabase(pg.Pool)`), which needs `ECC_SERVICE_PDS` and
+refuses `ECC_FIXTURES=1`; without one it is the memory store, which the server
+refuses to start on unless `ECC_FIXTURES=1` (seeded from `packages/loom/src/fixtures.ts`).
+A Postgres index is not rebuilt at boot (`ECC_REBUILD_ON_BOOT=1` does it once).
+`netlify/functions/flush.ts` is a scheduled function (every minute) that boots the
+same backend and calls `flush()` and `recoverEffects()`; Netlify runs scheduled
+functions only for the published production deploy, never branch deploys or
+previews.
 
 ## Routes and shell
 

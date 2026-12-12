@@ -6,6 +6,8 @@ import {
   createMemoryRepo,
   createMemorySpaces,
   createMemoryStore,
+  createPoolDatabase,
+  postgresAdapters,
   serverAdapters,
   serviceRepoResolver,
   type Atproto,
@@ -19,13 +21,11 @@ import {
 import { createFunctions, type EccFunctions } from "./functions.js";
 import { tables } from "./model.js";
 
-export interface MemoryBackendOptions {
+export interface BackendOptions {
   /** The app account: guests draw here, and every corpse is assembled here. */
   readonly appDid: string;
   readonly now?: () => number;
   readonly random?: () => number;
-  /** Tests and fixtures keep the store to inspect or seed rows. */
-  readonly store?: Store;
   /**
    * Who a request is. Defaults to "always the app". The app passes the OAuth
    * adapter (`atprotoOAuth`), so a session cookie authenticates a signed-in
@@ -46,12 +46,43 @@ export interface MemoryBackendOptions {
   readonly appRepo?: Atproto;
 }
 
-export interface MemoryBackend {
+export interface MemoryBackendOptions extends BackendOptions {
+  /** Tests and fixtures keep the store to inspect or seed rows. */
+  readonly store?: Store;
+}
+
+export interface LoomBackend {
   readonly backend: Backend<typeof tables, EccFunctions>;
   readonly functions: EccFunctions;
   readonly store: Store;
   readonly appDid: string;
+}
+
+export interface MemoryBackend extends LoomBackend {
   readonly repos: Map<string, MemoryRepo>;
+}
+
+export { createPoolDatabase, type PostgresPool } from "@loom-sdk/app";
+
+/** The pinned-connection database `postgresAdapters` and `postgresOAuthStores` share. */
+export type PoolDatabase = ReturnType<typeof createPoolDatabase>;
+
+export interface PostgresBackendOptions extends BackendOptions {
+  /** One `createPoolDatabase(pool)` per function instance, shared with the OAuth stores. */
+  readonly db: PoolDatabase;
+  /** Required: a Postgres index over memory repos would publish nowhere. */
+  readonly appRepo: Atproto;
+  readonly personal: RepoResolver;
+  readonly auth: Auth;
+}
+
+/**
+ * The connection string of the database, or `undefined` for the memory store.
+ * Netlify Database injects `NETLIFY_DB_URL`; `ECC_DATABASE_URL` is for local
+ * and other hosts and wins when both are set.
+ */
+export function databaseUrl(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  return env.ECC_DATABASE_URL || env.NETLIFY_DB_URL || undefined;
 }
 
 export const DEFAULT_APP_DID = "did:plc:appexquisitecorpse000000";
@@ -67,8 +98,47 @@ export function assertMemoryBackendAllowed(
 ): void {
   if (env.ECC_FIXTURES === "1") return;
   throw new Error(
-    "there is no persistent loom backend yet (Phase 7), so this server would lose every drawing: set ECC_FIXTURES=1 to run on sample data",
+    "this server would lose every drawing on the memory store: set a database (NETLIFY_DB_URL or ECC_DATABASE_URL) or ECC_FIXTURES=1 to run on sample data",
   );
+}
+
+/**
+ * Which store the server runs on. A database URL means Postgres, and then
+ * `ECC_SERVICE_PDS` is required (records must go somewhere real) and
+ * `ECC_FIXTURES=1` is refused (sample data must never reach a real database).
+ * Without one, the memory store, which only `ECC_FIXTURES=1` allows.
+ *
+ * @throws Error for each of the refused combinations
+ */
+export function chooseStore(
+  env: Readonly<Record<string, string | undefined>>,
+): { kind: "postgres"; url: string } | { kind: "memory" } {
+  const url = databaseUrl(env);
+  if (url === undefined) {
+    assertMemoryBackendAllowed(env);
+    return { kind: "memory" };
+  }
+  if (env.ECC_FIXTURES === "1")
+    throw new Error("ECC_FIXTURES=1 seeds sample data and must not run against a database");
+  if (!env.ECC_SERVICE_PDS)
+    throw new Error("a database needs the app's PDS: set ECC_SERVICE_PDS (and its credentials)");
+  return { kind: "postgres", url };
+}
+
+/** The service-repo resolver (L1): the app's repo is a credential the server holds. */
+function resolverFor(
+  options: BackendOptions,
+  appRepo: Atproto,
+  personal: RepoResolver,
+): RepoResolver {
+  return serviceRepoResolver({
+    services: new Map([[options.appDid as Did, appRepo]]),
+    personal,
+  });
+}
+
+function functionsFor(options: BackendOptions): EccFunctions {
+  return createFunctions({ appDid: options.appDid, now: options.now, random: options.random });
 }
 
 /**
@@ -90,22 +160,16 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
     return repo;
   };
 
-  // The production shape (L1): the app's repo is a credential the server
-  // holds, and every other actor gets their own repo.
-  const resolver: RepoResolver = serviceRepoResolver({
-    services: new Map([[options.appDid as Did, options.appRepo ?? repoFor(options.appDid)]]),
-    personal: options.personal ?? {
+  const resolver = resolverFor(
+    options,
+    options.appRepo ?? repoFor(options.appDid),
+    options.personal ?? {
       forActor: (actor) => repoFor(actor.did),
       forRead: (_actor, repo) => repoFor(repo),
     },
-  });
+  );
 
-  const functions = createFunctions({
-    appDid: options.appDid,
-    now: options.now,
-    random: options.random,
-  });
-
+  const functions = functionsFor(options);
   const adapters = await serverAdapters({
     store,
     auth: options.auth ?? { authenticate: async () => ({ did: options.appDid as Did }) },
@@ -116,4 +180,21 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
 
   const backend = await createBackend({ tables, functions, adapters });
   return { backend, functions, store, appDid: options.appDid, repos };
+}
+
+/**
+ * The backend on Postgres (L2): the Store and a durable outbox on one shared
+ * pinned-connection database, so rows and staged effects commit together. The
+ * records go to real repos (`appRepo`, `personal`), never to memory. A
+ * serverless host calls `backend.flush()` from a scheduled function.
+ */
+export async function createPostgresBackend(options: PostgresBackendOptions): Promise<LoomBackend> {
+  const functions = functionsFor(options);
+  const adapters = await postgresAdapters({
+    db: options.db,
+    auth: options.auth,
+    repos: resolverFor(options, options.appRepo, options.personal),
+  });
+  const backend = await createBackend({ tables, functions, adapters });
+  return { backend, functions, store: adapters.store, appDid: options.appDid };
 }

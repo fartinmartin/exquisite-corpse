@@ -18,10 +18,14 @@ only for the Phase 8 import.
 - `src/client.ts` — `createClient(backend, { appDid })`, the namespaces the app
   uses: `Sections`, `Corpses`, `Likes`, `Admin`.
 - `src/backend.ts` — `createMemoryBackend`, a memory store with one
-  actor-bound repo per DID. The server holds the app's repo. It takes the OAuth
-  `auth` and a `personal` resolver so a signed-in artist writes to their own PDS.
-- `src/oauth.ts` — `createOAuth` (loom's `atprotoOAuth`, sqlite or memory
-  stores), `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
+  actor-bound repo per DID (the server holds the app's repo; it takes the OAuth
+  `auth` and a `personal` resolver so a signed-in artist writes to their own
+  PDS), and `createPostgresBackend` (`postgresAdapters` over one shared
+  `createPoolDatabase`; real repos required). `chooseStore(env)` and
+  `databaseUrl(env)` decide between them. `tests/postgres.test.ts` runs the core
+  flows on PGlite, a real Postgres engine in process (loom's own approach).
+- `src/oauth.ts` — `createOAuth` (loom's `atprotoOAuth`; Postgres, sqlite or memory
+  stores), `oauthConfigFromEnv`, `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
   session-cookie helpers the app uses. `tests/oauth.test.ts` signs in against a
   Vivarium (`VIVARIUM_URL=http://localhost:2583 pnpm test`; skipped without it).
 - `src/pds.ts` — the app on a real PDS: `appPasswordSession` (from `@loom-sdk/app`, wired into `appPdsRepo`'s `token`), `appPdsRepo`, `publishLexicons`, and `rebuildIndex` (pages `listRecords` over the app and every known artist repo into the index, in place, pruning rows whose record is gone). `tests/pds.test.ts` runs it against a Vivarium. `vivariumTransport` (in `oauth.ts`) answers handle verification from the box; dev and tests only.
