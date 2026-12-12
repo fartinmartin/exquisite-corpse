@@ -86,7 +86,7 @@ const target = gal.data.items[0];
 const gl = await remote(guest, ids.like, { collection: "sections", uri: target.uri }, "command");
 check("guest like is refused (401)", gl.status === 401, JSON.stringify(gl).slice(0,160));
 const ga = await http(guest, "/admin"); const gah = await ga.text();
-check("guest /admin shows the door, not the dashboard", ga.status === 200 && gah.includes("who&#39;s there?") || gah.includes("who's there?"));
+check("guest /admin shows the door, not the dashboard", ga.status === 200 && gah.includes("admin sign-in"));
 const gs = await remote(guest, ids.summaries, undefined, "query");
 check("guest admin remote is refused", gs.status === 401 || gs.status === 403, "status " + gs.status);
 
@@ -145,7 +145,7 @@ if (saved.data) {
   const out1 = await logoutVia(admin, "/admin", "/admin");
   check("admin signs out", out1.status === 303);
   const gone = await http(admin, "/admin"); const goneHtml = await gone.text();
-  check("signed-out admin sees the door", goneHtml.includes("who's there?") || goneHtml.includes("who&#39;s there?"));
+  check("signed-out admin sees the door", goneHtml.includes("admin sign-in"));
   const again = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
   check("admin signs in again", again.status === 303 && again.location === "/admin", JSON.stringify(again));
   const back = await http(admin, "/admin"); const backHtml = await back.text();

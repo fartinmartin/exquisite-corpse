@@ -42,6 +42,7 @@ export const login = form(
       cookies.delete(ECC_OAUTH_BINDING_COOKIE, { path: "/" });
       invalid(issue.handle(`couldn't start sign-in for ${handle}`));
     }
-    redirect(303, authorization.toString());
+    // the PDS's authorize page is on another origin; SvelteKit 3 refuses that without `external`
+    redirect(303, authorization.toString(), { external: true });
   },
 );
