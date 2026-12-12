@@ -226,6 +226,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3
+      '@loom-sdk/atproto':
+        specifier: 0.1.0-alpha.3
+        version: 0.1.0-alpha.3(effect@4.2.1)
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4

@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
+    "@loom-sdk/atproto": "0.1.0-alpha.3",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
