@@ -8,32 +8,24 @@
 
 An exquisite corpse is a collaborative drawing made up of three sections. Each section is drawn by a different artist who can't see the other sections. The results are sometimes strange but always entertaining. I adapted this analog collaborative drawing game for the remote world of 2020!
 
-## This branch — migrating the live site to SvelteKit
+## The stack
 
-The live site (`exquisitecorpse.club`) runs the 2020 Nuxt/Vue app on the `firebase`
-branch. This branch ports it to:
+- **[SvelteKit](https://svelte.dev/docs/kit)** with remote functions and async Svelte, deployed to **Netlify** (SSR).
+- **loom**, our atproto framework, and **atproto**: sections, corpses and likes are records in artists' repos (or the app's, for guests). The app keeps a loom index of them that can be rebuilt from the repos. Sign-in is atproto OAuth.
+- **[@fartinmartin/canvas-paint](https://github.com/fartinmartin/canvas-paint)** is the drawing engine.
+- **Vite+** (`vp`, oxlint, oxfmt) and **pnpm** workspaces. Firestore is only used for the one-time import of the 2020 data.
 
-- **[SvelteKit](https://kit.svelte.dev/)** — with **remote functions** and
-  **async Svelte** (`await` in pages)
-- **Firestore** (the same `exquisite-corpse-club` project) — via
-  `packages/firestore` (`@ecc/firestore`) and `firebase-admin`
-- **[@fartinmartin/canvas-paint](https://github.com/fartinmartin/canvas-paint)** —
-  drawing engine; new sections store canvas-paint stroke data, old drawings are
-  normalized at read time
-- **Netlify** — SSR (not a static SPA: remote functions need a server)
-
-The atproto rewrite lives on the `archive/atproto` tag (and the old Nuxt app on
-`archive/firebase`) and comes next.
-
-## Packages
+## Layout
 
 ```
+apps/
+  ecc/         @ecc/app        SvelteKit app
 packages/
-  firestore/  @ecc/firestore  — Firestore domains (Sections, Corpses, Likes, Admin, Drawing, Thumbs)
-  core/       @ecc/core       — image composition + rendering
-  lexicons/   @ecc/lexicons   — Valibot schemas shared with the atproto branch
-  app/        @ecc/app        — SvelteKit app
-  scripts/    @ecc/scripts    — one-off tooling
+  loom/        @ecc/loom       loom index and backend
+  lexicons/    @ecc/lexicons   Valibot schemas and lexicon JSON
+  core/        @ecc/core       image composition and rendering
+  firestore/   @ecc/firestore  Firestore, for the Phase 8 import
+  scripts/     @ecc/scripts    one-off tooling
 ```
 
 ## Dev setup
@@ -42,14 +34,14 @@ packages/
 pnpm install
 pnpm dev                      # varlock injects secrets from 1Password
 
-# no Firebase credentials yet? use fixtures:
+# no credentials? use in-memory fixtures:
 ECC_FIXTURES=1 pnpm dev
 ```
 
-Environment variables are documented in `apps/ecc/.env.schema` and
-`.env.example`. Copy `.env.example` to `.env` if you're not using varlock.
+Environment variables are documented in `apps/ecc/.env.schema`. `pnpm ready` runs check, tests and build.
 
 ## Deploy
 
-Netlify builds the app (`netlify.toml`); Firebase only stores data now. Set the
-service-account variables, `ECC_ADMIN_DIDS` and the OAuth variables (`ECC_OAUTH_CLIENT_ID`, `ECC_OAUTH_REDIRECT_URI`, `ECC_OAUTH_SECRET`) in the Netlify UI.
+Netlify builds `apps/ecc` (`netlify.toml`). Set `ECC_ADMIN_DIDS`, the OAuth variables (`ECC_OAUTH_CLIENT_ID`, `ECC_OAUTH_REDIRECT_URI`, `ECC_OAUTH_SECRET`) and the `ECC_SERVICE_*` variables in the Netlify UI.
+
+Agents and contributors: see [AGENTS.md](AGENTS.md) and [docs/README.md](docs/README.md).

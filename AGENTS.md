@@ -1,71 +1,69 @@
-# Exquisite Corpse Club — monorepo
+# Exquisite Corpse Club
 
-Collaborative drawing game (exquisite corpse). Players draw one of three sections
-(top/mid/bot) without seeing the others'; sections are assembled into complete
-"corpses" shown in a gallery. The live site is a SvelteKit app reading and writing
-the existing Firebase project (`exquisite-corpse-club`).
+Collaborative drawing game (exquisite corpse). Players draw one of three sections (top/mid/bot) without seeing the others'; sections are assembled into corpses shown in a gallery. This is the `loom` trunk: SvelteKit 3 on loom, our atproto framework. Sections, corpses and likes are atproto records; the loom index is rebuildable from the repos. Firestore remains only for the one-time Phase 8 import of the 2020 data.
 
-## Packages
+## Layout
 
-| Package              | Name             | Role                                                                                                                                    |
-| -------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/lexicons`  | `@ecc/lexicons`  | Valibot schemas + inferred TS types. Source of truth for all data shapes.                                                               |
-| `packages/firestore` | `@ecc/firestore` | Firestore domains: `Sections`, `Corpses`, `Likes`, `Admin`, `Thumbs`, `Drawing`, `Integrity`, `Audit`. Server-only.                     |
-| `packages/core`      | `@ecc/core`      | Canvas composition, thumb/OG rendering. No SvelteKit, Netlify or native canvas dependency.                                              |
-| `packages/loom`      | `@ecc/loom`      | Loom index + backend for the atproto rebuild: tables, functions, client, fixtures. Replaces `@ecc/firestore` for new code. Server-only. |
-| `apps/ecc`           | `@ecc/app`       | SvelteKit app. Routes, remote functions, UI, Netlify glue.                                                                              |
-| `packages/scripts`   | `@ecc/scripts`   | One-off Firestore tooling (migrations, integrity, clone).                                                                               |
+Apps consume, packages provide.
 
-The atproto rewrite is frozen at tag `archive/atproto`; the 2020 Nuxt app at
-`archive/firebase`. `packages/core` used to hold the atproto/Drizzle code — that
-version is only on the tag.
+| Path                 | Name             | Role                                                                                                     |
+| -------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `apps/ecc`           | `@ecc/app`       | SvelteKit app: routes, remote functions, UI, Netlify glue.                                               |
+| `packages/loom`      | `@ecc/loom`      | Loom index and backend: tables, functions, client, OAuth, PDS publishing, fixtures. Server-only.         |
+| `packages/lexicons`  | `@ecc/lexicons`  | Valibot schemas and inferred types; generates the atproto lexicon JSON. Source of truth for data shapes. |
+| `packages/core`      | `@ecc/core`      | Canvas composition, thumb/OG rendering. No SvelteKit, Netlify or native canvas dependency.               |
+| `packages/firestore` | `@ecc/firestore` | Firestore domains, kept only for the Phase 8 import. The app no longer imports it. Server-only.          |
+| `packages/scripts`   | `@ecc/scripts`   | One-off tooling (import, integrity, fixtures). Run manually, never in a deploy.                          |
+
+`@loom-sdk/*` comes from npm (`0.1.0-alpha.3`), pinned in `packages/loom/package.json`. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `loom` + `core` → app (the app's `build` script does this).
 
 ## Commands
 
-```bash
-pnpm dev               # app + varlock secrets (needs ECC_FIXTURES=1 on the loom branch)
-pnpm build             # lexicons → firestore + core → app
-pnpm check             # type-check every package
-pnpm lexicons:generate # regenerate atproto JSON from the Valibot schemas
-```
-
-Package scripts aren't proxied at the root; run them with `--filter`:
+Vite+ (`vp`) is the toolchain: oxlint and oxfmt for lint and format, a `vp staged` pre-commit hook (`.vite-hooks/pre-commit`) that runs `vp check --fix` on staged files. The config is the root `vite.config.ts`; oxfmt is set to the repo style (2 spaces, double quotes, semicolons, LF). There is no `.editorconfig`.
 
 ```bash
-pnpm --filter @ecc/scripts integrity
-pnpm --filter @ecc/core build
+pnpm install
+pnpm dev                 # app, with varlock injecting secrets (ECC_FIXTURES=1 for in-memory data)
+pnpm check               # vp check (format + lint) then svelte-check / tsc in every package
+pnpm test                # unit tests in every package
+pnpm build               # the app, which builds its workspace dependencies first
+pnpm ready               # check + test + build
+pnpm lexicons:generate   # regenerate lexicon JSON from the Valibot schemas
+vp check --fix           # format and lint
 ```
 
-## Key conventions
+Run a package's own scripts with `--filter`, for example `pnpm --filter @ecc/scripts integrity`. Tests in `packages/loom` that need a PDS skip unless `VIVARIUM_URL` is set.
 
-- **Valibot** is the source of truth for shapes (Standard Schema compliant, so
-  schemas pass straight to remote function validators).
-- **Namespace exports** per package: `Sections.get()`, `Corpses.random()`,
-  `Compose.stack()`, `Thumb.renderThumb()`, `Admin.signAdminToken()`. Packages
-  export `export * as Sections from "./sections.js"` rather than loose functions.
-- **errore** — errors are returned as values in `@ecc/firestore` and `@ecc/core`,
-  defined next to the domain that raises them. At SvelteKit boundaries convert
-  them: `if (result instanceof Sections.SectionNotFoundError) error(404, result.message)`.
-- **Environment split** — `core`, `firestore` and `lexicons` never import
-  `$app/*`, `@netlify/*` or a native module. `core` takes a canvas factory so the
-  server can supply `@napi-rs/canvas` (see `apps/ecc/src/lib/server/canvas.ts`).
-- **Svelte 5 runes** throughout: `$state`, `$derived`, `$effect`, `$props`,
-  `$bindable`. Reactive modules use `.svelte.ts`.
-- App-internal imports use `#lib/…` **with** the extension: `#lib/server/admin.ts`.
-- **Build order matters**: packages ship compiled JS (`dist/`), not raw TS.
-  `lexicons` → `firestore` + `core` → `app`.
+`pnpm test` uses `pnpm -r test`, not `vp run -r test`: through the Vite+ task runner, `packages/loom`'s vitest suites fail to load (`Cannot read properties of undefined (reading 'config')`), though they pass from the package directory.
+
+## Local loom
+
+```bash
+pnpm run loom:local   # link every @loom-sdk/* to ../../loom (the sibling loom checkout)
+pnpm run loom:npm     # back to the npm versions
+```
+
+`.pnpmfile.cjs` does the rewrite when `LOOM_LOCAL` is set. A local install rewrites `pnpm-lock.yaml`; restore it (`git checkout pnpm-lock.yaml`) before committing. Anything loom is missing is a loom ask, not an app workaround; see `docs/plans/loom-backend.md`.
 
 ## Secrets
 
-Managed via varlock + 1Password. `apps/ecc/.env.schema` lists every variable
-and its 1Password ref. Run `pnpm dev` (not `vite dev`) so varlock injects them.
-Without Firebase credentials, `ECC_FIXTURES=1 pnpm dev` serves in-memory data.
+Managed with varlock and 1Password. `apps/ecc/.env.schema` lists every variable and its reference. Run `pnpm dev` (not bare `vite dev`) so varlock injects them. Deploy variables are set in the Netlify UI.
+
+## Branches
+
+- `firestore` is the remote default branch: the SvelteKit port of the 2020 app on Firestore, and what production runs today.
+- `loom` is the active trunk: the atproto/loom rewrite (89 commits ahead of `firestore` and 2 behind, counted before the layout and toolchain commits).
+- `2027` is a design branch.
+- `archive/*` tags freeze old eras: `archive/atproto` (the first atproto/Drizzle attempt, including its `PLAN.md`), `archive/original` (the 2020 Nuxt app), `archive/lab/*`, `archive/firestore` and `archive/2027`.
+- Planned cutover: `loom` becomes `main`. That is the owner's decision and has not been made.
+
+## Conventions
+
+Code style, domains, naming, state, errors, testing, git and branching, and repo layout live in the global `conventions` skill (`~/.claude/skills/conventions`, loaded with the skill tool). Load it before writing or reviewing code. This file wins where they differ. Nothing in `docs/` or a package `AGENTS.md` restates them.
 
 ## Docs
 
-- `apps/ecc/AGENTS.md` — SvelteKit config, data flow, deploy.
-- `packages/firestore/AGENTS.md` — domains, legacy drawing adapter, credentials.
-- `packages/loom/AGENTS.md` — index tables, draw orchestration, loom asks, the `link:` dependency.
-- `packages/core/AGENTS.md` — rendering split and exports.
-- `packages/lexicons/AGENTS.md`, `packages/scripts/AGENTS.md`.
-- `docs/plans/` — long-running plans with a "Resume here" section.
+- `docs/README.md` indexes `docs/` with the state of each doc. Plans carry a "Resume here" section.
+- `apps/ecc/AGENTS.md`: SvelteKit config, data flow, deploy.
+- `packages/loom/AGENTS.md`: index tables, draw orchestration, loom asks.
+- `packages/firestore/AGENTS.md`, `packages/core/AGENTS.md`, `packages/lexicons/AGENTS.md`, `packages/scripts/AGENTS.md`.
