@@ -55,7 +55,7 @@ Managed with varlock and 1Password. `apps/ecc/.env.schema` lists every variable 
 - `loom` is the active trunk: the atproto/loom rewrite (89 commits ahead of `firestore` and 2 behind, counted before the layout and toolchain commits).
 - `2027` is a design branch.
 - `archive/*` tags freeze old eras: `archive/atproto` (the first atproto/Drizzle attempt, including its `PLAN.md`), `archive/original` (the 2020 Nuxt app), `archive/lab/*`, `archive/firestore` and `archive/2027`.
-- Planned cutover: `loom` becomes `main`. That is the owner's decision and has not been made.
+- Planned cutover: `loom` becomes `main`, once the loom rewrite is finished. Until then `firestore` stays live and nothing moves; the owner makes the call.
 
 ## Conventions
 
