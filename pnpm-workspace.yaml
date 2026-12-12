@@ -8,3 +8,12 @@ allowBuilds:
   protobufjs: true
 minimumReleaseAgeExclude:
   - '@fartinmartin/canvas-paint@1.2.0'
+  - '@loom-sdk/app@0.1.0-alpha.0'
+  - '@loom-sdk/atproto@0.1.0-alpha.0'
+  - '@loom-sdk/core@0.1.0-alpha.0'
+  - '@loom-sdk/effect@0.1.0-alpha.0'
+  - '@loom-sdk/http@0.1.0-alpha.0'
+  - '@loom-sdk/indexer@0.1.0-alpha.0'
+  - '@loom-sdk/local-first@0.1.0-alpha.0'
+  - '@loom-sdk/stores@0.1.0-alpha.0'
+  - '@loom-sdk/workers@0.1.0-alpha.0'
