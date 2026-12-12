@@ -2,19 +2,23 @@
   "name": "exquisite-corpse",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @ecc/app dev",
+    "dev": "vp run @ecc/app#dev",
     "build": "pnpm --filter @ecc/app build",
-    "check": "pnpm -r check",
+    "check": "vp check && pnpm -r check",
+    "test": "pnpm -r test",
+    "ready": "vp check && pnpm -r check && pnpm -r test && pnpm -r build",
     "loom:local": "LOOM_LOCAL=../../loom pnpm install --force",
     "loom:npm": "pnpm install --force",
-    "lexicons:generate": "pnpm --filter @ecc/lexicons generate"
+    "lexicons:generate": "pnpm --filter @ecc/lexicons generate",
+    "prepare": "vp config"
+  },
+  "devDependencies": {
+    "@varlock/1password-plugin": "^2.0.7",
+    "varlock": "^1.25.0",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": "^24.11 || >=26",
     "pnpm": ">=9"
-  },
-  "devDependencies": {
-    "@varlock/1password-plugin": "^2.0.7",
-    "varlock": "^1.25.0"
   }
 }

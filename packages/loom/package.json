@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc",
     "check": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vp test run",
     "dev": "tsc --watch"
   },
   "dependencies": {
@@ -26,6 +26,6 @@
     "@loom-sdk/atproto": "0.1.0-alpha.3",
     "@types/node": "^24.0.0",
     "typescript": "^6.0.3",
-    "vitest": "^4.0.0"
+    "vite-plus": "catalog:"
   }
 }

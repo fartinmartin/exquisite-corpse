@@ -2,7 +2,7 @@ import adapterNode from "@sveltejs/adapter-node";
 import adapterNetlify from "@sveltejs/adapter-netlify";
 import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { sveltekit } from "@sveltejs/kit/vite";
-import { defineConfig } from "vite";
+import { defineConfig, lazyPlugins } from "vite-plus";
 
 /**
  * Netlify is the deploy target (SSR functions + CDN). Set ADAPTER=node to build
@@ -15,22 +15,22 @@ export default defineConfig({
     // Netlify's Image CDN (`/.netlify/images`) only exists on Netlify deploys.
     __NETLIFY_IMAGE_CDN__: JSON.stringify(process.env.NETLIFY === "true"),
   },
-  plugins: [
+  plugins: lazyPlugins(() => [
     sveltekit({
       preprocess: vitePreprocess(),
       compilerOptions: {
         experimental: {
           // async/await in components and $derived — stabilizes in Svelte 6
-          async: true
-        }
+          async: true,
+        },
       },
       adapter,
       experimental: {
         // .remote.ts files: query, form, command, prerender — SvelteKit 2.27+
-        remoteFunctions: true
-      }
-    })
-  ],
+        remoteFunctions: true,
+      },
+    }),
+  ]),
   server: { allowedHosts: true },
   ssr: {
     // native addon / server-only SDK — cannot be bundled by Vite

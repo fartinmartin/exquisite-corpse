@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
 import {
   CorpseRecordSchema,
@@ -17,7 +17,9 @@ import { fixtureDrawing } from "./fixtures.js";
 /** Loom's validator, loaded from the linked checkout's build (D11). */
 const loomEntry =
   process.env.ECC_LOOM_ATPROTO ??
-  fileURLToPath(new URL("../../../../../loom/packages/atproto/dist/repo/index.js", import.meta.url));
+  fileURLToPath(
+    new URL("../../../../../loom/packages/atproto/dist/repo/index.js", import.meta.url),
+  );
 
 if (!existsSync(loomEntry)) {
   throw new Error(
@@ -28,7 +30,12 @@ if (!existsSync(loomEntry)) {
 
 const loom = (await import(pathToFileURL(loomEntry).href)) as {
   assertValidLexiconDoc(document: unknown, options?: { lexicons?: readonly unknown[] }): unknown;
-  assertValidRecord(lexicon: unknown, collection: string, record: unknown, options?: { lexicons?: readonly unknown[] }): void;
+  assertValidRecord(
+    lexicon: unknown,
+    collection: string,
+    record: unknown,
+    options?: { lexicons?: readonly unknown[] },
+  ): void;
   strongRefLexicon: unknown;
 };
 
@@ -37,7 +44,8 @@ const withStrongRef = { lexicons: [loom.strongRefLexicon] };
 
 const generated = fileURLToPath(new URL("../generated", import.meta.url));
 type LexiconDoc = { id: string; lexicon: number; defs?: Record<string, unknown> };
-const read = (id: string) => JSON.parse(readFileSync(`${generated}/${id}.json`, "utf8")) as LexiconDoc;
+const read = (id: string) =>
+  JSON.parse(readFileSync(`${generated}/${id}.json`, "utf8")) as LexiconDoc;
 
 const documents = [
   "club.exquisitecorpse.section",
@@ -89,7 +97,9 @@ describe("generated lexicon JSON", () => {
 
   it("publishes the drawing as an application/json blob", () => {
     const section = documents.find((doc) => doc.id === "club.exquisitecorpse.section")!;
-    const record = section.defs!.main as { record: { properties: Record<string, { type: string; accept?: string[] }> } };
+    const record = section.defs!.main as {
+      record: { properties: Record<string, { type: string; accept?: string[] }> };
+    };
     expect(record.record.properties.drawing.type).toBe("blob");
     expect(record.record.properties.drawing.accept).toEqual(["application/json"]);
   });
@@ -97,9 +107,12 @@ describe("generated lexicon JSON", () => {
   it("pins corpse sections and like subjects to com.atproto.repo.strongRef", () => {
     // `Lexicons` rewrites refs to its internal `lex:` form, so read the
     // generated files again to assert what will be published.
-    const raw = (id: string) => JSON.parse(readFileSync(`${generated}/${id}.json`, "utf8")) as LexiconDoc;
+    const raw = (id: string) =>
+      JSON.parse(readFileSync(`${generated}/${id}.json`, "utf8")) as LexiconDoc;
     for (const id of ["club.exquisitecorpse.corpse", "club.exquisitecorpse.like"]) {
-      const main = raw(id).defs!.main as { record: { properties: Record<string, { type: string; ref?: string }> } };
+      const main = raw(id).defs!.main as {
+        record: { properties: Record<string, { type: string; ref?: string }> };
+      };
       const fields = id.endsWith(".like") ? ["subject"] : ["top", "mid", "bot"];
       for (const field of fields) {
         expect(main.record.properties[field]).toMatchObject({
@@ -128,7 +141,12 @@ describe("generated lexicon JSON", () => {
 });
 
 const validate = (collection: string, record: unknown) =>
-  loom.assertValidRecord(documents.find((document) => document.id === collection), collection, record, withStrongRef);
+  loom.assertValidRecord(
+    documents.find((document) => document.id === collection),
+    collection,
+    record,
+    withStrongRef,
+  );
 
 describe("sample records built from a fixture drawing", () => {
   it("validates a guest section record against the schema and the lexicon", () => {
@@ -152,18 +170,30 @@ describe("sample records built from a fixture drawing", () => {
     const { title: _title, ...withoutTitle } = sectionRecord;
     expect(() => validate("club.exquisitecorpse.section", withoutTitle)).toThrow();
     // `type` is a closed `enum`, so the lexicon refuses it too.
-    expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, type: "side" })).toThrow();
-    expect(() => validate("club.exquisitecorpse.section", { ...sectionRecord, drawing: "nope" })).toThrow();
+    expect(() =>
+      validate("club.exquisitecorpse.section", { ...sectionRecord, type: "side" }),
+    ).toThrow();
+    expect(() =>
+      validate("club.exquisitecorpse.section", { ...sectionRecord, drawing: "nope" }),
+    ).toThrow();
     expect(() => v.parse(SectionRecordSchema, { ...sectionRecord, type: "side" })).toThrow();
     expect(() =>
-      validate("club.exquisitecorpse.corpse", { ...corpseRecord, top: { uri: "not a uri", cid: CID } }),
+      validate("club.exquisitecorpse.corpse", {
+        ...corpseRecord,
+        top: { uri: "not a uri", cid: CID },
+      }),
     ).toThrow();
   });
 
   it("caps the drawing blob at the Firestore budget", () => {
-    const blob = (size: number) => ({ ...sectionRecord, drawing: { ...sectionRecord.drawing, size } });
+    const blob = (size: number) => ({
+      ...sectionRecord,
+      drawing: { ...sectionRecord.drawing, size },
+    });
     expect(() => validate("club.exquisitecorpse.section", blob(MAX_DRAWING_BYTES))).not.toThrow();
-    expect(() => validate("club.exquisitecorpse.section", blob(MAX_DRAWING_BYTES + 1))).toThrow(/at most/);
+    expect(() => validate("club.exquisitecorpse.section", blob(MAX_DRAWING_BYTES + 1))).toThrow(
+      /at most/,
+    );
     expect(MAX_DRAWING_BYTES).toBe(900_000);
   });
 

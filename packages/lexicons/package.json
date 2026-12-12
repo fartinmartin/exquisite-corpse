@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsc",
     "generate": "tsx src/scripts/generate-json.ts",
-    "test": "vitest run",
+    "test": "vp test run",
     "dev": "tsc --watch"
   },
   "dependencies": {
@@ -24,6 +24,6 @@
   "devDependencies": {
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "^4.0.0"
+    "vite-plus": "catalog:"
   }
 }

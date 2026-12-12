@@ -1,5 +1,5 @@
 import { cidForBlob, cidForRecord } from "@loom-sdk/app";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertMemoryBackendAllowed, createMemoryBackend, seedFixtures } from "../src/index.js";
 import { createClient } from "../src/client.js";
 import { fixtureDrawing } from "../src/fixtures.js";
@@ -148,7 +148,12 @@ describe("validation", () => {
     const { client, repos } = await setup();
     const before = repos.get(APP)!.records.length;
     await expect(
-      client.Sections.draw(APP, { type: "top", title: "x".repeat(300), artist: "", drawingJson: drawing("top") }),
+      client.Sections.draw(APP, {
+        type: "top",
+        title: "x".repeat(300),
+        artist: "",
+        drawingJson: drawing("top"),
+      }),
     ).rejects.toThrow(/title/);
     expect(repos.get(APP)!.records.length).toBe(before);
   });
@@ -158,20 +163,40 @@ describe("drawing size", () => {
   it("refuses a drawing over 900 KB before uploading it", async () => {
     const { client, repos } = await setup();
     const big = fixtureDrawing("top", 1);
-    big.paths[0]!.points = Array.from({ length: 20_000 }, (_, i) => ({ x: i, y: i, color: "#231f20", size: 5 }));
+    big.paths[0]!.points = Array.from({ length: 20_000 }, (_, i) => ({
+      x: i,
+      y: i,
+      color: "#231f20",
+      size: 5,
+    }));
     const before = repos.get(APP)!.blobs.length;
     await expect(
-      client.Sections.draw(APP, { type: "top", title: "huge", artist: "", drawingJson: JSON.stringify(big) }),
+      client.Sections.draw(APP, {
+        type: "top",
+        title: "huge",
+        artist: "",
+        drawingJson: JSON.stringify(big),
+      }),
     ).rejects.toThrow(/too big/);
     expect(repos.get(APP)!.blobs.length).toBe(before);
     await expect(
-      client.Sections.draw(APP, { type: "top", title: "ok", artist: "", drawingJson: drawing("top") }),
+      client.Sections.draw(APP, {
+        type: "top",
+        title: "ok",
+        artist: "",
+        drawingJson: drawing("top"),
+      }),
     ).resolves.toBeDefined();
   });
 });
 
 describe("deleting an artist's section", () => {
-  const input = (drawn: ReturnType<typeof drawing>) => ({ type: "mid" as const, title: "t", artist: "", drawingJson: drawn });
+  const input = (drawn: ReturnType<typeof drawing>) => ({
+    type: "mid" as const,
+    title: "t",
+    artist: "",
+    drawingJson: drawn,
+  });
 
   it("is remembered, so a rebuild does not bring the row back", async () => {
     const { client } = await setup();
@@ -182,8 +207,14 @@ describe("deleting an artist's section", () => {
 
     // Phase 6: the rebuild walks the artist's repo, where the record still is.
     const again = await client.Admin.ingestSection({
-      did: ARTIST, rkey: section.rkey, cid: section.cid, type: "mid", title: "t", artist: "",
-      drawingJson: drawing("mid"), createdAt: section.createdAt,
+      did: ARTIST,
+      rkey: section.rkey,
+      cid: section.cid,
+      type: "mid",
+      title: "t",
+      artist: "",
+      drawingJson: drawing("mid"),
+      createdAt: section.createdAt,
     });
     expect(again).toBe(false);
     expect(await client.Sections.detail(section.uri, true)).toBeNull();
@@ -194,8 +225,14 @@ describe("deleting an artist's section", () => {
     const kept = (await client.Sections.list({ limit: 1 })).items[0]!;
     await client.Admin.hide(ADMIN, "sections", kept.uri);
     await client.Admin.ingestSection({
-      did: kept.did, rkey: kept.rkey, cid: kept.cid, type: kept.type, title: "renamed", artist: "",
-      drawingJson: JSON.stringify(kept.drawing), createdAt: kept.createdAt,
+      did: kept.did,
+      rkey: kept.rkey,
+      cid: kept.cid,
+      type: kept.type,
+      title: "renamed",
+      artist: "",
+      drawingJson: JSON.stringify(kept.drawing),
+      createdAt: kept.createdAt,
     });
     const after = (await client.Sections.detail(kept.uri, true))!;
     expect(after.title).toBe("renamed");
@@ -214,7 +251,11 @@ describe("the data check", () => {
     const check = await client.Admin.dataCheck();
     expect(check).not.toHaveProperty("featuredIn");
     expect(check.brokenPanels).toEqual([
-      expect.objectContaining({ type: "mid", problem: "missing", section: expect.stringContaining("fx-mid-gone") }),
+      expect.objectContaining({
+        type: "mid",
+        problem: "missing",
+        section: expect.stringContaining("fx-mid-gone"),
+      }),
     ]);
     const all = (await client.Sections.list({ limit: 100, includeHidden: true })).items;
     expect(check.sections).toBe(all.length);
@@ -227,7 +268,12 @@ describe("record keys and CIDs", () => {
   it("writes TID rkeys and the CIDs a PDS would compute", async () => {
     const { client, repos } = await setup();
     const draw = () =>
-      client.Sections.draw(APP, { type: "top", title: "hat", artist: "", drawingJson: drawing("top") });
+      client.Sections.draw(APP, {
+        type: "top",
+        title: "hat",
+        artist: "",
+        drawingJson: drawing("top"),
+      });
     const first = await draw();
     const second = await draw();
     const like = await client.Likes.toggle(ARTIST, first.section.uri, first.section.cid);
@@ -245,7 +291,9 @@ describe("record keys and CIDs", () => {
       drawing: { ref: { $link: string } };
       createdAt: string;
     };
-    expect(record.drawing.ref.$link).toBe(await cidForBlob(new TextEncoder().encode(drawing("top"))));
+    expect(record.drawing.ref.$link).toBe(
+      await cidForBlob(new TextEncoder().encode(drawing("top"))),
+    );
     expect(record.createdAt).toBe(first.section.createdAt);
   });
 });
@@ -306,7 +354,9 @@ describe("hidden and deleted drawings", () => {
     return { corpse, top: detail.panels.top.section! };
   };
   const keyOf = async (client: Awaited<ReturnType<typeof setup>>["client"], uri: string) =>
-    (await client.Corpses.list({ limit: 100, includeHidden: true })).items.find((item) => item.uri === uri)!.panelKey;
+    (await client.Corpses.list({ limit: 100, includeHidden: true })).items.find(
+      (item) => item.uri === uri,
+    )!.panelKey;
 
   it("changes the corpse's image key when a section is deleted", async () => {
     const { client } = await setup();
@@ -343,7 +393,9 @@ describe("more by", () => {
     expect(more.length).toBeGreaterThan(0);
     expect(more.every((item) => item.artist === "anon-b" && item.uri !== section.uri)).toBe(true);
     expect(new Set(more.map((item) => item.type)).size).toBeGreaterThan(1);
-    expect(await client.Sections.moreBy(all.find((item) => item.artist === undefined)!)).toEqual([]);
+    expect(await client.Sections.moreBy(all.find((item) => item.artist === undefined)!)).toEqual(
+      [],
+    );
   });
 });
 
@@ -354,11 +406,15 @@ describe("likes", () => {
 
     const liked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
     expect(liked.liked).toBe(true);
-    expect(repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like"))).toBe(true);
+    expect(
+      repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like")),
+    ).toBe(true);
 
     const unliked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
     expect(unliked.liked).toBe(false);
-    expect(repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like"))).toBe(false);
+    expect(
+      repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like")),
+    ).toBe(false);
   });
 
   it("adds legacy counts to like records", async () => {
@@ -382,7 +438,9 @@ describe("most liked", () => {
     const { client } = await setup(8);
     const all = (await client.Sections.list({ limit: 100 })).items;
     // the oldest of the least liked: last page by date
-    const target = [...all].reverse().find((item) => (item.legacyLikes ?? 0) === Math.min(...all.map((s) => s.legacyLikes ?? 0)))!;
+    const target = [...all]
+      .reverse()
+      .find((item) => (item.legacyLikes ?? 0) === Math.min(...all.map((s) => s.legacyLikes ?? 0)))!;
     const most = Math.max(...all.map((item) => item.legacyLikes ?? 0));
     for (let index = 0; index <= most; index++) {
       await client.Likes.toggle(`did:plc:liker${index}`, target.uri, target.cid);
@@ -451,7 +509,9 @@ describe("reads", () => {
 
     const all = await client.Sections.list({ limit: 100, includeHidden: true });
     expect(all.items.some((item) => item.hidden)).toBe(true);
-    expect(all.items.length).toBeGreaterThan((await client.Sections.list({ limit: 100 })).items.length);
+    expect(all.items.length).toBeGreaterThan(
+      (await client.Sections.list({ limit: 100 })).items.length,
+    );
   });
 
   it("keeps a corpse public with a tombstone when a panel is missing or changed", async () => {
@@ -465,7 +525,10 @@ describe("reads", () => {
     const top = detail.panels.top.section!;
     await store.transaction(async (tx) => {
       const row = await tx.get("sections", top.rkey);
-      await tx.put("sections", { ...row!, cid: "bafyreichangedchangedchangedchangedchanged" } as never);
+      await tx.put("sections", {
+        ...row!,
+        cid: "bafyreichangedchangedchangedchangedchanged",
+      } as never);
     });
 
     const changed = (await client.Corpses.detail(broken.uri)) as CorpseWithPanels;
