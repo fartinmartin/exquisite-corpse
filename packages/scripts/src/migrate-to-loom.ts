@@ -12,6 +12,8 @@
  * ECC_SERVICE_IDENTIFIER) and ECC_SERVICE_PASSWORD. See
  * docs/plans/phase-8-import-runbook.md.
  *
+ * `--undo --only <ids>` takes a rehearsal back (also a dry run unless --write).
+ *
  * Exit code: 0 done, 1 something failed, 2 stopped by a rate limit or the
  * write budget (resume with --skip-existing), 130 interrupted.
  */
@@ -27,6 +29,7 @@ import { Config } from "./import/config.js";
 import { Migrate } from "./import/migrate.js";
 import { Plan } from "./import/plan.js";
 import { Run } from "./import/run.js";
+import { Undo } from "./import/undo.js";
 import { Summary } from "./import/summary.js";
 
 const { values } = parseArgs({
@@ -46,6 +49,7 @@ const { values } = parseArgs({
     offline: { type: "boolean", default: false },
     show: { type: "string", default: "10" },
     report: { type: "string" },
+    undo: { type: "boolean", default: false },
   },
 });
 
@@ -71,9 +75,16 @@ if (missingSections !== "tombstone" && missingSections !== "skip")
   fail('--missing-sections is "tombstone" or "skip"');
 
 const write = values.write;
+/** The command to resume with: the same arguments, minus the ones that would stop it again, plus --skip-existing. */
 const resume = `pnpm --filter @ecc/scripts migrate:loom -- ${process.argv
   .slice(2)
-  .filter((arg) => arg !== "--skip-existing")
+  .filter(
+    (arg, index, all) =>
+      arg !== "--skip-existing" &&
+      arg !== "--limit" &&
+      all[index - 1] !== "--limit" &&
+      !arg.startsWith("--limit="),
+  )
   .join(" ")}`;
 const log = (line: string) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
 
@@ -104,6 +115,35 @@ try {
     confirmAccount: values["confirm-account"],
     appDid,
   });
+
+  if (values.undo) {
+    if (values.only === undefined) fail("--undo needs --only <ids>");
+    const opened = settings === undefined ? undefined : await Boot.open(settings, { write });
+    if (opened === undefined) fail("--undo needs the database: drop --offline");
+    try {
+      const results = await Undo.undo({
+        archive,
+        appDid,
+        client: opened.client,
+        only: values.only
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean),
+        write,
+        ...(values["confirm-account"] === undefined
+          ? {}
+          : { confirmAccount: values["confirm-account"] }),
+        log,
+      });
+      const count = (outcome: Undo.Outcome) => results.filter((r) => r.outcome === outcome).length;
+      console.log(
+        `${write ? "deleted" : "would delete"} ${write ? count("deleted") : count("would-delete")}, absent ${count("absent")}, kept ${count("kept")}`,
+      );
+    } finally {
+      await opened.close();
+    }
+    process.exit(0);
+  }
 
   log(
     `mode: ${write ? `WRITE to ${appDid} on ${settings?.service}` : "dry run (nothing is written)"}`,
@@ -153,7 +193,8 @@ try {
     error instanceof Config.ConfigError ||
     error instanceof Config.ConfirmError ||
     error instanceof Archive.ArchiveError ||
-    error instanceof Plan.UnknownIdsError
+    error instanceof Plan.UnknownIdsError ||
+    error instanceof Undo.UndoError
   )
     fail(`${error.name}: ${error.message}`);
   throw error;
