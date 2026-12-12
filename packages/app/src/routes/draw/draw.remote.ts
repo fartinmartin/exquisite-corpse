@@ -7,7 +7,7 @@ import { CORPSE_COLLECTION, DrawingTooLargeError, SiblingSectionError } from "@e
 import type { SectionType } from "#lib/types.ts";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
 import { requireWritable } from "#lib/server/writable.ts";
-import { CLUB_DID, clubUri, getLoom } from "#lib/server/loom.ts";
+import { APP_DID, appUri, getLoom } from "#lib/server/loom.ts";
 import { getActor } from "#lib/server/session.ts";
 
 const SIBLING_TYPES: Record<SectionType, SectionType[]> = {
@@ -67,14 +67,14 @@ export const saveDrawing = command(SaveInput, async (input) => {
   await requireWritable();
   const event = getRequestEvent();
   // Signed in, the section goes into the artist's own repo and carries no typed
-  // name (the byline is their handle). A guest draws into the club's repo.
+  // name (the byline is their handle). A guest draws into the app's repo.
   const actor = await getActor(event.cookies);
   const artist = actor ? "" : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";
 
   const { client } = await getLoom();
   let saved;
   try {
-    saved = await client.Sections.draw(actor?.did ?? CLUB_DID, {
+    saved = await client.Sections.draw(actor?.did ?? APP_DID, {
       type: input.type,
       title: input.title,
       artist,
@@ -93,5 +93,5 @@ export const saveDrawing = command(SaveInput, async (input) => {
     // The draw page reads this one, so it can't be httpOnly (SvelteKit's default).
     event.cookies.set(GUEST_HANDLE_COOKIE, artist, { ...COOKIE_OPTIONS, httpOnly: false });
   }
-  return { corpseId: corpse.rkey, sectionId: section.rkey, sectionUri: section.uri, corpseUri: clubUri(CORPSE_COLLECTION, corpse.rkey) };
+  return { corpseId: corpse.rkey, sectionId: section.rkey, sectionUri: section.uri, corpseUri: appUri(CORPSE_COLLECTION, corpse.rkey) };
 });

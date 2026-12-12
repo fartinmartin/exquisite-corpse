@@ -10,7 +10,7 @@ export interface Section {
   type: SectionType;
   title: string;
   artist: string;
-  /** A signed-in artist's atproto handle (or DID, if it doesn't resolve); absent for guests in the club repo. */
+  /** A signed-in artist's atproto handle (or DID, if it doesn't resolve); absent for guests in the app repo. */
   handle?: string;
   date: string;
   likes: number;

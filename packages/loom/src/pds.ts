@@ -2,14 +2,14 @@ import { assertValidLexiconDoc, pdsRepo, type Atproto, type Did } from "@loom-sd
 import corpseLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.corpse.json" with { type: "json" };
 import likeLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.like.json" with { type: "json" };
 import sectionLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.section.json" with { type: "json" };
-/** The club's self-renewing app-password credential, from loom (L15). */
+/** The app's self-renewing app-password credential, from loom (L15). */
 export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
 import type { LoomClient } from "./client.js";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, isSectionType } from "./constants.js";
 import { assertValidEccRecord } from "./records.js";
 
-/** The club's repo on a PDS, written with the server's credential. */
-export function clubPdsRepo(options: { service: string; token: () => Promise<string>; fetch?: typeof fetch }): Atproto {
+/** The app's repo on a PDS, written with the server's credential. */
+export function appPdsRepo(options: { service: string; token: () => Promise<string>; fetch?: typeof fetch }): Atproto {
   return pdsRepo({ service: options.service, token: options.token, ...(options.fetch === undefined ? {} : { fetch: options.fetch }) });
 }
 
@@ -17,18 +17,18 @@ export const LEXICON_DOCUMENTS = [sectionLexicon, corpseLexicon, likeLexicon] as
 
 /**
  * Publishes the three lexicons as `com.atproto.lexicon.schema` records in the
- * club repo (the rkey is the lexicon id). The `_lexicon` DNS record that makes
+ * app repo (the rkey is the lexicon id). The `_lexicon` DNS record that makes
  * them resolvable on the real network is the owner's. Idempotent: a put.
  */
-export async function publishLexicons(repo: Atproto, clubDid: string): Promise<{ uri: string; cid?: string }[]> {
+export async function publishLexicons(repo: Atproto, appDid: string): Promise<{ uri: string; cid?: string }[]> {
   const published: { uri: string; cid?: string }[] = [];
   for (const document of LEXICON_DOCUMENTS) {
     const doc = assertValidLexiconDoc(document);
     published.push(
       await repo.publish({
         kind: "repo",
-        actor: { did: clubDid as Did },
-        repo: clubDid as Did,
+        actor: { did: appDid as Did },
+        repo: appDid as Did,
         collection: "com.atproto.lexicon.schema",
         rkey: doc.id,
         record: doc,
@@ -40,12 +40,12 @@ export async function publishLexicons(repo: Atproto, clubDid: string): Promise<{
 
 export interface RebuildOptions {
   readonly client: LoomClient;
-  readonly clubDid: string;
-  /** The club's repo (a read is public; the club credential works too). */
-  readonly clubRepo: Pick<Atproto, "list">;
+  readonly appDid: string;
+  /** The app's repo (a read is public; the app credential works too). */
+  readonly appRepo: Pick<Atproto, "list">;
   /** The PDS a DID's repo lives on (from its DID document); used for artist repos and blobs. */
   readonly pdsFor: (did: string) => string | Promise<string>;
-  /** DIDs besides the club and the index's own roll (`Admin.artists`). */
+  /** DIDs besides the app and the index's own roll (`Admin.artists`). */
   readonly extraDids?: readonly string[];
   readonly fetch?: typeof fetch;
 }
@@ -79,7 +79,7 @@ function blobLink(blob: BlobRef): string | undefined {
 
 /**
  * Rebuilds the record-derived index from the repos (D3, D13): every
- * `listRecords` page of the club repo and of every known artist repo is
+ * `listRecords` page of the app repo and of every known artist repo is
  * validated and ingested. Existing rows are updated in place, so app-only
  * columns (hidden, legacy likes) and the audit log, deletions and artist roll
  * survive; rows whose record is gone are removed, but only for a repo whose
@@ -91,7 +91,7 @@ function blobLink(blob: BlobRef): string | undefined {
 export async function rebuildIndex(options: RebuildOptions): Promise<RebuildReport> {
   const request = options.fetch ?? fetch;
   const { client } = options;
-  const dids = [...new Set([options.clubDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])])];
+  const dids = [...new Set([options.appDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])])];
   const report = { sections: 0, corpses: 0, likes: 0 };
   const skipped: RebuildReport["skipped"] = [];
   const removed: string[] = [];
@@ -99,7 +99,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
 
   for (const did of dids) {
     const repo: Pick<Atproto, "list"> =
-      did === options.clubDid ? options.clubRepo : pdsRepo({ service: await options.pdsFor(did), fetch: request });
+      did === options.appDid ? options.appRepo : pdsRepo({ service: await options.pdsFor(did), fetch: request });
     const seen: Record<string, string[]> = {
       [SECTION_COLLECTION]: [],
       [CORPSE_COLLECTION]: [],

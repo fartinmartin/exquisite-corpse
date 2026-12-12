@@ -23,8 +23,8 @@ export type { AtprotoOAuth };
 
 /**
  * What a signed-in artist grants the site: write their own sections and likes,
- * and upload the drawing's JSON blob. The corpse goes to the club's repo with
- * the server's own credential (L1), so the grant has no club scope.
+ * and upload the drawing's JSON blob. The corpse goes to the app's repo with
+ * the server's own credential (L1), so the grant has no app scope.
  */
 export const REQUIRED_SCOPES = [`repo:${SECTION_COLLECTION}`, `repo:${LIKE_COLLECTION}`, "blob:application/json"] as const;
 export const OAUTH_SCOPE = ["atproto", ...REQUIRED_SCOPES].join(" ");
@@ -110,7 +110,7 @@ export function vivariumTransport(box: string, base: typeof fetch = fetch): type
 
 /**
  * Signed-in artists write to their own PDS with their grant. Never asked to
- * restore the club. The resolver drops a DID's cached repo when that account
+ * restore the app. The resolver drops a DID's cached repo when that account
  * signs out or in again (loom L12), so the default TTL is fine.
  */
 export function personalRepos(oauth: AtprotoOAuth): RepoResolver {

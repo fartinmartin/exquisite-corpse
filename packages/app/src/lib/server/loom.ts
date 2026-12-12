@@ -1,8 +1,8 @@
 import {
-  DEFAULT_CLUB_DID,
+  DEFAULT_APP_DID,
   assertMemoryBackendAllowed,
   appPasswordSession,
-  clubPdsRepo,
+  appPdsRepo,
   createClient,
   createIdentity,
   createMemoryBackend,
@@ -28,13 +28,13 @@ import {
  * backend is the memory store, which the server refuses to use without
  * `ECC_FIXTURES=1`.
  */
-export const CLUB_HANDLE = process.env.ECC_CLUB_HANDLE ?? "exquisitecorpse.club";
-export const CLUB_DID = process.env.ECC_CLUB_DID ?? DEFAULT_CLUB_DID;
+export const APP_HANDLE = process.env.ECC_SERVICE_HANDLE ?? "exquisitecorpse.club";
+export const APP_DID = process.env.ECC_SERVICE_DID ?? DEFAULT_APP_DID;
 
 export interface AppLoom extends MemoryBackend {
   readonly client: LoomClient;
-  readonly clubDid: string;
-  readonly clubHandle: string;
+  readonly appDid: string;
+  readonly appHandle: string;
   readonly oauth: AtprotoOAuth;
 }
 
@@ -48,17 +48,17 @@ export function getLoom(): Promise<AppLoom> {
 async function open(): Promise<AppLoom> {
   assertMemoryBackendAllowed(process.env);
 
-  // With `ECC_CLUB_SERVICE` the club's records live on a real PDS (Vivarium
+  // With `ECC_SERVICE_PDS` the app's records live on a real PDS (Vivarium
   // locally), written with the server's own credential (L1). The index is still
   // memory until Phase 7, so it is rebuilt from the repos at boot (D3, D13).
-  const service = process.env.ECC_CLUB_SERVICE;
-  const clubRepo = service
-    ? clubPdsRepo({
+  const service = process.env.ECC_SERVICE_PDS;
+  const appRepo = service
+    ? appPdsRepo({
         service,
         token: appPasswordSession({
           service,
-          identifier: process.env.ECC_CLUB_IDENTIFIER ?? CLUB_HANDLE,
-          password: process.env.ECC_CLUB_PASSWORD ?? "",
+          identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
+          password: process.env.ECC_SERVICE_PASSWORD ?? "",
           ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL) } : {}),
         }),
       })
@@ -66,18 +66,18 @@ async function open(): Promise<AppLoom> {
 
   const oauth = createOAuth(oauthConfig());
   const backend = await createMemoryBackend({
-    clubDid: CLUB_DID,
+    appDid: APP_DID,
     auth: oauth,
     personal: personalRepos(oauth),
-    ...(clubRepo ? { clubRepo } : {}),
+    ...(appRepo ? { appRepo } : {}),
   });
-  const client = createClient(backend.backend, { clubDid: CLUB_DID });
-  if (clubRepo) {
-    await publishLexicons(clubRepo, CLUB_DID);
+  const client = createClient(backend.backend, { appDid: APP_DID });
+  if (appRepo) {
+    await publishLexicons(appRepo, APP_DID);
     const report = await rebuildIndex({
       client,
-      clubDid: CLUB_DID,
-      clubRepo,
+      appDid: APP_DID,
+      appRepo,
       pdsFor: (did) => pdsOf(identity, did),
       extraDids: (process.env.ECC_REBUILD_DIDS ?? "").split(",").map((did) => did.trim()).filter(Boolean),
       ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL) } : {}),
@@ -87,9 +87,9 @@ async function open(): Promise<AppLoom> {
         (report.skipped.length || report.failed.length ? `; ${report.skipped.length} skipped, ${report.failed.length} failed` : ""),
     );
   } else {
-    await seedFixtures(backend.store, { clubDid: CLUB_DID });
+    await seedFixtures(backend.store, { appDid: APP_DID });
   }
-  return { ...backend, client, clubDid: CLUB_DID, clubHandle: CLUB_HANDLE, oauth };
+  return { ...backend, client, appDid: APP_DID, appHandle: APP_HANDLE, oauth };
 }
 
 /**
@@ -120,7 +120,7 @@ const identity = createIdentity({
 });
 
 /** DID → handle for every DID seen so far, so views can link `/@handle` without awaiting. */
-const handles = new Map<string, string>([[CLUB_DID, CLUB_HANDLE]]);
+const handles = new Map<string, string>([[APP_DID, APP_HANDLE]]);
 
 /** Resolve (and remember) the handles of these DIDs. Call before mapping rows to views. */
 export async function warmHandles(dids: Iterable<string>): Promise<void> {
@@ -140,15 +140,15 @@ export function handleForDid(did: string): string {
   return handles.get(did) ?? did;
 }
 
-/** Resolve a route's handle segment: the club's, a DID, or any handle that resolves (L9). */
+/** Resolve a route's handle segment: the app's, a DID, or any handle that resolves (L9). */
 export async function didForHandle(handle: string): Promise<string | null> {
-  if (handle === CLUB_HANDLE) return CLUB_DID;
+  if (handle === APP_HANDLE) return APP_DID;
   const did = await didOf(identity, handle);
   if (did !== null && !handle.startsWith("did:")) handles.set(did, handle);
   return did;
 }
 
-/** The record URI of a section or corpse in the club repo. */
-export function clubUri(collection: "club.exquisitecorpse.section" | "club.exquisitecorpse.corpse", rkey: string): string {
-  return `at://${CLUB_DID}/${collection}/${rkey}`;
+/** The record URI of a section or corpse in the app repo. */
+export function appUri(collection: "club.exquisitecorpse.section" | "club.exquisitecorpse.corpse", rkey: string): string {
+  return `at://${APP_DID}/${collection}/${rkey}`;
 }

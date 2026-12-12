@@ -21,11 +21,11 @@
 
 **Moderation** — Vision API is synchronous (~100–200ms), so moderation runs inline during submission. No cron or queue needed. Sections/drawings are marked `approved` or `rejected` immediately. `pending` is only a fallback for if Vision is unavailable. Rejected content is removed from PDS and resolves to a "removed" placeholder in the gallery. Owners can see their own `pending` content. No moderation pass on the composited corpse image (all three sections were individually approved).
 
-**PDS writes** — authenticated users write section records to their own PDS. Guests write to the club's bsky.social account (records include a `guestId` field). On signup, guest records are migrated: deleted from club account, re-written to the user's own PDS. Already-assembled corpse records are updated to point to the new URIs (see Phase 4b).
+**PDS writes** — authenticated users write section records to their own PDS. Guests write to the app's bsky.social account (records include a `guestId` field). On signup, guest records are migrated: deleted from app account, re-written to the user's own PDS. Already-assembled corpse records are updated to point to the new URIs (see Phase 4b).
 
 **Corpse record** — `club.exquisitecorpse.drawing` is written when the third section is approved and the corpse is assembled. The server composites the three PNGs. Corpses are "born", not generated on view.
 
-**Bsky post on approval** — when a corpse is assembled, the server writes an `app.bsky.feed.post` to the club's bsky account: composited image, the corpse's generated title, and @mentions of any authenticated contributors (guests listed anonymously). Gives the club a natural feed and notifies artists when their corpse is born.
+**Bsky post on approval** — when a corpse is assembled, the server writes an `app.bsky.feed.post` to the app's bsky account: composited image, the corpse's generated title, and @mentions of any authenticated contributors (guests listed anonymously). Gives the app a natural feed and notifies artists when their corpse is born.
 
 **Titles** — each section gets a random title generated via [joyful](https://github.com/haydenbleasel/joyful) at submission time. Owners can edit their section's title later. The assembled corpse's title is a mashup of the three section titles using one of several dependency-free string strategies (picked at random): e.g. first word of title 1 + middle word of title 2 + last word of title 3, or random word from each, etc. 3–4 strategies total.
 
@@ -81,7 +81,7 @@
 3. Call Vision SafeSearch (`@google-cloud/vision`) → approve or reject inline
 4. On rejection: return 400 with reason
 5. Determine author (DID from cookie, or guest token)
-6. Upload PNG blob + write section record to appropriate PDS (own for auth'd, club for guest)
+6. Upload PNG blob + write section record to appropriate PDS (own for auth'd, the app for guest)
 7. Insert into `guest_drawings` (guest only)
 8. Confirm reservation: assign `corpseId` to all three sections, clear `reserved_until`
 9. If corpse is now complete → call `assembleCorpse()` (Phase 3a)
@@ -133,11 +133,11 @@ Called as a plain function from the submission handler when the third section co
 
 1. Fetch the three section PNG blobs
 2. Composite top/mid/bot vertically via `node-canvas`
-3. Upload composited PNG blob to club PDS
+3. Upload composited PNG blob to app PDS
 4. Generate corpse title: pick one of 3–4 dependency-free string mashup strategies at random, apply to the three section titles
 5. Write `club.exquisitecorpse.drawing` record
 6. Insert into local `corpses` table
-7. Write `app.bsky.feed.post` to club bsky account: composited image + corpse title + @mentions of authenticated contributors
+7. Write `app.bsky.feed.post` to app bsky account: composited image + corpse title + @mentions of authenticated contributors
 
 ### 3b. Gallery (`/gallery`)
 
@@ -169,9 +169,9 @@ Handled in Phase 0c — guest token + handle generated in `hooks.server.ts` on f
 
 1. Look up `guest_drawings` by guest token
 2. For each section:
-   - Delete from club PDS, re-write to user's own PDS → get new URI
+   - Delete from app PDS, re-write to user's own PDS → get new URI
    - Update `guest_drawings`: set DID, new record URI, clear guest token
-   - If `corpseId` is set: update the corpse record on club PDS — overwrite the relevant `topUri`/`midUri`/`botUri` with the new URI (PUT, not delete+recreate, so the corpse URI stays stable)
+   - If `corpseId` is set: update the corpse record on app PDS — overwrite the relevant `topUri`/`midUri`/`botUri` with the new URI (PUT, not delete+recreate, so the corpse URI stays stable)
 3. Update `likes`: set `likerDid`, clear `guestToken`
 4. Clear guest token cookie
 

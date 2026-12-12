@@ -1,9 +1,9 @@
 /**
- * Phase 6 end to end, with the club's records on a Vivarium PDS (never a real
+ * Phase 6 end to end, with the app's records on a Vivarium PDS (never a real
  * account). Start Vivarium and the dev server like `signin-smoke.mjs`, plus:
  *
- *   ECC_CLUB_SERVICE=$VIVARIUM_URL ECC_CLUB_DID=<club did> ECC_CLUB_HANDLE=<club handle> \
- *     ECC_CLUB_PASSWORD=x ECC_FIXTURES=1 ECC_PLC_URL=$VIVARIUM_URL pnpm exec vite dev ...
+ *   ECC_SERVICE_PDS=$VIVARIUM_URL ECC_SERVICE_DID=<app did> ECC_SERVICE_HANDLE=<app handle> \
+ *     ECC_SERVICE_PASSWORD=x ECC_FIXTURES=1 ECC_PLC_URL=$VIVARIUM_URL pnpm exec vite dev ...
  *
  *   VIVARIUM_URL=... node scripts/phase6-smoke.mjs seed    # draws; prints state to a file
  *   (delete one artist section and edit another directly on the PDS, restart the server)
@@ -57,29 +57,29 @@ const listed = async (did, collection) => (await (await fetch(PDS + "/xrpc/com.a
 const page = async (path) => { const r = await fetch(BASE + path); return { status: r.status, type: r.headers.get("content-type"), text: r.headers.get("content-type")?.includes("html") ? await r.text() : "" }; };
 
 if (mode === "seed") {
-  const ARTIST_HANDLE = process.env.SMOKE_ARTIST_HANDLE, ARTIST_DID = process.env.SMOKE_ARTIST_DID, CLUB_DID = process.env.ECC_CLUB_DID;
+  const ARTIST_HANDLE = process.env.SMOKE_ARTIST_HANDLE, ARTIST_DID = process.env.SMOKE_ARTIST_DID, APP_DID = process.env.ECC_SERVICE_DID;
   const guest = new Jar();
   const g1 = await save(guest, "top", "guest top", 1), g2 = await save(guest, "bot", "guest bottom", 2);
-  check("guest draws land in the club repo", g1.data?.sectionUri?.includes(CLUB_DID) && g2.data?.sectionUri?.includes(CLUB_DID), JSON.stringify(g1).slice(0, 200));
+  check("guest draws land in the app repo", g1.data?.sectionUri?.includes(APP_DID) && g2.data?.sectionUri?.includes(APP_DID), JSON.stringify(g1).slice(0, 200));
   const artist = new Jar();
   const s = await signIn(artist, ARTIST_HANDLE, ARTIST_HANDLE, "/");
   check("artist signs in by handle", s.status === 303 && s.cookie, JSON.stringify(s));
   const gone = await save(artist, "mid", "soon gone", 3), edited = await save(artist, "mid", "to be edited", 4);
-  check("signed-in draws land in the artist's repo", gone.data?.sectionUri?.includes(ARTIST_DID) && gone.data?.corpseUri?.includes(CLUB_DID), JSON.stringify(gone).slice(0, 200));
-  check("club repo holds the sections, corpses and lexicons", (await listed(CLUB_DID, "club.exquisitecorpse.section")).length === 2 && (await listed(CLUB_DID, "club.exquisitecorpse.corpse")).length === 4 && (await listed(CLUB_DID, "com.atproto.lexicon.schema")).length === 3);
+  check("signed-in draws land in the artist's repo", gone.data?.sectionUri?.includes(ARTIST_DID) && gone.data?.corpseUri?.includes(APP_DID), JSON.stringify(gone).slice(0, 200));
+  check("app repo holds the sections, corpses and lexicons", (await listed(APP_DID, "club.exquisitecorpse.section")).length === 2 && (await listed(APP_DID, "club.exquisitecorpse.corpse")).length === 4 && (await listed(APP_DID, "com.atproto.lexicon.schema")).length === 3);
   const c = await page("/c/" + rkey(gone.data.corpseUri));
   check("corpse page shows the third before it is gone", c.status === 200 && !c.text.includes("this third is gone"));
-  writeFileSync(STATE, JSON.stringify({ gone: gone.data, edited: edited.data, ARTIST_DID, CLUB_DID }));
+  writeFileSync(STATE, JSON.stringify({ gone: gone.data, edited: edited.data, ARTIST_DID, APP_DID }));
 } else {
-  const { gone, edited, ARTIST_DID, CLUB_DID } = JSON.parse(readFileSync(STATE, "utf8"));
+  const { gone, edited, ARTIST_DID, APP_DID } = JSON.parse(readFileSync(STATE, "utf8"));
   for (const [name, item, problem] of [["deleted", gone, "missing"], ["edited", edited, "changed"]]) {
     const c = await page("/c/" + rkey(item.corpseUri));
     check(name + ": corpse page is public with a tombstone third", c.status === 200 && c.text.includes("this third is gone"), "status " + c.status);
     const a = await page("/@" + ARTIST_DID);
     check(name + ": artist page renders", a.status === 200);
-    const t = await page("/thumbs/corpses/" + CLUB_DID + "/" + rkey(item.corpseUri));
+    const t = await page("/thumbs/corpses/" + APP_DID + "/" + rkey(item.corpseUri));
     check(name + ": thumb renders", t.status === 200 && /image/.test(t.type ?? ""), "status " + t.status + " " + t.type);
-    const o = await page("/og/corpses/" + CLUB_DID + "/" + rkey(item.corpseUri));
+    const o = await page("/og/corpses/" + APP_DID + "/" + rkey(item.corpseUri));
     check(name + ": og image renders", o.status === 200 && /image/.test(o.type ?? ""), "status " + o.status + " " + o.type);
   }
   const sect = await page("/@" + ARTIST_DID + "/" + rkey(gone.sectionUri));

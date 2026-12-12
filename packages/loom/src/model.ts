@@ -78,7 +78,7 @@ export const deletions = defineTable("deletions", {
 
 /**
  * Every DID that has written a section or a like from its own repo. A rebuild
- * reads these repos along with the club's; loom's session table cannot list who
+ * reads these repos along with the app's; loom's session table cannot list who
  * has signed in, so the index keeps its own roll. App data: a rebuild never
  * truncates it.
  */

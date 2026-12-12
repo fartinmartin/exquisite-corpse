@@ -11,7 +11,7 @@ shared with the frozen atproto branch, so shapes are named after the records
 2. Export from `src/index.ts`
 3. `pnpm lexicons:generate` (or `pnpm --filter @ecc/lexicons generate`) to
    regenerate `generated/*.json` — **committed**, because it is the document
-   published to the club repo
+   published to the app repo
 4. `pnpm --filter @ecc/lexicons build`
 
 ## Key schemas

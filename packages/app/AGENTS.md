@@ -54,7 +54,7 @@ Two experimental flags are enabled:
   the session with `getActor()` (`lib/server/session.ts`). The header's viewer
   (`lib/viewer.svelte.ts`) is fetched in the browser after hydration so cached
   public pages stay the same for everyone. A signed-in draw writes the section to
-  the artist's own PDS; the corpse always goes to the club repo.
+  the artist's own PDS; the corpse always goes to the app repo.
 - **Admin** — `/admin` is open to a signed-in account whose DID is in
   `ECC_ADMIN_DIDS` (`src/lib/server/admin.ts`); anyone else sees the door page
   (`admin/access.svelte`). `requireAdmin(cookies)` guards admin remote commands
@@ -70,7 +70,7 @@ The whole app reads `@ecc/loom`, through the lazy memory backend in
 `lib/server/loom.ts`; `@ecc/firestore` is no longer an app dependency (it stays
 in the repo for the Phase 8 import). The server refuses to start unless
 `ECC_FIXTURES=1`, which seeds the loom index from `packages/loom/src/fixtures.ts`:
-the memory store would lose every drawing, and a club DID alone does not make a
+the memory store would lose every drawing, and a app DID alone does not make a
 backend. This stays until Phase 7 adds Postgres.
 
 ## Routes and shell
@@ -78,7 +78,7 @@ backend. This stays until Phase 7 adds Postgres.
 - `/` home (a random creature), `/gallery` (the wall), `/c/[rkey]` (a corpse),
   `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
   The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
-  Handle resolution is club-only until L9.
+  Handle resolution is app-only until L9.
 - The site shell — header, doodles, toss transitions, tokens, Recursive font —
   is `routes/+layout.svelte`. `/admin` has its own layout with a sidebar
   (overview, browse, activity, data check) in the same brand primitives with no

@@ -16,16 +16,16 @@ import {
 } from "../src/index.js";
 import { VIVARIUM_URL, approve, createAccount, vivariumFetch } from "./support/vivarium.js";
 
-const CLUB = "did:plc:clubexquisitecorpse00000";
+const APP = "did:plc:appexquisitecorpse000000";
 const BINDING = "ecc-oauth-test-binding";
 
 /** Needs a running Vivarium: `VIVARIUM_URL=http://localhost:2583 pnpm test`. */
 describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
   async function setup() {
     const oauth = createOAuth({ ...loopbackConfig(), development: true, fetch: vivariumFetch });
-    const env = await createMemoryBackend({ clubDid: CLUB, auth: oauth, personal: personalRepos(oauth) });
-    await seedFixtures(env.store, { clubDid: CLUB, perType: 2 });
-    const client = createClient(env.backend, { clubDid: CLUB });
+    const env = await createMemoryBackend({ appDid: APP, auth: oauth, personal: personalRepos(oauth) });
+    await seedFixtures(env.store, { appDid: APP, perType: 2 });
+    const client = createClient(env.backend, { appDid: APP });
     return { oauth, env, client };
   }
 
@@ -39,7 +39,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     return { account, sessionId: signedIn.sessionId };
   }
 
-  it("a session cookie names the artist, who draws into their own PDS while the corpse goes to the club", async () => {
+  it("a session cookie names the artist, who draws into their own PDS while the corpse goes to the app", async () => {
     const { oauth, env, client } = await setup();
     const { account, sessionId } = await signIn(oauth, "draw");
 
@@ -53,7 +53,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
       drawingJson: JSON.stringify(fixtureDrawing("mid", 3)),
     });
     expect(section.did).toBe(account.did);
-    expect(corpse.did).toBe(CLUB);
+    expect(corpse.did).toBe(APP);
 
     // the section is a real record on the artist's PDS, with the PDS's CID
     const listed = await fetch(
@@ -63,8 +63,8 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     expect(body.records.map((record) => record.uri)).toContain(section.uri);
     expect(body.records.find((record) => record.uri === section.uri)?.cid).toBe(section.cid);
 
-    // the corpse is in the club repo, which the server holds
-    expect(env.repos.get(CLUB)!.records.map((record) => record.uri)).toContain(corpse.uri);
+    // the corpse is in the app repo, which the server holds
+    expect(env.repos.get(APP)!.records.map((record) => record.uri)).toContain(corpse.uri);
   });
 
   it("likes and unlikes as a record in the liker's own repo", async () => {

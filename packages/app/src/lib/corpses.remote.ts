@@ -10,10 +10,10 @@ async function warmPanels(corpse: Awaited<ReturnType<LoomClient["Corpses"]["deta
   await warmHandles(Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])));
 }
 
-/** Public corpse page data, by rkey (corpses always live in the club repo). */
+/** Public corpse page data, by rkey (corpses always live in the app repo). */
 export const getCorpse = query(v.string(), async (rkey) => {
-  const { client, clubDid } = await getLoom();
-  const corpse = await client.Corpses.detail(`at://${clubDid}/${CORPSE_COLLECTION}/${rkey}`);
+  const { client, appDid } = await getLoom();
+  const corpse = await client.Corpses.detail(`at://${appDid}/${CORPSE_COLLECTION}/${rkey}`);
   if (corpse === null) error(404, "corpse not found");
   await warmPanels(corpse);
   return corpseWithSections(corpse);
@@ -34,8 +34,8 @@ export const randomCorpse = query(async () => {
  * query: queries are GETs that can be cached, and this should differ every call.
  */
 export const anotherCorpseId = command(v.optional(v.string()), async (current) => {
-  const { client, clubDid } = await getLoom();
-  const picked = await client.Corpses.random(current ? `at://${clubDid}/${CORPSE_COLLECTION}/${current}` : "");
+  const { client, appDid } = await getLoom();
+  const picked = await client.Corpses.random(current ? `at://${appDid}/${CORPSE_COLLECTION}/${current}` : "");
   if (picked === null) error(404, "no other corpses yet");
   return picked.rkey;
 });

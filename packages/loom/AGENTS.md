@@ -11,26 +11,26 @@ only for the Phase 8 import.
   and `cid`; `hidden`, `hiddenBy` and `legacyLikes` are app-only columns.
 - `src/functions.ts` — the loom queries and mutations: save/assemble, reads,
   random sibling, like/unlike, hide cascade, delete, audit, summaries, integrity.
-- `src/client.ts` — `createClient(backend, { clubDid })`, the namespaces the app
+- `src/client.ts` — `createClient(backend, { appDid })`, the namespaces the app
   uses: `Sections`, `Corpses`, `Likes`, `Admin`.
 - `src/backend.ts` — `createMemoryBackend`, a memory store with one
-  actor-bound repo per DID. The server holds the club's repo. It takes the OAuth
+  actor-bound repo per DID. The server holds the app's repo. It takes the OAuth
   `auth` and a `personal` resolver so a signed-in artist writes to their own PDS.
 - `src/oauth.ts` — `createOAuth` (loom's `atprotoOAuth`, sqlite or memory
   stores), `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
   session-cookie helpers the app uses. `tests/oauth.test.ts` signs in against a
   Vivarium (`VIVARIUM_URL=http://localhost:2583 pnpm test`; skipped without it).
-- `src/pds.ts` — the club on a real PDS: `appPasswordSession` (from `@loom-sdk/app`, wired into `clubPdsRepo`'s `token`), `clubPdsRepo`, `publishLexicons`, and `rebuildIndex` (pages `listRecords` over the club and every known artist repo into the index, in place, pruning rows whose record is gone). `tests/pds.test.ts` runs it against a Vivarium. `vivariumTransport` (in `oauth.ts`) answers handle verification from the box; dev and tests only.
+- `src/pds.ts` — the app on a real PDS: `appPasswordSession` (from `@loom-sdk/app`, wired into `appPdsRepo`'s `token`), `appPdsRepo`, `publishLexicons`, and `rebuildIndex` (pages `listRecords` over the app and every known artist repo into the index, in place, pruning rows whose record is gone). `tests/pds.test.ts` runs it against a Vivarium. `vivariumTransport` (in `oauth.ts`) answers handle verification from the box; dev and tests only.
 - `src/fixtures.ts` — `seedFixtures`/`fixtureDrawing` for `ECC_FIXTURES=1`.
 - `src/records.ts` — `assertValidEccRecord`: every record is checked against its published lexicon (with `strongRefLexicon`) before it is written.
 
 ## Draw orchestration and loom asks
 
 One loom handler writes one actor's repo. A draw needs two: the section in the
-artist's repo (or the club's, for a guest) and the corpse in the club's. The
+artist's repo (or the app's, for a guest) and the corpse in the app's. The
 client therefore calls two loom contexts inside one app mutation — never a
 foreign publish (L1: this is loom's endorsed shape; `serviceRepoResolver` routes
-the club DID to the credential the server holds). The two writes are not atomic.
+the app DID to the credential the server holds). The two writes are not atomic.
 
 - A draw takes the thirds the artist drew against as section URIs, checks them
   (wrong third → `SiblingSectionError`, before anything is saved), and falls

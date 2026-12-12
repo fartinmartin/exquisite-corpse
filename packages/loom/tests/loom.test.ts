@@ -6,19 +6,19 @@ import { fixtureDrawing } from "../src/fixtures.js";
 import { SECTION_COLLECTION } from "../src/constants.js";
 import type { CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
 
-const CLUB = "did:plc:clubexquisitecorpse00000";
+const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
 const ADMIN = "did:plc:adminexquisitecorpse000";
 const NOW = Date.parse("2026-12-10T12:00:00.000Z");
 
 async function setup(perType = 3) {
   const env = await createMemoryBackend({
-    clubDid: CLUB,
+    appDid: APP,
     now: () => NOW,
     random: () => 0.5,
   });
-  await seedFixtures(env.store, { clubDid: CLUB, perType, now: () => NOW });
-  const client = createClient(env.backend, { clubDid: CLUB, random: () => 0.5 });
+  await seedFixtures(env.store, { appDid: APP, perType, now: () => NOW });
+  const client = createClient(env.backend, { appDid: APP, random: () => 0.5 });
   return { ...env, client };
 }
 
@@ -30,25 +30,25 @@ const repoNames = (repo: { records: readonly { uri: string; collection: string }
   (repo?.records ?? []).map((record) => record.uri);
 
 describe("draws", () => {
-  it("a guest draw publishes the section and corpse into the club repo", async () => {
+  it("a guest draw publishes the section and corpse into the app repo", async () => {
     const { client, repos } = await setup();
-    const { section, corpse } = await client.Sections.draw(CLUB, {
+    const { section, corpse } = await client.Sections.draw(APP, {
       type: "top",
       title: "guest hat",
       artist: "anon-a",
       drawingJson: drawing("top"),
     });
 
-    expect(section.did).toBe(CLUB);
+    expect(section.did).toBe(APP);
     expect(section.artist).toBe("anon-a");
     expect(corpse).not.toBeNull();
-    expect(corpse!.did).toBe(CLUB);
+    expect(corpse!.did).toBe(APP);
 
-    const club = repoNames(repos.get(CLUB));
-    expect(club).toContain(section.uri);
-    expect(club).toContain(corpse!.uri);
+    const appRepoNames = repoNames(repos.get(APP));
+    expect(appRepoNames).toContain(section.uri);
+    expect(appRepoNames).toContain(corpse!.uri);
 
-    const records = repos.get(CLUB)!.records;
+    const records = repos.get(APP)!.records;
     const record = records.find((entry) => entry.uri === section.uri)!.record as {
       type: string;
       drawing: { mimeType: string };
@@ -57,7 +57,7 @@ describe("draws", () => {
     expect(record.drawing.mimeType).toBe("application/json");
   });
 
-  it("a signed-in draw puts the section in the artist repo and the corpse in the club repo", async () => {
+  it("a signed-in draw puts the section in the artist repo and the corpse in the app repo", async () => {
     const { client, repos } = await setup();
     const { section, corpse } = await client.Sections.draw(ARTIST, {
       type: "mid",
@@ -67,26 +67,26 @@ describe("draws", () => {
     });
 
     expect(section.did).toBe(ARTIST);
-    expect(corpse!.did).toBe(CLUB);
+    expect(corpse!.did).toBe(APP);
     expect(repoNames(repos.get(ARTIST))).toContain(section.uri);
     expect(repoNames(repos.get(ARTIST))).not.toContain(corpse!.uri);
-    expect(repoNames(repos.get(CLUB))).toContain(corpse!.uri);
+    expect(repoNames(repos.get(APP))).toContain(corpse!.uri);
   });
 });
 
 describe("the memory backend", () => {
-  it("is refused without fixtures, even with a club DID", () => {
-    expect(() => assertMemoryBackendAllowed({ ECC_CLUB_DID: CLUB })).toThrow("ECC_FIXTURES=1");
+  it("is refused without fixtures, even with a app DID", () => {
+    expect(() => assertMemoryBackendAllowed({ ECC_SERVICE_DID: APP })).toThrow("ECC_FIXTURES=1");
     expect(() => assertMemoryBackendAllowed({ ECC_FIXTURES: "1" })).not.toThrow();
   });
 });
 
 describe("the first draws", () => {
   it("fills the thirds nobody has drawn yet with your own", async () => {
-    const env = await createMemoryBackend({ clubDid: CLUB });
-    const client = createClient(env.backend, { clubDid: CLUB });
+    const env = await createMemoryBackend({ appDid: APP });
+    const client = createClient(env.backend, { appDid: APP });
 
-    const { section, corpse } = await client.Sections.draw(CLUB, {
+    const { section, corpse } = await client.Sections.draw(APP, {
       type: "mid",
       title: "first",
       artist: "anon-a",
@@ -108,7 +108,7 @@ describe("siblings", () => {
     const mid = shown.filter((item) => item.type === "mid").at(-1)!;
     const bot = shown.filter((item) => item.type === "bot").at(-1)!;
 
-    const { corpse } = await client.Sections.draw(CLUB, {
+    const { corpse } = await client.Sections.draw(APP, {
       type: "top",
       title: "velvet",
       artist: "anon-a",
@@ -131,7 +131,7 @@ describe("siblings", () => {
     const top = before.find((item) => item.type === "top")!;
 
     await expect(
-      client.Sections.draw(CLUB, {
+      client.Sections.draw(APP, {
         type: "bot",
         title: "x",
         artist: "",
@@ -146,11 +146,11 @@ describe("siblings", () => {
 describe("validation", () => {
   it("refuses a record its lexicon would reject, before anything is written", async () => {
     const { client, repos } = await setup();
-    const before = repos.get(CLUB)!.records.length;
+    const before = repos.get(APP)!.records.length;
     await expect(
-      client.Sections.draw(CLUB, { type: "top", title: "x".repeat(300), artist: "", drawingJson: drawing("top") }),
+      client.Sections.draw(APP, { type: "top", title: "x".repeat(300), artist: "", drawingJson: drawing("top") }),
     ).rejects.toThrow(/title/);
-    expect(repos.get(CLUB)!.records.length).toBe(before);
+    expect(repos.get(APP)!.records.length).toBe(before);
   });
 });
 
@@ -159,13 +159,13 @@ describe("drawing size", () => {
     const { client, repos } = await setup();
     const big = fixtureDrawing("top", 1);
     big.paths[0]!.points = Array.from({ length: 20_000 }, (_, i) => ({ x: i, y: i, color: "#231f20", size: 5 }));
-    const before = repos.get(CLUB)!.blobs.length;
+    const before = repos.get(APP)!.blobs.length;
     await expect(
-      client.Sections.draw(CLUB, { type: "top", title: "huge", artist: "", drawingJson: JSON.stringify(big) }),
+      client.Sections.draw(APP, { type: "top", title: "huge", artist: "", drawingJson: JSON.stringify(big) }),
     ).rejects.toThrow(/too large/);
-    expect(repos.get(CLUB)!.blobs.length).toBe(before);
+    expect(repos.get(APP)!.blobs.length).toBe(before);
     await expect(
-      client.Sections.draw(CLUB, { type: "top", title: "ok", artist: "", drawingJson: drawing("top") }),
+      client.Sections.draw(APP, { type: "top", title: "ok", artist: "", drawingJson: drawing("top") }),
     ).resolves.toBeDefined();
   });
 });
@@ -189,7 +189,7 @@ describe("deleting an artist's section", () => {
     expect(await client.Sections.detail(section.uri, true)).toBeNull();
   });
 
-  it("does not remember a club record, and a rebuild keeps hidden and likes", async () => {
+  it("does not remember a app record, and a rebuild keeps hidden and likes", async () => {
     const { client } = await setup();
     const kept = (await client.Sections.list({ limit: 1 })).items[0]!;
     await client.Admin.hide(ADMIN, "sections", kept.uri);
@@ -202,7 +202,7 @@ describe("deleting an artist's section", () => {
     expect(after.hidden).toBe(true);
     expect(after.legacyLikes).toBe(kept.legacyLikes);
 
-    const guest = await client.Sections.draw(CLUB, input(drawing("mid")));
+    const guest = await client.Sections.draw(APP, input(drawing("mid")));
     await client.Admin.remove(ADMIN, "sections", guest.section.uri);
     expect(await client.Admin.deleted()).toEqual([]);
   });
@@ -227,13 +227,13 @@ describe("record keys and CIDs", () => {
   it("writes TID rkeys and the CIDs a PDS would compute", async () => {
     const { client, repos } = await setup();
     const draw = () =>
-      client.Sections.draw(CLUB, { type: "top", title: "hat", artist: "", drawingJson: drawing("top") });
+      client.Sections.draw(APP, { type: "top", title: "hat", artist: "", drawingJson: drawing("top") });
     const first = await draw();
     const second = await draw();
     const like = await client.Likes.toggle(ARTIST, first.section.uri, first.section.cid);
     expect(like.liked).toBe(true);
 
-    const records = [...repos.get(CLUB)!.records, ...repos.get(ARTIST)!.records];
+    const records = [...repos.get(APP)!.records, ...repos.get(ARTIST)!.records];
     for (const entry of records) {
       expect(entry.uri.split("/").at(-1)).toMatch(/^[234567abcdefghij][234567a-z]{12}$/);
       expect(entry.cid).toBe(await cidForRecord(entry.record));
@@ -273,7 +273,7 @@ describe("moderation", () => {
     expect(audit.some((row) => row.action === "hide" && row.did === ADMIN)).toBe(true);
   });
 
-  it("delete removes only club records, never an artist's record", async () => {
+  it("delete removes only app records, never an artist's record", async () => {
     const { client, repos } = await setup();
     const drawn = await client.Sections.draw(ARTIST, {
       type: "bot",
@@ -287,15 +287,15 @@ describe("moderation", () => {
     expect(repoNames(repos.get(ARTIST))).toContain(drawn.section.uri);
     expect(await client.Sections.detail(drawn.section.uri, true)).toBeNull();
 
-    const guest = await client.Sections.draw(CLUB, {
+    const guest = await client.Sections.draw(APP, {
       type: "bot",
       title: "guest bot",
       artist: "anon-b",
       drawingJson: drawing("bot"),
     });
-    expect(repoNames(repos.get(CLUB))).toContain(guest.section.uri);
+    expect(repoNames(repos.get(APP))).toContain(guest.section.uri);
     await client.Admin.remove(ADMIN, "sections", guest.section.uri);
-    expect(repoNames(repos.get(CLUB))).not.toContain(guest.section.uri);
+    expect(repoNames(repos.get(APP))).not.toContain(guest.section.uri);
   });
 });
 
@@ -399,9 +399,9 @@ describe("most liked", () => {
 describe("random", () => {
   it("reaches every visible corpse, not just the newest 100, and skips the one on screen", async () => {
     let next = 0.999;
-    const env = await createMemoryBackend({ clubDid: CLUB, random: () => next });
-    await seedFixtures(env.store, { clubDid: CLUB, perType: 150, now: () => NOW });
-    const client = createClient(env.backend, { clubDid: CLUB });
+    const env = await createMemoryBackend({ appDid: APP, random: () => next });
+    await seedFixtures(env.store, { appDid: APP, perType: 150, now: () => NOW });
+    const client = createClient(env.backend, { appDid: APP });
     const all = (await client.Corpses.list({ limit: 1000 })).items;
     expect(all.length).toBeGreaterThan(100);
 
@@ -425,7 +425,7 @@ describe("reads", () => {
     const target = visible.items.find((item) => item.type === "top")!;
 
     for (let attempt = 0; attempt < 20; attempt++) {
-      const sibling = (await backend.as({ did: CLUB as never }).call("randomSibling", {
+      const sibling = (await backend.as({ did: APP as never }).call("randomSibling", {
         type: "mid",
         excludeUri: target.uri,
         includeHidden: false,

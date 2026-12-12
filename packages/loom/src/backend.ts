@@ -20,45 +20,45 @@ import { createFunctions, type EccFunctions } from "./functions.js";
 import { tables } from "./model.js";
 
 export interface MemoryBackendOptions {
-  /** The club account: guests draw here, and every corpse is assembled here. */
-  readonly clubDid: string;
+  /** The app account: guests draw here, and every corpse is assembled here. */
+  readonly appDid: string;
   readonly now?: () => number;
   readonly random?: () => number;
   /** Tests and fixtures keep the store to inspect or seed rows. */
   readonly store?: Store;
   /**
-   * Who a request is. Defaults to "always the club". The app passes the OAuth
+   * Who a request is. Defaults to "always the app". The app passes the OAuth
    * adapter (`atprotoOAuth`), so a session cookie authenticates a signed-in
-   * artist. The club is a service actor and never goes through this.
+   * artist. The app account is a service actor and never goes through this.
    */
   readonly auth?: Auth;
   /**
-   * Where every actor but the club writes. Defaults to a memory repo per DID;
+   * Where every actor but the app writes. Defaults to a memory repo per DID;
    * the app passes `oauthRepoResolver` so a signed-in artist's section is
    * published to their own PDS with their grant. It must not be asked to
-   * restore the club DID: the club's repo is routed to the service repo.
+   * restore the app DID: the app's repo is routed to the service repo.
    */
   readonly personal?: RepoResolver;
   /**
-   * The club's repo. Defaults to a memory repo; Phase 6 passes `pdsRepo` with
-   * the club's credential, so the club's records land on a real PDS.
+   * The app's repo. Defaults to a memory repo; Phase 6 passes `pdsRepo` with
+   * the app's credential, so the app's records land on a real PDS.
    */
-  readonly clubRepo?: Atproto;
+  readonly appRepo?: Atproto;
 }
 
 export interface MemoryBackend {
   readonly backend: Backend<typeof tables, EccFunctions>;
   readonly functions: EccFunctions;
   readonly store: Store;
-  readonly clubDid: string;
+  readonly appDid: string;
   readonly repos: Map<string, MemoryRepo>;
 }
 
-export const DEFAULT_CLUB_DID = "did:plc:clubexquisitecorpse00000";
+export const DEFAULT_APP_DID = "did:plc:appexquisitecorpse000000";
 
 /**
  * The memory store forgets every drawing on restart, so a server may only run
- * on it with sample data. A club DID alone is not a backend.
+ * on it with sample data. A app DID alone is not a backend.
  *
  * @throws Error unless `ECC_FIXTURES=1`
  */
@@ -71,7 +71,7 @@ export function assertMemoryBackendAllowed(env: Readonly<Record<string, string |
 
 /**
  * A memory backend with one actor-bound repo per DID. The server holds the
- * club's repo (D2); a signed-in artist gets their own repo. Publishing into a
+ * app's repo (D2); a signed-in artist gets their own repo. Publishing into a
  * repo other than the acting DID is still refused by loom (L1).
  */
 export async function createMemoryBackend(options: MemoryBackendOptions): Promise<MemoryBackend> {
@@ -88,10 +88,10 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
     return repo;
   };
 
-  // The production shape (L1): the club's repo is a credential the server
+  // The production shape (L1): the app's repo is a credential the server
   // holds, and every other actor gets their own repo.
   const resolver: RepoResolver = serviceRepoResolver({
-    services: new Map([[options.clubDid as Did, options.clubRepo ?? repoFor(options.clubDid)]]),
+    services: new Map([[options.appDid as Did, options.appRepo ?? repoFor(options.appDid)]]),
     personal: options.personal ?? {
       forActor: (actor) => repoFor(actor.did),
       forRead: (_actor, repo) => repoFor(repo),
@@ -99,19 +99,19 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
   });
 
   const functions = createFunctions({
-    clubDid: options.clubDid,
+    appDid: options.appDid,
     now: options.now,
     random: options.random,
   });
 
   const adapters = await serverAdapters({
     store,
-    auth: options.auth ?? { authenticate: async () => ({ did: options.clubDid as Did }) },
+    auth: options.auth ?? { authenticate: async () => ({ did: options.appDid as Did }) },
     repos: resolver,
     groups: createMemoryGroups({}),
     spaces: createMemorySpaces(),
   });
 
   const backend = await createBackend({ tables, functions, adapters });
-  return { backend, functions, store, clubDid: options.clubDid, repos };
+  return { backend, functions, store, appDid: options.appDid, repos };
 }

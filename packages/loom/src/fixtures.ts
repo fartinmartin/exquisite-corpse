@@ -25,7 +25,7 @@ export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
 }
 
 export interface FixtureOptions {
-  readonly clubDid: string;
+  readonly appDid: string;
   readonly perType?: number;
   readonly now?: () => number;
 }
@@ -42,7 +42,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
   corpses: number;
 }> {
   const perType = options.perType ?? 6;
-  const did = options.clubDid as SectionRow["did"];
+  const did = options.appDid as SectionRow["did"];
   const now = options.now?.() ?? Date.parse("2026-12-01T12:00:00.000Z");
   const rows: SectionRow[] = [];
 
@@ -63,7 +63,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
         id: rkey as SectionRow["id"],
         did,
         rkey,
-        uri: `at://${options.clubDid}/${SECTION_COLLECTION}/${rkey}`,
+        uri: `at://${options.appDid}/${SECTION_COLLECTION}/${rkey}`,
         cid: await cidForRecord({
           ...record,
           drawing: { $type: "blob", ref: { $link: await cidForBlob(bytes) }, mimeType: "application/json", size: bytes.byteLength },
@@ -101,7 +101,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
       id: rkey as CorpseRow["id"],
       did,
       rkey,
-      uri: `at://${options.clubDid}/${CORPSE_COLLECTION}/${rkey}`,
+      uri: `at://${options.appDid}/${CORPSE_COLLECTION}/${rkey}`,
       cid: await cidForRecord(record),
       title: `fixture creature ${index + 1}`,
       createdAt,
@@ -125,13 +125,13 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
     id: brokenKey as CorpseRow["id"],
     did,
     rkey: brokenKey,
-    uri: `at://${options.clubDid}/${CORPSE_COLLECTION}/${brokenKey}`,
+    uri: `at://${options.appDid}/${CORPSE_COLLECTION}/${brokenKey}`,
     cid: await cidForRecord({ broken: true }),
     title: "fixture creature with a missing middle",
     createdAt: new Date(now - 99 * 5_400_000).toISOString(),
     topUri: top.uri,
     topCid: top.cid,
-    midUri: `at://${options.clubDid}/${SECTION_COLLECTION}/fx-mid-gone`,
+    midUri: `at://${options.appDid}/${SECTION_COLLECTION}/fx-mid-gone`,
     midCid: await cidForRecord({ gone: true }),
     botUri: bot.uri,
     botCid: bot.cid,

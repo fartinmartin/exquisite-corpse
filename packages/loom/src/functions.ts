@@ -14,7 +14,7 @@ export class DrawingTooLargeError extends Error {
 }
 
 export interface FunctionOptions {
-  readonly clubDid: string;
+  readonly appDid: string;
   readonly now?: () => number;
   readonly random?: () => number;
 }
@@ -199,7 +199,7 @@ export function createFunctions(options: FunctionOptions) {
         record,
       });
 
-      await rememberArtist(ctx, actor.did, options.clubDid, createdAt);
+      await rememberArtist(ctx, actor.did, options.appDid, createdAt);
       const row = await ctx.db.sections.insert({
         id: asId<"sections">(rkey),
         did: actor.did,
@@ -394,7 +394,7 @@ export function createFunctions(options: FunctionOptions) {
           rkey,
           record,
         });
-        await rememberArtist(ctx, actor.did, options.clubDid, createdAt);
+        await rememberArtist(ctx, actor.did, options.appDid, createdAt);
         await ctx.db.likes.insert({
           id: asId<"likes">(rkey),
           did: actor.did,
@@ -470,14 +470,14 @@ export function createFunctions(options: FunctionOptions) {
     },
   });
 
-  /** D4: delete the index row, and the repo record only when it is the club's. */
+  /** D4: delete the index row, and the repo record only when it is the app's. */
   const removeItem = app.mutation({
     input: { collection: v.string(), uri: v.string() },
     handler: async (ctx, input): Promise<{ deleted: boolean; recordDeleted: boolean }> => {
       const collection = checkCollection(input.collection);
 
       const removeRecord = async (did: string, rkey: string): Promise<boolean> => {
-        if (did !== options.clubDid) return false;
+        if (did !== options.appDid) return false;
         const actor = await ctx.auth.requireActor();
         await ctx.atproto.publish({
           kind: "repo",
@@ -790,8 +790,8 @@ export function createFunctions(options: FunctionOptions) {
   };
 }
 
-async function rememberArtist(ctx: CtxTables, did: string, clubDid: string, at: string): Promise<void> {
-  if (did === clubDid) return;
+async function rememberArtist(ctx: CtxTables, did: string, appDid: string, at: string): Promise<void> {
+  if (did === appDid) return;
   const known = did as `did:${string}`;
   if ((await ctx.db.artists.where({ did: known }).first()) === undefined) await ctx.db.artists.insert({ did: known, seenAt: at });
 }

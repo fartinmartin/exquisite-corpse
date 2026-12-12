@@ -5,7 +5,7 @@ import type { EccFunctions, Sort } from "./functions.js";
 import type { AuditRow, tables } from "./model.js";
 
 export interface ClientOptions {
-  readonly clubDid: string;
+  readonly appDid: string;
   readonly random?: () => number;
 }
 
@@ -33,15 +33,15 @@ function mashupTitle(titles: string[], random: () => number): string {
 /** Namespaces over the loom functions, in this repo's style. */
 export function createClient(backend: Backend<typeof tables, EccFunctions>, options: ClientOptions) {
   const random = options.random ?? Math.random;
-  const club = backend.as({ did: options.clubDid as Did });
+  const appActor = backend.as({ did: options.appDid as Did });
   const as = (did: string) => backend.as({ did: did as Did });
 
   async function sectionDetail(uri: string, includeHidden: boolean): Promise<SectionIndex | null> {
-    return (await club.call("getSection", { uri, includeHidden })) as SectionIndex | null;
+    return (await appActor.call("getSection", { uri, includeHidden })) as SectionIndex | null;
   }
 
   async function pickSibling(type: SectionType, excludeUri: string): Promise<SectionIndex | null> {
-    return (await club.call("randomSibling", {
+    return (await appActor.call("randomSibling", {
       type,
       excludeUri,
       includeHidden: false,
@@ -78,7 +78,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     const mid = refs.mid!;
     const bot = refs.bot!;
 
-    return (await club.call("assembleCorpse", {
+    return (await appActor.call("assembleCorpse", {
       title: mashupTitle([top.title, mid.title, bot.title], random),
       topUri: top.uri,
       topCid: top.cid,
@@ -108,7 +108,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
   }
 
   const Sections = {
-    /** Draw as `actorDid`: the section lands in that repo, the corpse in the club's. */
+    /** Draw as `actorDid`: the section lands in that repo, the corpse in the app's. */
     async draw(
       actorDid: string,
       input: { type: SectionType; title: string; artist: string; drawingJson: string; siblings?: Siblings },
@@ -134,7 +134,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
         includeHidden?: boolean;
       } = {},
     ): Promise<GalleryPageOf<SectionIndex>> {
-      return (await club.call("listSections", {
+      return (await appActor.call("listSections", {
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
         sort: input.sort ?? "date",
@@ -146,12 +146,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     },
 
     /**
-     * Other visible sections by the same artist, most liked first. The club
+     * Other visible sections by the same artist, most liked first. The appActor
      * repo holds every guest, so there the typed name tells them apart; an
      * unnamed one has no "others", as on the Firestore site.
      */
     async moreBy(section: SectionIndex, limit = 6): Promise<SectionIndex[]> {
-      const guest = section.did === options.clubDid;
+      const guest = section.did === options.appDid;
       if (guest && !section.artist) return [];
       const page = await this.list({
         did: section.did,
@@ -164,19 +164,19 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     /** A random visible section of one third; L8 replaces the index scan. */
     async random(type: SectionType, excludeUri = ""): Promise<SectionIndex | null> {
-      return (await club.call("randomSibling", { type, excludeUri, includeHidden: false })) as SectionIndex | null;
+      return (await appActor.call("randomSibling", { type, excludeUri, includeHidden: false })) as SectionIndex | null;
     },
   };
 
   const Corpses = {
     async detail(uri: string, includeHidden = false): Promise<CorpseWithPanels | null> {
-      return (await club.call("getCorpse", { uri, includeHidden })) as CorpseWithPanels | null;
+      return (await appActor.call("getCorpse", { uri, includeHidden })) as CorpseWithPanels | null;
     },
 
     async list(
       input: { offset?: number; limit?: number; sort?: Sort; includeHidden?: boolean } = {},
     ): Promise<GalleryPageOf<CorpseIndex>> {
-      return (await club.call("listCorpses", {
+      return (await appActor.call("listCorpses", {
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
         sort: input.sort ?? "date",
@@ -186,12 +186,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     /** Any visible corpse but `excludeUri`. */
     async random(excludeUri = ""): Promise<CorpseIndex | null> {
-      return (await club.call("randomCorpse", { excludeUri })) as CorpseIndex | null;
+      return (await appActor.call("randomCorpse", { excludeUri })) as CorpseIndex | null;
     },
 
     /**
      * Admin "make corpse": assemble around an existing section, always in the
-     * club repo. A hidden section would show through a new corpse, so no.
+     * app repo. A hidden section would show through a new corpse, so no.
      */
     async make(uri: string): Promise<CorpseIndex | null> {
       const section = await sectionDetail(uri, true);
@@ -201,13 +201,13 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     /** Corpses that use this section, newest first. */
     async forSection(uri: string, includeHidden = false): Promise<CorpseIndex[]> {
-      return (await club.call("corpsesForSection", { uri, includeHidden })) as CorpseIndex[];
+      return (await appActor.call("corpsesForSection", { uri, includeHidden })) as CorpseIndex[];
     },
   };
 
   const Likes = {
     async state(subjectUri: string, liker: string): Promise<LikeState> {
-      return (await club.call("likeState", { subjectUri, liker })) as LikeState;
+      return (await appActor.call("likeState", { subjectUri, liker })) as LikeState;
     },
 
     /** D8: liking requires a signed-in DID; toggling is per artist. */
@@ -222,7 +222,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
   const Admin = {
     async summaries(): Promise<{ sections: number; corpses: number; hidden: number; hearts: number }> {
-      return (await club.call("summaries", {})) as {
+      return (await appActor.call("summaries", {})) as {
         sections: number;
         corpses: number;
         hidden: number;
@@ -252,9 +252,9 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       return result.changed;
     },
 
-    /** D4: the index row always goes; the club's record goes with it. */
+    /** D4: the index row always goes; the app's record goes with it. */
     async remove(adminDid: string, collection: Collection, uri: string): Promise<boolean> {
-      const result = (await club.call("removeItem", { collection, uri })) as {
+      const result = (await appActor.call("removeItem", { collection, uri })) as {
         deleted: boolean;
         recordDeleted: boolean;
       };
@@ -280,13 +280,13 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       brokenPanels: { corpse: string; type: SectionType; section: string; problem: string }[];
       unused: string[];
     }> {
-      const sections = (await club.call("listSections", {
+      const sections = (await appActor.call("listSections", {
         offset: 0, limit: 100_000, sort: "date", type: "", did: "", artist: "", includeHidden: true,
       })) as GalleryPageOf<SectionIndex>;
-      const corpses = (await club.call("listCorpses", {
+      const corpses = (await appActor.call("listCorpses", {
         offset: 0, limit: 100_000, sort: "date", includeHidden: true,
       })) as GalleryPageOf<CorpseIndex>;
-      const broken = (await club.call("integrity", {})) as {
+      const broken = (await appActor.call("integrity", {})) as {
         corpse: CorpseIndex;
         panels: Record<SectionType, { ref: { uri: string }; state: string }>;
       }[];
@@ -308,49 +308,49 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     /** Records an admin deleted from the index but not from their owner's repo. */
     async deleted(): Promise<string[]> {
-      return (await club.call("deletedUris", {})) as string[];
+      return (await appActor.call("deletedUris", {})) as string[];
     },
 
     /** Phase 6: put a repo record's section in the index, unless an admin deleted it. */
     async ingestSection(input: {
       did: string; rkey: string; cid: string; type: SectionType; title: string; artist: string; drawingJson: string; createdAt: string;
     }): Promise<boolean> {
-      return ((await club.call("ingestSection", input)) as { ingested: boolean }).ingested;
+      return ((await appActor.call("ingestSection", input)) as { ingested: boolean }).ingested;
     },
 
     async ingestCorpse(input: {
       did: string; rkey: string; cid: string; title: string; createdAt: string;
       topUri: string; topCid: string; midUri: string; midCid: string; botUri: string; botCid: string;
     }): Promise<boolean> {
-      return ((await club.call("ingestCorpse", input)) as { ingested: boolean }).ingested;
+      return ((await appActor.call("ingestCorpse", input)) as { ingested: boolean }).ingested;
     },
 
     async ingestLike(input: {
       did: string; rkey: string; cid: string; subjectUri: string; subjectCid: string; createdAt: string;
     }): Promise<void> {
-      await club.call("ingestLike", input);
+      await appActor.call("ingestLike", input);
     },
 
     /** Drop the DID's index rows in a record collection that a complete walk did not see. */
     async pruneUnseen(did: string, collection: string, seen: readonly string[]): Promise<string[]> {
-      return ((await club.call("pruneUnseen", { did, collection, seenJson: JSON.stringify(seen) })) as { removed: string[] }).removed;
+      return ((await appActor.call("pruneUnseen", { did, collection, seenJson: JSON.stringify(seen) })) as { removed: string[] }).removed;
     },
 
     /** DIDs that have written to their own repo through this site. */
     async artists(): Promise<string[]> {
-      return (await club.call("knownArtists", {})) as string[];
+      return (await appActor.call("knownArtists", {})) as string[];
     },
 
     async audit(limit = 50): Promise<readonly AuditRow[]> {
-      return (await club.call("recentAudit", { limit })) as readonly AuditRow[];
+      return (await appActor.call("recentAudit", { limit })) as readonly AuditRow[];
     },
 
     async auditEntry(id: string): Promise<AuditRow | null> {
-      return (await club.call("getAudit", { id })) as AuditRow | null;
+      return (await appActor.call("getAudit", { id })) as AuditRow | null;
     },
 
     async markUndone(id: string, undoneBy: string): Promise<boolean> {
-      return (await club.call("markAuditUndone", { id, undoneBy })) as boolean;
+      return (await appActor.call("markAuditUndone", { id, undoneBy })) as boolean;
     },
   };
 

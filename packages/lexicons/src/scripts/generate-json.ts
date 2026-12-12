@@ -3,7 +3,7 @@
  * Run with: pnpm lexicons:generate
  *
  * The JSON is committed (it used to be git-ignored): it is the document that
- * gets published to the club repo, and the unit test validates it.
+ * gets published to the app repo, and the unit test validates it.
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -48,7 +48,7 @@ const section = lexicon("club.exquisitecorpse.section", "A drawn third of an exq
   type: "record",
   key: "any",
   description:
-    "One drawn third. Guest drawings live in the club repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
+    "One drawn third. Guest drawings live in the app repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
   record: {
     type: "object",
     required: ["type", "title", "drawing", "createdAt"],
