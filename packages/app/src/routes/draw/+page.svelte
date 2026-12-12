@@ -125,7 +125,7 @@
       siblings = panels;
       title = words;
     } catch (cause) {
-      failed = cause instanceof Error ? cause.message : "couldn't fetch the other thirds";
+      failed = cause instanceof Error ? cause.message : "couldn't load the other sections";
     } finally {
       loading = false;
     }
@@ -168,7 +168,7 @@
         stuck = true; // offer the link instead
       }
     } catch (cause) {
-      failed = cause instanceof Error ? cause.message : "that didn't save — try again?";
+      failed = cause instanceof Error ? cause.message : "that didn't save. try again?";
     } finally {
       saving = false;
     }
@@ -210,7 +210,7 @@
       <p>{pausedMessage(data.site)} <a class="squiggle" href="/gallery">see the gallery</a></p>
     </div>
   {:else if step === "pick" || !section}
-    <h1>pick a third</h1>
+    <h1>pick a section</h1>
     <div class="paper sheet pick">
       {#each TYPES as type (type)}
         <button onclick={() => pick(type)}>{LABELS[type]}</button>
@@ -260,7 +260,7 @@
             size={Math.max(8, (artist || rememberedArtist).length)}
           />
         {/if}
-        <button class="circled" type="submit" disabled={saving}><Swap labels={["reveal", "…"]} active={saving ? 1 : 0} /> <Arrow /><Circled /></button>
+        <button class="circled" type="submit" disabled={saving}><Swap labels={["save", "…"]} active={saving ? 1 : 0} /> <Arrow /><Circled /></button>
       </form>
       <button class="squiggle mono-link" onclick={() => (step = "draw")}><Arrow back />keep drawing</button>
     {/if}
@@ -269,7 +269,7 @@
   {#if !paused && corpseId && stuck}
     <div class="below">
       <button class="squiggle mono-link" onclick={restart}>draw another</button>
-      <a class="circled done" href={`/c/${corpseId}`}>meet it <Arrow /><Circled /></a>
+      <a class="circled done" href={`/c/${corpseId}`}>see it <Arrow /><Circled /></a>
     </div>
   {/if}
 </main>

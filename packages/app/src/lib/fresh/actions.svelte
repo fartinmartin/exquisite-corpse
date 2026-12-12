@@ -135,7 +135,7 @@
 </p>
 {#if askSignIn && !viewer.user}
   <div class="ask mono">
-    <p>liking is saved in your own atproto account, so sign in to like.</p>
+    <p>sign in to like.</p>
     <SignIn returnTo={`${location.pathname}${location.search}`} oncancel={() => (askSignIn = false)} autofocus />
   </div>
 {/if}

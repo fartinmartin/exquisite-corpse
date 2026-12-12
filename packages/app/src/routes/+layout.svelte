@@ -191,7 +191,7 @@
         {/each}
       </a>
       <nav>
-        <a class="squiggle" href="/gallery" aria-current={looking ? "page" : undefined}>look</a>
+        <a class="squiggle" href="/gallery" aria-current={looking ? "page" : undefined}>gallery</a>
         <!-- the one call to action, on every page -->
         <!-- no href while you're there: it would only ask to leave, then stay -->
         <a class="circled cta" href={drawing ? undefined : "/draw"} aria-current={drawing ? "page" : undefined}>draw<Circled pencil /></a>

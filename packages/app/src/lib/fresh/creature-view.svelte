@@ -97,7 +97,7 @@
   });
 
   /**
-   * Deals a random creature, which comes in from `from`: the side the finger
+   * Deals a random corpse, which comes in from `from`: the side the finger
    * (or arrow key) brings it from, or either one for the button.
    */
   async function another(from: Side = Math.random() < 0.5 ? "left" : "right") {
@@ -154,7 +154,7 @@
         <button class="stamp" style:--r="1.5deg" onclick={replay} disabled={replaying} aria-label="replay: watch it being drawn">
           <Swap labels={["replay", "…"]} active={replaying ? 1 : 0} />
         </button>
-        <button class="stamp" style:--r="-1.5deg" onclick={() => another()} disabled={dealing} aria-label="a random creature" aria-keyshortcuts="ArrowLeft ArrowRight">
+        <button class="stamp" style:--r="-1.5deg" onclick={() => another()} disabled={dealing} aria-label="a random corpse" aria-keyshortcuts="ArrowLeft ArrowRight">
           <Swap labels={["random", "…"]} active={dealing ? 1 : 0} />
         </button>
       </Actions>

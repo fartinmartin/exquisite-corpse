@@ -11,15 +11,14 @@
 
 <div class="middle">
   <div class="paper door">
-    <p class="mono eyebrow">the club's own door</p>
     {#if signedInAs}
-      <h1>not this account</h1>
+      <h1>not an admin</h1>
       <p class="mono">{signedInAs} isn't on the admin list.</p>
       <form method="POST" action="/logout?return=/admin">
         <button class="stamp" type="submit">sign out</button>
       </form>
     {:else}
-      <h1>who's there?</h1>
+      <h1>admin sign-in</h1>
       <SignIn returnTo="/admin" autofocus />
     {/if}
   </div>
@@ -38,10 +37,6 @@
     gap: 12px;
     width: min(100%, 460px);
     padding: 22px 26px 26px;
-  }
-
-  .eyebrow {
-    margin: 0;
   }
 
   h1 {

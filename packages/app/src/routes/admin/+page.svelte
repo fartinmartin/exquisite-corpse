@@ -96,16 +96,16 @@
     </div>
 
     <div class="cell">
-      <p class="mono eyebrow">at a glance</p>
+      <p class="mono eyebrow">totals</p>
       <div class="stats">
         <a class="stat" href="/admin/browse?c=corpses"
-          ><span class="n">{counts.creatures}</span><span class="k">creatures</span></a
+          ><span class="n">{counts.creatures}</span><span class="k">corpses</span></a
         >
         <a class="stat" href="/admin/browse"><span class="n">{counts.sections}</span><span class="k">sections</span></a>
         <a class="stat" class:attention={counts.hidden > 0} href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
-        <a class="stat" href="/admin/browse?s=likes"><span class="n">{counts.hearts}</span><span class="k">hearts</span></a>
+        <a class="stat" href="/admin/browse?s=likes"><span class="n">{counts.hearts}</span><span class="k">likes</span></a>
       </div>
     </div>
   </section>
@@ -117,7 +117,7 @@
   <div class="cards">
     <section class="paper card">
       <p class="mono eyebrow">browse</p>
-      <p class="card-note">{counts.sections} sections ▪ {counts.creatures} creatures</p>
+      <p class="card-note">{counts.sections} sections ▪ {counts.creatures} corpses</p>
       <div class="thumbs">
         {#each newest as item (item.id)}
           <a href={browseHref("corpses", item.id)}
@@ -152,7 +152,7 @@
     <section class="paper card">
       <p class="mono eyebrow">data check</p>
       <p class="card-note">
-        checks that every corpse still shows all three of its thirds. read-only.
+        checks that every corpse has all three sections. read-only.
       </p>
       <a class="squiggle more" href="/admin/health">open the check</a>
     </section>

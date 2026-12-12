@@ -19,7 +19,7 @@
 
 <Seo
   title={`${section.title} by ${section.handle ? `@${section.handle}` : section.artist}`}
-  description={`a ${LABELS[section.type]} third of an exquisite corpse!`}
+  description={`the ${LABELS[section.type]} section of an exquisite corpse!`}
   image={ogImage("sections", section, page.url.origin)}
 />
 

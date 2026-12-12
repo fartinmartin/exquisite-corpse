@@ -16,7 +16,7 @@
   const PAPERS = ["dots", "graph", "ruled", "scuffs"] as const;
 
   const PARTS: { value: Part; label: string }[] = [
-    { value: "corpses", label: "creatures" },
+    { value: "corpses", label: "corpses" },
     { value: "top", label: "tops" },
     { value: "mid", label: "middles" },
     { value: "bot", label: "bottoms" },

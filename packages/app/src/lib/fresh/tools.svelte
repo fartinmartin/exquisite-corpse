@@ -90,7 +90,7 @@
       class:big
       style:--c={colour}
       aria-pressed={drawState.color === colour}
-      aria-label={`colour ${index + 1}`}
+      aria-label={`color ${index + 1}`}
       data-key={!big && index < 9 ? String(index + 1) : undefined}
       onclick={() => (drawState.color = colour)}
     ></button>
@@ -99,7 +99,7 @@
 {/snippet}
 
 {#snippet addColour(label: string)}
-  <button class="word add" aria-label="add a colour" onclick={() => colorInput?.click()}>{label}</button>
+  <button class="word add" aria-label="add a color" onclick={() => colorInput?.click()}>{label}</button>
   <input
     type="color"
     class="hidden-input"
@@ -148,16 +148,16 @@
     aria-label="drawing tools"
     aria-orientation={rail ? "vertical" : "horizontal"}
   >
-    <button class="grip" aria-label={tucked ? "show the tools" : "tuck the tools away"} aria-expanded={!tucked} onclick={() => ((tucked = !tucked), (sheetOpen = false))}>
+    <button class="grip" aria-label={tucked ? "show tools" : "hide tools"} aria-expanded={!tucked} onclick={() => ((tucked = !tucked), (sheetOpen = false))}>
       <span aria-hidden="true"></span>
     </button>
 
     {#if sheetOpen && !tucked}
-      <div class="panel" role="group" aria-label="colour and size">
+      <div class="panel" role="group" aria-label="color and size">
         <div class="panel-row colours">{@render palette(true)}</div>
         <label class="panel-row size">{@render sizeControl()}</label>
         <div class="panel-row">
-          {@render addColour("+ colour")}
+          {@render addColour("+ color")}
           <button class="word" onclick={() => drawState.redo()} disabled={!drawState.canRedo}>redo</button>
           <button class="word" onclick={() => drawState.clear()} disabled={drawState.empty}>clear</button>
           {#if rail}
@@ -173,7 +173,7 @@
       <button
         class="swatch"
         style:--c={drawState.mode === "erase" ? "#fff" : drawState.color}
-        aria-label="colour and size"
+        aria-label="color and size"
         aria-expanded={sheetOpen}
         onclick={() => (sheetOpen = !sheetOpen)}
       ><span style:--s="{Math.max(8, drawState.size * 2.6)}px"></span></button>
@@ -191,14 +191,14 @@
 <div class="tools" class:touchy={coarse.current} role="toolbar" aria-label="drawing tools">
   <span class="group">{@render modes()}</span>
 
-  <span class="group colours" role="group" aria-label="colour">
+  <span class="group colours" role="group" aria-label="color">
     {#each drawState.colors as colour, index (colour)}
       <button
         class="scribble"
         style:--c={colour}
         style:--tilt="{((index * 7) % 9) - 4}deg"
         aria-pressed={drawState.color === colour}
-        aria-label={`colour ${index + 1}`}
+        aria-label={`color ${index + 1}`}
         data-key={index < 9 ? String(index + 1) : undefined}
         onclick={() => (drawState.color = colour)}
       >

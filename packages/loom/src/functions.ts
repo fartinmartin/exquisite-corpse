@@ -9,7 +9,7 @@ import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionR
 export class DrawingTooLargeError extends Error {
   override readonly name = "DrawingTooLargeError";
   constructor(readonly kb: number) {
-    super(`drawing is too large to save (${kb} KB, limit ${Math.round(MAX_DRAWING_BYTES / 1000)} KB)`);
+    super(`that drawing is too big to save (${kb} kb, limit ${Math.round(MAX_DRAWING_BYTES / 1000)} kb)`);
   }
 }
 

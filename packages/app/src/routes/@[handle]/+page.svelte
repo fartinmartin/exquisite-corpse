@@ -12,14 +12,14 @@
 
 <Seo
   title={`@${artist.handle}`}
-  description={`drawings by @${artist.handle} in the exquisite corpse club.`}
+  description={`sections drawn by @${artist.handle}.`}
 />
 
 <main class="artist">
   <header>
     <p class="mono eyebrow">artist</p>
     <h1>@{artist.handle}</h1>
-    <p class="count mono">{artist.sections.length} {artist.sections.length === 1 ? "third" : "thirds"}</p>
+    <p class="count mono">{artist.sections.length} {artist.sections.length === 1 ? "section" : "sections"}</p>
   </header>
 
   {#if artist.sections.length}

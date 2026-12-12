@@ -6,7 +6,7 @@ import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
   const binding = cookies.get(LOOM_OAUTH_BINDING_COOKIE);
-  if (binding === undefined) error(400, "this sign-in didn't start in this browser; start again");
+  if (binding === undefined) error(400, "this sign-in didn't start in this browser. try again");
 
   const { oauth } = await getLoom();
   const signedIn = await oauth.callback(url.searchParams, { binding });

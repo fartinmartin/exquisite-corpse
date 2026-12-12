@@ -125,7 +125,7 @@ describe("siblings", () => {
     expect(bot.title.split(" ")).toContain(third);
   });
 
-  it("refuses a sibling of the wrong third without saving anything", async () => {
+  it("refuses a sibling of the other section without saving anything", async () => {
     const { client } = await setup();
     const before = (await client.Sections.list({ limit: 100 })).items;
     const top = before.find((item) => item.type === "top")!;
@@ -138,7 +138,7 @@ describe("siblings", () => {
         drawingJson: drawing("bot"),
         siblings: { mid: top.uri },
       }),
-    ).rejects.toThrow("wrong third");
+    ).rejects.toThrow("other sections is missing");
     expect((await client.Sections.list({ limit: 100 })).items).toHaveLength(before.length);
   });
 });
@@ -162,7 +162,7 @@ describe("drawing size", () => {
     const before = repos.get(APP)!.blobs.length;
     await expect(
       client.Sections.draw(APP, { type: "top", title: "huge", artist: "", drawingJson: JSON.stringify(big) }),
-    ).rejects.toThrow(/too large/);
+    ).rejects.toThrow(/too big/);
     expect(repos.get(APP)!.blobs.length).toBe(before);
     await expect(
       client.Sections.draw(APP, { type: "top", title: "ok", artist: "", drawingJson: drawing("top") }),

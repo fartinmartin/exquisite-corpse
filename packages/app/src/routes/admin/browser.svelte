@@ -357,7 +357,7 @@
 
   {#if collection === "sections"}
     <div class="sheet-group">
-      <p class="mono label">third</p>
+      <p class="mono label">type</p>
       <div class="sheet-chips">
         {#each TYPES as option (option)}
           <Chip

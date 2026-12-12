@@ -7,7 +7,7 @@ import type { RequestHandler } from "./$types";
 /** Start sign-in: `/login?handle=alice.bsky.social&return=/gallery`. */
 export const GET: RequestHandler = async ({ url, cookies }) => {
   const handle = (url.searchParams.get("handle") ?? "").trim().replace(/^@/, "");
-  if (!handle) error(400, "enter your atproto handle");
+  if (!handle) error(400, "enter your handle");
 
   const { oauth } = await getLoom();
   // Binds the flow to this browser: the callback must present the same cookie.

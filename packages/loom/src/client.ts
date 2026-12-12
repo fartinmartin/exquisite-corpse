@@ -15,13 +15,13 @@ export type Siblings = Partial<Record<SectionType, string>>;
 export class SiblingSectionError extends Error {
   override readonly name = "SiblingSectionError";
   constructor(readonly uri: string) {
-    super(`sibling section ${uri} is the wrong third`);
+    super("one of the other sections is missing. start over?");
   }
 }
 
 /** One random word from each section title, the live site's corpse naming. */
 function mashupTitle(titles: string[], random: () => number): string {
-  const fallbacks = ["the", "strange", "creature"];
+  const fallbacks = ["the", "strange", "corpse"];
   return titles
     .map((title, index) => {
       const words = title.trim().split(/\s+/).filter(Boolean);

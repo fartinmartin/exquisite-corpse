@@ -19,7 +19,7 @@
 <form class="sign-in" method="GET" action="/login">
   <input type="hidden" name="return" value={returnTo} />
   <label>
-    <span class="mono">your atproto handle</span>
+    <span class="mono">your handle</span>
     <input
       name="handle"
       bind:this={field}

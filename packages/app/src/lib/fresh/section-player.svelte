@@ -84,7 +84,7 @@
     failed = false;
     try {
       const next = to > 0 ? load(creatures[to - 1].id) : null;
-      // fold up what's open first; the next creature unfolds from the same sheet
+      // fold up what's open first; the next corpse unfolds from the same sheet
       if (open) await new Promise<void>((resolve) => ((whenFolded = resolve), (open = false)));
       if (next) {
         const corpse = await next;
@@ -140,7 +140,7 @@
     class="stamp step prev"
     onclick={() => go(step - 1)}
     disabled={step === 0 || busy}
-    aria-label={step === 1 ? "back to the third on its own" : "previous creature"}
+    aria-label={step === 1 ? "back to the section" : "previous corpse"}
     aria-keyshortcuts="ArrowLeft"
   >
     <Arrow back />
@@ -170,7 +170,7 @@
     class="stamp step next"
     onclick={() => go(step + 1)}
     disabled={step === last || busy}
-    aria-label="next creature"
+    aria-label="next corpse"
     aria-keyshortcuts="ArrowRight"
   >
     <Arrow />
@@ -178,14 +178,14 @@
 
   <p class="caption mono" aria-live="polite">
     {#if failed}
-      couldn't unfold that one, try again?
+      couldn't load that one, try again?
     {:else if current}
       in <a class="squiggle" href={current.href}>{current.title}</a>
       <span class="count">{step} of {last}</span>
     {:else if last > 0}
-      in {last} {last === 1 ? "creature" : "creatures"}<span class="touch">, <span class="together">swipe to see {last === 1 ? "it" : "them"}</span></span>
+      in {last} {last === 1 ? "corpse" : "corpses"}<span class="touch">, <span class="together">swipe to see {last === 1 ? "it" : "them"}</span></span>
     {:else}
-      not in a creature yet
+      not in a corpse yet
     {/if}
   </p>
 </div>

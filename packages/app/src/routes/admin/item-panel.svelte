@@ -190,7 +190,7 @@
             deletes this corpse. its sections stay.
           {:else if count}
             deletes this section. the {count === 1 ? "corpse" : `${count} corpses`} it's in
-            {count === 1 ? "stays" : "stay"}, with that third left empty.
+            {count === 1 ? "stays" : "stay"}, with that section left empty.
           {:else}
             deletes this section. it isn't in any corpse.
           {/if}

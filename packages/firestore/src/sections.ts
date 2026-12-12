@@ -23,7 +23,7 @@ export class SectionNotFoundError extends errore.createTaggedError({
 
 export class SiblingSectionError extends errore.createTaggedError({
   name: "SiblingSectionError",
-  message: "Sibling section $id is missing or the wrong type",
+  message: "one of the other sections is missing. start over?",
 }) {}
 
 export class FirestoreError extends errore.createTaggedError({
@@ -33,7 +33,7 @@ export class FirestoreError extends errore.createTaggedError({
 
 export class DrawingTooLargeError extends errore.createTaggedError({
   name: "DrawingTooLargeError",
-  message: "Drawing is too large to store ($kb KB, limit $limit KB)",
+  message: "that drawing is too big to save ($kb kb, limit $limit kb)",
 }) {}
 
 export interface SaveInput {
@@ -214,7 +214,7 @@ export async function save(
   for (const type of siblingTypes) {
     const id = input.siblings[type];
     if (!id) continue;
-    if (siblingRecords.get(id)?.get("type") !== type) return new SiblingSectionError({ id });
+    if (siblingRecords.get(id)?.get("type") !== type) return new SiblingSectionError();
   }
 
   const corpseRef = db().collection("corpses").doc();

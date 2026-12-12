@@ -58,7 +58,7 @@ Only rows that are not plain KEEPs are listed in full. KEEPs are collapsed to a 
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/+layout.svelte:194` | look | REWRITE | renames the original 'gallery' (page title, seo title and the draw page's own 'see the gallery' still say gallery). Proposal: gallery |
+| `routes/+layout.svelte:194` | look | REWRITE, done | renames the original 'gallery' (page title, seo title and the draw page's own 'see the gallery' still say gallery). Proposal: gallery |
 
 Worth noting among the KEEPs:
 
@@ -78,7 +78,7 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `lib/fresh/creature-view.svelte:157` | random (button), aria-label 'a random creature' | REWRITE | 'creature' is new vocabulary (see D1). Proposal: aria-label 'a random corpse' |
+| `lib/fresh/creature-view.svelte:157` | random (button), aria-label 'a random creature' | REWRITE, done | 'creature' is new vocabulary (see D1). Proposal: aria-label 'a random corpse' |
 
 Worth noting among the KEEPs:
 
@@ -92,14 +92,14 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/@[handle]/[rkey]/+page.svelte:22` | a {top} third of an exquisite corpse! | REWRITE | 'third' is new vocabulary. Proposal: the {top} section of an exquisite corpse! |
-| `lib/fresh/section-player.svelte:143` | aria-label 'back to the third on its own' / 'previous creature' | REWRITE | 'third', 'creature'. Proposal: 'back to the section' / 'previous corpse' |
-| `lib/fresh/section-player.svelte:173` | aria-label 'next creature' | REWRITE | vocab. Proposal: 'next corpse' |
-| `lib/fresh/section-player.svelte:181` | couldn't unfold that one, try again? | REWRITE | 'unfold' conceit where a plain error will do. Proposal: couldn't load that one, try again? |
-| `lib/fresh/section-player.svelte:186` | in {n} creature(s), swipe to see them/it | REWRITE | vocab. Proposal: in {n} corpse(s), swipe to see them |
-| `lib/fresh/section-player.svelte:188` | not in a creature yet | REWRITE | vocab. Proposal: not in a corpse yet |
-| `routes/@[handle]/+page.svelte:15` | drawings by @{handle} in the exquisite corpse club. | REWRITE | 'in the club' makes the app a place you're a member of. Proposal: sections drawn by @{handle}. |
-| `routes/@[handle]/+page.svelte:22` | {n} third(s) | REWRITE | vocab. Proposal: {n} section(s) |
+| `routes/@[handle]/[rkey]/+page.svelte:22` | a {top} third of an exquisite corpse! | REWRITE, done | 'third' is new vocabulary. Proposal: the {top} section of an exquisite corpse! |
+| `lib/fresh/section-player.svelte:143` | aria-label 'back to the third on its own' / 'previous creature' | REWRITE, done | 'third', 'creature'. Proposal: 'back to the section' / 'previous corpse' |
+| `lib/fresh/section-player.svelte:173` | aria-label 'next creature' | REWRITE, done | vocab. Proposal: 'next corpse' |
+| `lib/fresh/section-player.svelte:181` | couldn't unfold that one, try again? | REWRITE, done | 'unfold' conceit where a plain error will do. Proposal: couldn't load that one, try again? |
+| `lib/fresh/section-player.svelte:186` | in {n} creature(s), swipe to see them/it | REWRITE, done | vocab. Proposal: in {n} corpse(s), swipe to see them |
+| `lib/fresh/section-player.svelte:188` | not in a creature yet | REWRITE, done | vocab. Proposal: not in a corpse yet |
+| `routes/@[handle]/+page.svelte:15` | drawings by @{handle} in the exquisite corpse club. | REWRITE, done | 'in the club' makes the app a place you're a member of. Proposal: sections drawn by @{handle}. |
+| `routes/@[handle]/+page.svelte:22` | {n} third(s) | REWRITE, done | vocab. Proposal: {n} section(s) |
 
 ### actions under a drawing (lib/fresh/actions.svelte)
 
@@ -107,7 +107,7 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `lib/fresh/actions.svelte:138` | liking is saved in your own atproto account, so sign in to like. | REWRITE | explains the architecture in a place that wants one verb, and names atproto. Proposal: sign in to like. |
+| `lib/fresh/actions.svelte:138` | liking is saved in your own atproto account, so sign in to like. | REWRITE, done | explains the architecture in a place that wants one verb, and names atproto. Proposal: sign in to like. |
 
 ### sign-in (lib/fresh/sign-in.svelte, login, oauth, session)
 
@@ -115,9 +115,9 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `lib/fresh/sign-in.svelte:22` | your atproto handle | REWRITE | protocol jargon in the label. Proposal: your handle (placeholder already shows you.bsky.social) |
-| `routes/login/+server.ts:10` | enter your atproto handle | REWRITE | Proposal: enter your handle |
-| `routes/oauth/callback/+server.ts:9` | this sign-in didn't start in this browser; start again | REWRITE | semicolon, stiff. Proposal: this sign-in didn't start in this browser. try again |
+| `lib/fresh/sign-in.svelte:22` | your atproto handle | REWRITE, done | protocol jargon in the label. Proposal: your handle (placeholder already shows you.bsky.social) |
+| `routes/login/+server.ts:10` | enter your atproto handle | REWRITE, done | Proposal: enter your handle |
+| `routes/oauth/callback/+server.ts:9` | this sign-in didn't start in this browser; start again | REWRITE, done | semicolon, stiff. Proposal: this sign-in didn't start in this browser. try again |
 
 ### gallery (routes/gallery/+page.svelte)
 
@@ -125,7 +125,7 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/gallery/+page.svelte:19` | creatures (filter) | REWRITE | vocab; original filter was 'full corpses'. Proposal: corpses |
+| `routes/gallery/+page.svelte:19` | creatures (filter) | REWRITE, done | vocab; original filter was 'full corpses'. Proposal: corpses |
 
 Worth noting among the KEEPs:
 
@@ -139,11 +139,11 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/draw/+page.svelte:213` | pick a third | REWRITE | 'third'. Original: 'pick a section to start drawing!'. Proposal: pick a section |
-| `routes/draw/+page.svelte:263` | reveal / … | REWRITE | name-the-drama button. Original: 'save & show me our masterpiece!'. Proposal: save |
-| `routes/draw/+page.svelte:272` | meet it | REWRITE | cutesy. Proposal: see it |
-| `routes/draw/+page.svelte:128` | couldn't fetch the other thirds | REWRITE | 'thirds'. Original: 'could not load sections'. Proposal: couldn't load the other sections |
-| `routes/draw/+page.svelte:171` | that didn't save — try again? | REWRITE | em dash. Proposal: that didn't save. try again? |
+| `routes/draw/+page.svelte:213` | pick a third | REWRITE, done | 'third'. Original: 'pick a section to start drawing!'. Proposal: pick a section |
+| `routes/draw/+page.svelte:263` | reveal / … | REWRITE, done | name-the-drama button. Original: 'save & show me our masterpiece!'. Proposal: save |
+| `routes/draw/+page.svelte:272` | meet it | REWRITE, done | cutesy. Proposal: see it |
+| `routes/draw/+page.svelte:128` | couldn't fetch the other thirds | REWRITE, done | 'thirds'. Original: 'could not load sections'. Proposal: couldn't load the other sections |
+| `routes/draw/+page.svelte:171` | that didn't save — try again? | REWRITE, done | em dash. Proposal: that didn't save. try again? |
 
 Worth noting among the KEEPs:
 
@@ -156,11 +156,11 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `lib/fresh/tools.svelte:93,201` | aria-label 'colour {n}' | REWRITE | British spelling; the original UI says 'color'. Proposal: color {n} |
-| `lib/fresh/tools.svelte:102` | aria-label 'add a colour' | REWRITE | spelling. Proposal: add color |
-| `lib/fresh/tools.svelte:160` | + colour | REWRITE | spelling. Proposal: + color |
-| `lib/fresh/tools.svelte:156,176,194` | aria-label 'colour and size' / 'colour' | REWRITE | spelling. Proposal: color and size / color |
-| `lib/fresh/tools.svelte:151` | aria-label 'show the tools' / 'tuck the tools away' | REWRITE | 'tuck away' is twee. Proposal: show tools / hide tools |
+| `lib/fresh/tools.svelte:93,201` | aria-label 'colour {n}' | REWRITE, done | British spelling; the original UI says 'color'. Proposal: color {n} |
+| `lib/fresh/tools.svelte:102` | aria-label 'add a colour' | REWRITE, done | spelling. Proposal: add color |
+| `lib/fresh/tools.svelte:160` | + colour | REWRITE, done | spelling. Proposal: + color |
+| `lib/fresh/tools.svelte:156,176,194` | aria-label 'colour and size' / 'colour' | REWRITE, done | spelling. Proposal: color and size / color |
+| `lib/fresh/tools.svelte:151` | aria-label 'show the tools' / 'tuck the tools away' | REWRITE, done | 'tuck away' is twee. Proposal: show tools / hide tools |
 
 ### draw/section validation and server errors (reach the UI)
 
@@ -168,8 +168,8 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `packages/firestore/src/sections.ts:26` | Sibling section $id is missing or the wrong type | REWRITE | capitalised, leaks an id, shows in the draw page's error line via draw.remote.ts:85. Proposal: one of the other sections is missing. start over? |
-| `packages/firestore/src/sections.ts:36` | Drawing is too large to store ($kb KB, limit $limit KB) | REWRITE | capitalised, internal tone, shows via draw.remote.ts:86. Proposal: that drawing is too big to save ({kb} kb, limit {limit} kb) |
+| `packages/firestore/src/sections.ts:26` | Sibling section $id is missing or the wrong type | REWRITE, done | capitalised, leaks an id, shows in the draw page's error line via draw.remote.ts:85. Proposal: one of the other sections is missing. start over? |
+| `packages/firestore/src/sections.ts:36` | Drawing is too large to store ($kb KB, limit $limit KB) | REWRITE, done | capitalised, internal tone, shows via draw.remote.ts:86. Proposal: that drawing is too big to save ({kb} kb, limit {limit} kb) |
 
 ### admin shell and sign-in (routes/admin/+layout.svelte, access.svelte)
 
@@ -177,9 +177,9 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/admin/access.svelte:14` | the club's own door | CUT | the example Martin flagged: a conceit that explains nothing, and 'club' means the app. Proposal: delete the eyebrow |
-| `routes/admin/access.svelte:16` | not this account | REWRITE | 'not X' framing that makes a line out of a plain fact. Proposal: not an admin |
-| `routes/admin/access.svelte:22` | who's there? | REWRITE | doorbell flourish on a login. Original: bare 'password' field and 'log in' button. Proposal: admin sign-in |
+| `routes/admin/access.svelte:14` | the club's own door | CUT, done | the example Martin flagged: a conceit that explains nothing, and 'club' means the app. Proposal: delete the eyebrow |
+| `routes/admin/access.svelte:16` | not this account | REWRITE, done | 'not X' framing that makes a line out of a plain fact. Proposal: not an admin |
+| `routes/admin/access.svelte:22` | who's there? | REWRITE, done | doorbell flourish on a login. Original: bare 'password' field and 'log in' button. Proposal: admin sign-in |
 
 ### admin overview (routes/admin/+page.svelte)
 
@@ -187,11 +187,11 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/admin/+page.svelte:99` | at a glance | REWRITE | small filler eyebrow. Proposal: totals |
-| `routes/admin/+page.svelte:102` | creatures (stat) | REWRITE | elsewhere in admin it's 'corpses'. Proposal: corpses |
-| `routes/admin/+page.svelte:108` | hearts (stat) | REWRITE | the rest of admin says 'likes'. Proposal: likes |
-| `routes/admin/+page.svelte:120` | {n} sections ▪ {n} creatures | REWRITE | vocab. Proposal: {n} sections ▪ {n} corpses |
-| `routes/admin/+page.svelte:155` | checks that every corpse still shows all three of its thirds. read-only. | REWRITE | 'thirds'. Original: 'checks that corpses and sections point at each other correctly. read-only until you repair.' Proposal: checks that every corpse has all three sections. read-only. |
+| `routes/admin/+page.svelte:99` | at a glance | REWRITE, done | small filler eyebrow. Proposal: totals |
+| `routes/admin/+page.svelte:102` | creatures (stat) | REWRITE, done | elsewhere in admin it's 'corpses'. Proposal: corpses |
+| `routes/admin/+page.svelte:108` | hearts (stat) | REWRITE, done | the rest of admin says 'likes'. Proposal: likes |
+| `routes/admin/+page.svelte:120` | {n} sections ▪ {n} creatures | REWRITE, done | vocab. Proposal: {n} sections ▪ {n} corpses |
+| `routes/admin/+page.svelte:155` | checks that every corpse still shows all three of its thirds. read-only. | REWRITE, done | 'thirds'. Original: 'checks that corpses and sections point at each other correctly. read-only until you repair.' Proposal: checks that every corpse has all three sections. read-only. |
 
 ### admin activity, data check, browser, item panel
 
@@ -199,7 +199,7 @@ Worth noting among the KEEPs:
 
 | file:line | string | verdict | why / proposal |
 |---|---|---|---|
-| `routes/admin/browser.svelte:331,345,360,375` | show / view / third / sort (sheet group labels) | REWRITE | 'third' is the only admin label using the new vocabulary. Proposal: type |
+| `routes/admin/browser.svelte:331,345,360,375` | show / view / third / sort (sheet group labels) | REWRITE, done | 'third' is the only admin label using the new vocabulary. Proposal: type |
 
 Worth noting among the KEEPs:
 
@@ -217,3 +217,14 @@ Worth noting among the KEEPs:
 - **D7. `atproto` in the UI.** The sign-in label and the like prompt say `atproto`. Most visitors will not know the word. Either drop it from the UI or write `bluesky` if that is the realistic audience. Recommendation: `your handle`, with the `you.bsky.social` placeholder doing the explaining.
 - **D8. Admin sign-in screen.** Everything on it is a rewrite candidate. The original had one `password` field and a `log in` button; a plain `admin` heading, the sign-in form and the `{handle} isn't on the admin list.` line cover every state.
 - **D9. Spelling.** The original UI uses `color` but its server errors use `not authorised`. Pick US or UK for the whole app; at the moment loom mixes both in the UI (`colour` in the toolbar, `color` in the original and in CSS).
+
+## 5. Applied
+
+Every REWRITE and CUT row above is done. Owner decisions:
+
+- Terminology is corpse / section / gallery everywhere user-visible. The nav label `look` is now `gallery`; the route is unchanged.
+- D1, D2, D3: corpse, section, gallery. D7: `atproto` is gone from user-facing text (sign-in label, like prompt, login error); `your handle` it is.
+- D8: admin sign-in is a plain `admin sign-in` heading and `not an admin`; the eyebrow is deleted along with its unused CSS rule.
+- D9: US spelling in visible copy (`color`). CSS classes and identifiers (`colours`, `creature`, `third`) are untouched.
+- D5: the help modal stays as the existing one-line rule on the pick screen (`someone else has drawn the other two`).
+- Server errors: the audit points at `@ecc/firestore`, but the app imports `@ecc/loom`, so both were reworded. `SiblingSectionError` no longer takes an id (it never showed in the message). The loom fallback title word `creature` is now `corpse`. `loom.test.ts` asserts the new text.
