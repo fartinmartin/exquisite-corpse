@@ -1,4 +1,4 @@
-import { error, redirect } from "@sveltejs/kit";
+import { error } from "@sveltejs/kit";
 import { ECC_OAUTH_BINDING_COOKIE } from "@ecc/loom";
 import { getLoom, handleForDid, warmHandles } from "#lib/server/loom.ts";
 import { safeReturn, setSession, setViewerHint } from "#lib/server/cookies.ts";
@@ -22,11 +22,41 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   await warmHandles([signedIn.did]).catch(() => {});
   const handle = handleForDid(signedIn.did);
   if (handle !== signedIn.did) setViewerHint(cookies, url, handle);
-  const target = safeReturn(signedIn.state);
-  // TEMPORARY (2026-12-12): see hooks.server.ts.
-  console.info(
-    "[oauth-callback]",
-    JSON.stringify({ target, hasState: signedIn.state !== undefined }),
-  );
-  redirect(303, target);
+  return landOn(safeReturn(signedIn.state));
 };
+
+/**
+ * Go to `target` without an HTTP redirect. Netlify appends the request's query
+ * string (state, iss, code) to the `Location` of any redirect that doesn't have a
+ * query of its own, so a clean `redirect(303, "/")` ends up as
+ * `/?state=...&iss=...&code=...` in the address bar. A tiny page that navigates
+ * with `location.replace` keeps the URL clean and drops the callback from
+ * history; the meta refresh covers a browser without JavaScript.
+ */
+function landOn(target: string): Response {
+  const attribute = target
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;");
+  const script = JSON.stringify(target).replaceAll("<", "\\u003c");
+  const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="refresh" content="0;url=${attribute}" />
+    <title>signing in…</title>
+    <style>html { background: #deebff; }</style>
+    <script>location.replace(${script});</script>
+  </head>
+  <body><noscript><a href="${attribute}">continue</a></noscript></body>
+</html>`;
+  return new Response(html, {
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { afterNavigate, onNavigate, replaceState } from "$app/navigation";
+  import { onMount } from "svelte";
+  import { afterNavigate, onNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { logout } from "#lib/auth.remote.ts";
   import DoodleField from "#lib/fresh/doodle-field.svelte";
@@ -42,8 +43,16 @@
   // Close it on navigation, on Escape, and on a click anywhere else.
   afterNavigate(() => {
     closeAccount(!!document.activeElement?.closest(".menu"));
-    // Belt and braces: never leave the authorization server's callback query in the address bar.
-    if (hasOAuthCallback(page.url)) replaceState(stripOAuthParams(page.url.href), page.state);
+  });
+
+  // Belt and braces: never leave the authorization server's callback query in the
+  // address bar. (The callback page lands on a clean URL itself; this covers a
+  // stale link or a redirect that gained the query on the way.) Plain
+  // `history.replaceState` with the router's own state: SvelteKit's `replaceState`
+  // does nothing useful this early on the initial load.
+  onMount(() => {
+    const url = new URL(location.href);
+    if (hasOAuthCallback(url)) history.replaceState(history.state, "", stripOAuthParams(url.href));
   });
 
   /** Where sign-in and sign-out come back to: this page, without any OAuth callback params. */
