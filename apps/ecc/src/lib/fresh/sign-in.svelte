@@ -1,5 +1,6 @@
 <script lang="ts">
   import { login } from "#lib/auth.remote.ts";
+  import HandleInput from "#lib/fresh/handle-input.svelte";
 
   type Props = {
     /** Where to come back to after signing in. */
@@ -22,17 +23,23 @@
   <input {...login.fields.return.as("hidden", returnTo)} />
   <label>
     <span class="mono">your handle</span>
-    <input
-      {...login.fields.handle.as("text")}
-      bind:this={field}
-      placeholder="you.bsky.social"
-      autocomplete="username"
-      autocapitalize="off"
-      spellcheck="false"
-      required
+    <!-- the plain input works alone (no JS, no network); HandleInput only adds suggestions -->
+    <HandleInput
+      bind:field
+      input={{
+        ...login.fields.handle.as("text"),
+        placeholder: "you.bsky.social",
+        autocomplete: "off",
+        autocapitalize: "off",
+        spellcheck: false,
+        required: true,
+      }}
     />
   </label>
-  {#each login.fields.handle.issues() ?? [] as issue}<p class="issue mono" role="alert">
+  {#each login.fields.handle.issues() ?? [] as issue (issue.message)}<p
+      class="issue mono"
+      role="alert"
+    >
       {issue.message}
     </p>{/each}
   <button class="stamp" type="submit">sign in</button>
@@ -61,7 +68,8 @@
     color: var(--ink-soft);
   }
 
-  input[name="handle"] {
+  /* the input lives in HandleInput, so reach it from here */
+  label :global(input[name="handle"]) {
     min-width: 14ch;
     padding: 4px 0;
     font: inherit;
@@ -71,12 +79,12 @@
     transition: border-color 150ms;
   }
 
-  input[name="handle"]:focus {
+  label :global(input[name="handle"]:focus) {
     outline: none;
     border-color: var(--blue);
   }
 
-  input[name="handle"]::placeholder {
+  label :global(input[name="handle"]::placeholder) {
     color: var(--ink-soft);
   }
 </style>
