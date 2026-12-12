@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { ValidationError, asId, nextTid, v, type Ctx } from "@loom-sdk/app";
 import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
-import { assertValidEccRecord } from "./records.js";
+import { RECORD_LEXICONS, assertValidEccRecord } from "./records.js";
 import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionRow } from "./model.js";
 
@@ -197,6 +197,7 @@ export function createFunctions(options: FunctionOptions) {
         collection: SECTION_COLLECTION,
         rkey,
         record,
+        lexicon: RECORD_LEXICONS[SECTION_COLLECTION],
       });
 
       await rememberArtist(ctx, actor.did, options.appDid, createdAt);
@@ -249,6 +250,7 @@ export function createFunctions(options: FunctionOptions) {
         collection: CORPSE_COLLECTION,
         rkey,
         record,
+        lexicon: RECORD_LEXICONS[CORPSE_COLLECTION],
       });
 
       const row = await ctx.db.corpses.insert({
@@ -393,6 +395,7 @@ export function createFunctions(options: FunctionOptions) {
           collection: LIKE_COLLECTION,
           rkey,
           record,
+          lexicon: RECORD_LEXICONS[LIKE_COLLECTION],
         });
         await rememberArtist(ctx, actor.did, options.appDid, createdAt);
         await ctx.db.likes.insert({
