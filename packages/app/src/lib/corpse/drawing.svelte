@@ -34,7 +34,7 @@
 
     const ready: Promise<HTMLCanvasElement | null> = playing
       ? (async () => {
-          // blank straight away, so every third of a creature waits its turn empty
+          // blank straight away, so every section of a corpse waits its turn empty
           const blank = await renderDrawing({ ...data, paths: [] });
           if (controller.signal.aborted) return null;
           blit(target, blank);

@@ -44,7 +44,7 @@
   /*
    * Centring. The pick step centres like any one-sheet page (.middle). The
    * later steps keep the drawing step's top, so the sheet doesn't jump when
-   * the tools give way to the naming sentence (and the third zooms out from
+   * the tools give way to the naming sentence (and the section zooms out from
    * where you drew it). So the draw step is centred by measuring it once.
    */
   let main = $state<HTMLElement>();
@@ -160,8 +160,8 @@
       });
       corpseId = result.corpseId;
       saved = true;
-      // Straight to the creature page: this third zooms into its slot there
-      // (view transition `drawn-third`), then the creature unfolds around it.
+      // Straight to the corpse page: this section zooms into its slot there
+      // (view transition `drawn-section`), then the corpse unfolds around it.
       try {
         await goto(`/c/${result.corpseId}`, { state: { drawn: section } });
       } catch {
@@ -185,7 +185,7 @@
     }
   }
 
-  /** Neighbours: which edge faces the live third, and whether a sliver shows. */
+  /** Neighbours: which edge faces the live section, and whether a sliver shows. */
   function fold(type: SectionType) {
     const here = TYPES.indexOf(section!);
     const there = TYPES.indexOf(type);
@@ -221,7 +221,7 @@
     <div class="paper sheet" data-step={step} bind:this={sheet}>
       {#each TYPES as type (type)}
         {#if type === section}
-          <div class="live" bind:clientWidth={liveWidth} style:--brush={cursor} style:view-transition-name={saving || saved ? "drawn-third" : undefined}><Surface locked={step !== "draw" || loading} /></div>
+          <div class="live" bind:clientWidth={liveWidth} style:--brush={cursor} style:view-transition-name={saving || saved ? "drawn-section" : undefined}><Surface locked={step !== "draw" || loading} /></div>
         {:else}
           {@const { edge, sliver } = fold(type)}
           <Peek {type} drawing={siblings[type]?.drawing} {edge} {sliver} open={false}>
@@ -500,7 +500,7 @@
     }
 
     .draw[data-step="draw"] .sheet {
-      /* as wide as fits under the screen's height (3:1 third + its two slivers) */
+      /* as wide as fits under the screen's height (3:1 section + its two slivers) */
       max-width: min(100%, calc((100svh - 110px) * 3));
     }
 

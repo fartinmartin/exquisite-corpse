@@ -1,25 +1,25 @@
 # Draw page: UI and UX
 
-**Goal:** make drawing a third feel as considered as looking at creatures.
+**Goal:** make drawing a section feel as considered as looking at corpses.
 
 **How we work (2026-11-28):** one question per round. Distinct options on a
 temporary, uncommitted page under `routes/fresh/lab/`, each one usable (a real
 canvas), picked by letter, applied, then the page is deleted. (The workshop was
 committed to `lab` and removed at promotion, on `2027`.)
 
-**Fixed:** the 3:1 third and the saved stroke format, so existing creatures
+**Fixed:** the 3:1 section and the saved stroke format, so existing corpses
 keep working. (Pencil pressure would be the exception: format and thumbnail
 renderer.)
 
 ## Rounds
 
-1. **Look of the controls** (open): colours, brush size, "done", the way back.
+1. **Look of the controls** (open): color, brush size, "done", the way back.
    `lab/tools`; the choices are in the address (`?c=&s=&d=&b=`).
 2. Room: how big the drawing can be (portrait phones, desktop).
 3. The join: what shows of your neighbours, and how easy it is to connect.
-4. Tool layout: dock, rail, colour sheet.
+4. Tool layout: dock, rail, color sheet.
 5. Feel: smoothing, pressure.
-6. The ends: picking a third, signing.
+6. The ends: picking a section, signing.
 
 ## Resume here
 

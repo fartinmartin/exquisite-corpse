@@ -69,7 +69,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     const refs: Partial<Record<SectionType, SectionIndex>> = { [section.type]: section };
     for (const type of SECTION_TYPES) {
       if (type === section.type) continue;
-      // With nothing drawn for a third yet, this drawing fills it too, as the
+      // With nothing drawn for a section yet, this drawing fills it too, as the
       // Firestore site did: the first draws still make a corpse.
       refs[type] = shown[type] ?? (await pickSibling(type, section.uri)) ?? section;
     }
@@ -162,7 +162,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       return page.items.filter((item) => item.uri !== section.uri).slice(0, limit);
     },
 
-    /** A random visible section of one third; L8 replaces the index scan. */
+    /** A random visible section of one type; L8 replaces the index scan. */
     async random(type: SectionType, excludeUri = ""): Promise<SectionIndex | null> {
       return (await appActor.call("randomSibling", { type, excludeUri, includeHidden: false })) as SectionIndex | null;
     },
@@ -221,12 +221,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
   };
 
   const Admin = {
-    async summaries(): Promise<{ sections: number; corpses: number; hidden: number; hearts: number }> {
+    async summaries(): Promise<{ sections: number; corpses: number; hidden: number; likes: number }> {
       return (await appActor.call("summaries", {})) as {
         sections: number;
         corpses: number;
         hidden: number;
-        hearts: number;
+        likes: number;
       };
     },
 
@@ -270,7 +270,7 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     },
 
     /**
-     * The data check: thirds a corpse points at that are gone or changed, and
+     * The data check: sections a corpse points at that are gone or changed, and
      * sections no corpse uses. (Section → corpse links are derived from the
      * corpses' own refs, so there is no second list that could drift.)
      */

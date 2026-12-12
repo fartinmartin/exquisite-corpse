@@ -29,14 +29,14 @@
     flip?: "h" | "v" | null;
     /** Start already open, with no unfold. */
     startOpen?: boolean;
-    /** A view-transition name for the base slot (the third that stays on the desk). */
+    /** A view-transition name for the base slot (the section that stays on the desk). */
     baseName?: string;
     /**
-     * Playback: bump `key` to have the listed thirds blank and redraw
+     * Playback: bump `key` to have the listed sections blank and redraw
      * themselves stroke by stroke, each after its own delay.
      */
-    playback?: { key: number; thirds: Partial<Record<SectionType, { delay: number; duration: number }>> };
-    /** Thirds whose record is gone or changed: a tombstone, not a drawing. */
+    playback?: { key: number; sections: Partial<Record<SectionType, { delay: number; duration: number }>> };
+    /** Sections whose record is gone or changed: a tombstone, not a drawing. */
     tombstones?: SectionType[];
   };
 
@@ -150,12 +150,12 @@
   <div class="panel" data-type={type}>
     <div class="face front" data-crease={creases[type]} data-blank={drawing || tombstone ? undefined : ""}>
       {#if tombstone}
-        <div class="tombstone" role="note" aria-label="this third is gone">
-          <span class="mono">this third</span>
+        <div class="tombstone" role="note" aria-label="this section is gone">
+          <span class="mono">this section</span>
           <span class="was">is gone</span>
         </div>
       {:else if drawing}
-        {@const play = playback?.thirds[type]}
+        {@const play = playback?.sections[type]}
         <Drawing {drawing} replayKey={play ? playback!.key : 0} delay={play?.delay} duration={play?.duration} />
       {/if}
     </div>
@@ -239,8 +239,8 @@
     height: 100%;
   }
 
-  /* a third whose record is gone or changed: a quiet tombstone in the site's
-     own type, not the blank hatching (that is for a third nobody has drawn). */
+  /* a section whose record is gone or changed: a quiet tombstone in the site's
+     own type, not the blank hatching (that is for a section nobody has drawn). */
   .front {
     container-type: inline-size;
   }
@@ -272,8 +272,8 @@
     color: var(--ink);
   }
 
-  /* a third nobody has drawn here (e.g. a section page before it unfolds
-     into a creature): the draw page's "someone else's third" hatching */
+  /* a section nobody has drawn here (e.g. a section page before it unfolds
+     into a corpse): the draw page's "someone else's section" hatching */
   .front[data-blank] {
     background: repeating-linear-gradient(-45deg, var(--fold, #deebff) 0 6px, var(--paper, #fff) 6px 12px);
   }
@@ -283,7 +283,7 @@
     border-top: 2px solid var(--light-blue);
   }
 
-  /* panels overlap by a pixel so no seam shows between thirds */
+  /* panels overlap by a pixel so no seam shows between sections */
   [data-type="mid"] > .face,
   [data-type="bot"] > .face {
     top: -1px;
@@ -291,7 +291,7 @@
 
   /*
    * Creases are drawn over the drawing, not as a border (a border pushes the
-   * drawing down and shows white dashes on coloured backgrounds). A valley
+   * drawing down and shows white dashes on colored backgrounds). A valley
    * reads as a soft dark line; a mountain as a faint ridge of light.
    */
   .front[data-crease]::after {

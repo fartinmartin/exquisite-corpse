@@ -82,7 +82,7 @@ describe("the memory backend", () => {
 });
 
 describe("the first draws", () => {
-  it("fills the thirds nobody has drawn yet with your own", async () => {
+  it("fills the sections nobody has drawn yet with your own", async () => {
     const env = await createMemoryBackend({ appDid: APP });
     const client = createClient(env.backend, { appDid: APP });
 
@@ -102,7 +102,7 @@ describe("the first draws", () => {
 });
 
 describe("siblings", () => {
-  it("assembles the corpse from the thirds shown while drawing and names it from their titles", async () => {
+  it("assembles the corpse from the sections shown while drawing and names it from their titles", async () => {
     const { client } = await setup(5);
     const shown = (await client.Sections.list({ limit: 100 })).items;
     const mid = shown.filter((item) => item.type === "mid").at(-1)!;
@@ -209,7 +209,7 @@ describe("deleting an artist's section", () => {
 });
 
 describe("the data check", () => {
-  it("reports broken thirds and unused sections, with no section-to-corpse list to drift", async () => {
+  it("reports broken section refs and unused sections, with no section-to-corpse list to drift", async () => {
     const { client } = await setup();
     const check = await client.Admin.dataCheck();
     expect(check).not.toHaveProperty("featuredIn");
@@ -308,7 +308,7 @@ describe("hidden and deleted drawings", () => {
   const keyOf = async (client: Awaited<ReturnType<typeof setup>>["client"], uri: string) =>
     (await client.Corpses.list({ limit: 100, includeHidden: true })).items.find((item) => item.uri === uri)!.panelKey;
 
-  it("changes the corpse's image key when a third is deleted", async () => {
+  it("changes the corpse's image key when a section is deleted", async () => {
     const { client } = await setup();
     const { corpse, top } = await featured(client);
 
@@ -318,7 +318,7 @@ describe("hidden and deleted drawings", () => {
     expect((await client.Corpses.detail(corpse.uri))!.panelKey).toBe(key);
   });
 
-  it("never shows a hidden third to the public, even if its corpse is unhidden on its own", async () => {
+  it("never shows a hidden section to the public, even if its corpse is unhidden on its own", async () => {
     const { client } = await setup();
     const { corpse, top } = await featured(client);
 
@@ -334,7 +334,7 @@ describe("hidden and deleted drawings", () => {
 });
 
 describe("more by", () => {
-  it("lists only the same guest's other sections, of any third", async () => {
+  it("lists only the same guest's other sections, of any type", async () => {
     const { client } = await setup(10);
     const all = (await client.Sections.list({ limit: 100 })).items;
     const section = all.find((item) => item.artist === "anon-b")!;

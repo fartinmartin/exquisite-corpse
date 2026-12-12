@@ -1,6 +1,6 @@
 /**
  * Turns a section thumbnail into a faint sky-blue watermark for the
- * background doodles: everything that isn't the drawing's background colour,
+ * background doodles: everything that isn't the drawing's background color,
  * in blue. Done once per section, in the browser.
  */
 
@@ -37,7 +37,7 @@ async function run(src: string): Promise<string> {
   ctx.drawImage(image, 0, 0, W, H);
   const { data } = ctx.getImageData(0, 0, W, H);
 
-  // the background is the most common colour (coarsely quantised)
+  // the background is the most common color (coarsely quantized)
   const counts = new Map<number, number>();
   for (let i = 0; i < data.length; i += 16) {
     const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);

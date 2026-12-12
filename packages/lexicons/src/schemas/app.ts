@@ -66,7 +66,7 @@ export const CorpseIndexSchema = v.object({
   likes: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
   /** The section URIs its record pins. */
   refs: v.optional(v.object({ top: v.string(), mid: v.string(), bot: v.string() })),
-  /** Changes whenever what the public sees in any third changes; part of image URLs. */
+  /** Changes whenever what the public sees in any section changes; part of image URLs. */
   panelKey: v.optional(v.string()),
 });
 

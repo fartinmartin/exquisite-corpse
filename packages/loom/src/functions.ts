@@ -59,7 +59,7 @@ export function toCorpse(row: CorpseRow): CorpseIndex {
   };
 }
 
-/** A hash of what the public sees in each third: the section's CID, or nothing. */
+/** A hash of what the public sees in each section: the section's CID, or nothing. */
 function panelKey(row: CorpseRow, find: (uri: string) => SectionRow | undefined): string {
   const seen = [
     [row.topUri, row.topCid],
@@ -572,7 +572,7 @@ export function createFunctions(options: FunctionOptions) {
     input: {},
     handler: async (ctx) => {
       const { sections: allSections, corpses: allCorpses, likes: allLikes } = ctx.db;
-      const [sections, corpses, hiddenSections, hiddenCorpses, hearts, sectionRows, corpseRows] = await Promise.all([
+      const [sections, corpses, hiddenSections, hiddenCorpses, likes, sectionRows, corpseRows] = await Promise.all([
         allSections.where({}).count(),
         allCorpses.where({}).count(),
         allSections.where({ hidden: true }).count(),
@@ -582,7 +582,7 @@ export function createFunctions(options: FunctionOptions) {
         allCorpses.where({}).collect(),
       ]);
       const legacy = [...sectionRows, ...corpseRows].reduce((total, row) => total + row.legacyLikes, 0);
-      return { sections, corpses, hidden: hiddenSections + hiddenCorpses, hearts: legacy + hearts };
+      return { sections, corpses, hidden: hiddenSections + hiddenCorpses, likes: legacy + likes };
     },
   });
 

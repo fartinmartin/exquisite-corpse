@@ -54,7 +54,7 @@ const CID = "bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm";
 const TID = "3jzfcijpj2z2a";
 const createdAt = new Date("2026-12-10T12:00:00.000Z").toISOString();
 
-const sectionUri = (third: string) => `at://${DID}/club.exquisitecorpse.section/${third}`;
+const sectionUri = (section: string) => `at://${DID}/club.exquisitecorpse.section/${section}`;
 
 const sectionRecord: SectionRecord = {
   $type: "club.exquisitecorpse.section",
@@ -70,7 +70,7 @@ const corpseRecord: CorpseRecord = {
   top: { uri: sectionUri(TID), cid: CID },
   mid: { uri: sectionUri("3jzfcijpj2z2b"), cid: CID },
   bot: { uri: sectionUri("3jzfcijpj2z2c"), cid: CID },
-  title: "sunday creature",
+  title: "sunday corpse",
   createdAt,
 };
 
@@ -94,7 +94,7 @@ describe("generated lexicon JSON", () => {
     expect(record.record.properties.drawing.accept).toEqual(["application/json"]);
   });
 
-  it("pins corpse thirds and like subjects to com.atproto.repo.strongRef", () => {
+  it("pins corpse sections and like subjects to com.atproto.repo.strongRef", () => {
     // `Lexicons` rewrites refs to its internal `lex:` form, so read the
     // generated files again to assert what will be published.
     const raw = (id: string) => JSON.parse(readFileSync(`${generated}/${id}.json`, "utf8")) as LexiconDoc;

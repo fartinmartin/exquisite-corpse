@@ -23,7 +23,7 @@
 
 **PDS writes** — authenticated users write section records to their own PDS. Guests write to the app's bsky.social account (records include a `guestId` field). On signup, guest records are migrated: deleted from app account, re-written to the user's own PDS. Already-assembled corpse records are updated to point to the new URIs (see Phase 4b).
 
-**Corpse record** — `club.exquisitecorpse.drawing` is written when the third section is approved and the corpse is assembled. The server composites the three PNGs. Corpses are "born", not generated on view.
+**Corpse record** — `club.exquisitecorpse.drawing` is written when the section section is approved and the corpse is assembled. The server composites the three PNGs. Corpses are "born", not generated on view.
 
 **Bsky post on approval** — when a corpse is assembled, the server writes an `app.bsky.feed.post` to the app's bsky account: composited image, the corpse's generated title, and @mentions of any authenticated contributors (guests listed anonymously). Gives the app a natural feed and notifies artists when their corpse is born.
 
@@ -129,7 +129,7 @@
 
 ### 3a. Corpse assembly — `assembleCorpse(corpseId)` in `@ecc/core`
 
-Called as a plain function from the submission handler when the third section completes a corpse:
+Called as a plain function from the submission handler when the section section completes a corpse:
 
 1. Fetch the three section PNG blobs
 2. Composite top/mid/bot vertically via `node-canvas`

@@ -32,18 +32,18 @@ client therefore calls two loom contexts inside one app mutation — never a
 foreign publish (L1: this is loom's endorsed shape; `serviceRepoResolver` routes
 the app DID to the credential the server holds). The two writes are not atomic.
 
-- A draw takes the thirds the artist drew against as section URIs, checks them
-  (wrong third → `SiblingSectionError`, before anything is saved), and falls
-  back to a random visible section for one that is gone. A third nobody has
+- A draw takes the sections the artist drew against as section URIs, checks them
+  (wrong section → `SiblingSectionError`, before anything is saved), and falls
+  back to a random visible section for one that is gone. A section nobody has
   drawn yet is filled with the new drawing. Corpse titles are a word from each
-  third's title.
+  section's title.
 - Record keys are `nextTid()`; CIDs are what the repo returns (`cidForRecord`
   and `cidForBlob` hooks on the memory repo). `insert` throws on an existing
   id, so never reuse a key.
 - Public views treat a hidden section as missing. `panelKey` (on corpse index
-  rows) changes whenever what the public sees in any third changes; the app
+  rows) changes whenever what the public sees in any section changes; the app
   puts it in thumb and OG URLs, because a corpse's own CID does not change when
-  a third is hidden or deleted.
+  a section is hidden or deleted.
 - Listing queries take `sort: "date" | "likes"` and rank every match before
   paging; likes are `legacyLikes` plus like records (`countBy`).
 

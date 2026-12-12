@@ -2,7 +2,7 @@
   import { page } from "$app/state";
   import Seo from "#lib/seo.svelte";
   import type { SectionType } from "#lib/types.ts";
-  import CreatureView from "#lib/fresh/creature-view.svelte";
+  import CorpseView from "#lib/fresh/corpse-view.svelte";
   import { getCorpse } from "#lib/corpses.remote.ts";
   import { ogImage } from "#lib/thumbs.ts";
 
@@ -28,4 +28,4 @@
   image={ogImage("corpses", corpse, page.url.origin)}
 />
 
-<CreatureView {corpse} />
+<CorpseView {corpse} />

@@ -44,16 +44,16 @@ const label: LexProperty = { type: "string", maxLength: 200, maxGraphemes: 200 }
  * `key: "any"` on sections and corpses because Phase 8 writes migrated items
  * under their Firestore ids; likes are written by the app and use TIDs.
  */
-const section = lexicon("club.exquisitecorpse.section", "A drawn third of an exquisite corpse.", {
+const section = lexicon("club.exquisitecorpse.section", "A drawn section of an exquisite corpse.", {
   type: "record",
   key: "any",
   description:
-    "One drawn third. Guest drawings live in the app repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
+    "One drawn section. Guest drawings live in the app repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
   record: {
     type: "object",
     required: ["type", "title", "drawing", "createdAt"],
     properties: {
-      type: { type: "string", enum: ["top", "mid", "bot"], description: "Which third of the corpse." },
+      type: { type: "string", enum: ["top", "mid", "bot"], description: "Which section of the corpse." },
       title: { ...label, description: "The drawing's title." },
       artist: {
         ...label,
@@ -73,7 +73,7 @@ const section = lexicon("club.exquisitecorpse.section", "A drawn third of an exq
 const corpse = lexicon("club.exquisitecorpse.corpse", "Three sections assembled into a complete corpse.", {
   type: "record",
   key: "any",
-  description: "A corpse pinned to the exact version of each third that was assembled.",
+  description: "A corpse pinned to the exact version of each section that was assembled.",
   record: {
     type: "object",
     required: ["top", "mid", "bot", "title", "createdAt"],

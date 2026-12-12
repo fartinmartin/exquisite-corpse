@@ -29,7 +29,7 @@ Two experimental flags are enabled:
   it can't live in the `handle` hook because remote requests carry a
   client-controlled page URL.
 - **Images** — `/thumbs` and `/og` are keyed `<collection>/<did>/<rkey>?v=<render>-<cid>[-<panelKey>]`
-  (`lib/thumbs.ts`). A corpse's `panelKey` changes when a third is hidden or
+  (`lib/thumbs.ts`). A corpse's `panelKey` changes when a section is hidden or
   deleted, and `lib/server/render-source.ts` is the one place that decides what
   a render shows. A render is stored only under the current `?v=`; hide and
   delete call `forgetThumbs` for the item and every corpse it is in.
@@ -75,7 +75,7 @@ backend. This stays until Phase 7 adds Postgres.
 
 ## Routes and shell
 
-- `/` home (a random creature), `/gallery` (the wall), `/c/[rkey]` (a corpse),
+- `/` home (a random corpse), `/gallery` (the wall), `/c/[rkey]` (a corpse),
   `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
   The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
   Handle resolution is app-only until L9.

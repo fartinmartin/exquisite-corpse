@@ -1,12 +1,12 @@
 {
   "lexicon": 1,
   "id": "club.exquisitecorpse.section",
-  "description": "A drawn third of an exquisite corpse.",
+  "description": "A drawn section of an exquisite corpse.",
   "defs": {
     "main": {
       "type": "record",
       "key": "any",
-      "description": "One drawn third. Guest drawings live in the club repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
+      "description": "One drawn section. Guest drawings live in the app repo with a free-text artist; a signed-in artist draws into their own repo and omits it.",
       "record": {
         "type": "object",
         "required": [
@@ -23,7 +23,7 @@
               "mid",
               "bot"
             ],
-            "description": "Which third of the corpse."
+            "description": "Which section of the corpse."
           },
           "title": {
             "type": "string",

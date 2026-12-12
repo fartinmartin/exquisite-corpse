@@ -7,7 +7,7 @@
   import { getCorpse } from "#lib/corpses.remote.ts";
   import { anotherCorpseId } from "#lib/corpses.remote.ts";
   import Actions from "./actions.svelte";
-  import CreatureSheet from "./creature-sheet.svelte";
+  import CorpseSheet from "./corpse-sheet.svelte";
   import { learned } from "./learned.svelte.ts";
   import Swap from "./swap.svelte";
   import { swipe } from "./swipe.ts";
@@ -18,21 +18,21 @@
   let { corpse }: Props = $props();
 
   /*
-   * One view for a creature, on home (a random one, URL stays / so a
+   * One view for a corpse, on home (a random one, URL stays / so a
    * reload deals a new one) and on its own page. "random" (internally
-   * `another`) navigates to the next creature's own URL, so every creature you
+   * `another`) navigates to the next corpse's own URL, so every corpse you
    * land on is shareable and the back button walks back through them.
    */
   const href = $derived(corpse.href);
 
-  /** Arriving straight from the draw page: the third this visitor just drew. */
+  /** Arriving straight from the draw page: the section this visitor just drew. */
   const drawn = $derived(page.state.drawn);
 
   let turned = $state(false);
 
   /*
-   * Playback (the old site's): watch the creature being drawn again, third by
-   * third in the order the artists drew them. Turns the sheet face up first.
+   * Playback (the old site's): watch the corpse being drawn again, section by
+   * section in the order the artists drew them. Turns the sheet face up first.
    */
   let replayKey = $state(0);
   let replaying = $state(false);
@@ -50,7 +50,7 @@
   let dealing = $state(false);
   let failed = $state(false);
 
-  // A new creature arrives face up, and not mid-replay.
+  // A new corpse arrives face up, and not mid-replay.
   $effect.pre(() => {
     void corpse.id;
     turned = false;
@@ -61,7 +61,7 @@
   /*
    * A first visit to home asks for one thing: turn the drawing over. The
    * buttons wait until that's happened (their space is kept, with the hint in
-   * it). Other creature pages always have them.
+   * it). Other corpse pages always have them.
    */
   const home = $derived(page.route.id === "/");
   const waiting = $derived(home && learned.needs("turn"));
@@ -72,10 +72,10 @@
   });
 
   /*
-   * The next creature, dealt ahead of time: a beat after one settles, pick
+   * The next corpse, dealt ahead of time: a beat after one settles, pick
    * the next id and load its drawings, so "another" (and →) can toss
    * straight away instead of waiting on two round trips. Holding the query
-   * keeps it in the client cache until the creature page asks for it.
+   * keeps it in the client cache until the corpse page asks for it.
    */
   let upcoming: { from: string; id: string; corpse: ReturnType<typeof getCorpse> } | null = null;
 
@@ -106,7 +106,7 @@
     failed = false;
     try {
       const id = upcoming?.from === corpse.id ? upcoming.id : await anotherCorpseId(corpse.id);
-      // Leaving home: pin its history entry to this creature, so back returns
+      // Leaving home: pin its history entry to this corpse, so back returns
       // to it rather than dealing a different random one.
       if (page.route.id === "/") await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
       toss.next = from;
@@ -132,10 +132,10 @@
 
 <svelte:window onkeydown={keydown} />
 
-<main class="creature middle">
+<main class="corpse middle">
   <!-- swipe the sheet either way to deal another, which follows your finger in -->
   <div class="swipe-area" {@attach swipe({ left: () => another("right"), right: () => another("left"), follow: true, fade: "out", key: corpse.id })}>
-    <CreatureSheet {corpse} bind:turned {drawn} {replayKey} />
+    <CorpseSheet {corpse} bind:turned {drawn} {replayKey} />
   </div>
 
   <div class="below">
@@ -165,14 +165,14 @@
 </main>
 
 <style>
-  .creature {
+  .corpse {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 28px;
   }
 
-  /* named for the toss between creatures (fresh/+layout.svelte) */
+  /* named for the toss between corpses (fresh/+layout.svelte) */
   .swipe-area {
     display: flex;
     justify-content: center;
@@ -180,11 +180,11 @@
   }
 
   .swipe-area > :global(.turnable) {
-    view-transition-name: creature;
+    view-transition-name: corpse;
   }
 
   .below {
-    view-transition-name: creature-meta;
+    view-transition-name: corpse-meta;
     display: flex;
     flex-direction: column;
     align-items: center;

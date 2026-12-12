@@ -7,12 +7,12 @@
   import Actions from "#lib/fresh/actions.svelte";
   import Artist from "#lib/fresh/artist.svelte";
   import SectionPlayer from "#lib/fresh/section-player.svelte";
-  import { getSection, getSectionCreatures } from "#lib/sections.remote.ts";
+  import { getSection, getSectionCorpses } from "#lib/sections.remote.ts";
 
   const handle = $derived(page.params.handle ?? "");
   const rkey = $derived(page.params.rkey ?? "");
-  const [result, creatures] = $derived(
-    await Promise.all([getSection({ handle, rkey }), getSectionCreatures({ handle, rkey })])
+  const [result, corpses] = $derived(
+    await Promise.all([getSection({ handle, rkey }), getSectionCorpses({ handle, rkey })])
   );
   const section = $derived(result.section);
 </script>
@@ -25,11 +25,11 @@
 
 <main class="section">
   <div class="head">
-    <SectionPlayer {section} {creatures} />
+    <SectionPlayer {section} {corpses} />
 
     <div class="below">
       <h1>{section.title}</h1>
-      <!-- one artist per third, so the name is in plain sight (creatures hide theirs on the back) -->
+      <!-- one artist per section, so the name is in plain sight (corpses hide theirs on the back) -->
       <p class="byline">a {LABELS[section.type]} by <Artist name={section.artist} handle={section.handle} /></p>
       <Actions
         collection="sections"

@@ -25,20 +25,20 @@ the small labels (one variable font, two settings; `routes/+layout.svelte`),
 the original palette, orange pencil for the one call to action, yellow kept for
 marking where you are (the shelf on look) and hover.
 
-- `/` home: a random creature in the creature view (below). Reload deals a new one.
-- `/gallery/corpse/[id]` creature page: the same view, for one creature.
-- `/gallery/section/[id]` section page: a playlist of the creatures the third is in (below).
-- `/draw`: pick a third → draw (doodles leave) → name it in a sentence
+- `/` home: a random corpse in the corpse view (below). Reload deals a new one.
+- `/gallery/corpse/[id]` corpse page: the same view, for one corpse.
+- `/gallery/section/[id]` section page: a playlist of the corpses the section is in (below).
+- `/draw`: pick a section → draw (doodles leave) → name it in a sentence
   ("this middle is called ___ by ___ **reveal →**") → straight to the
-  creature's own page: your third zooms out into its slot of the square (the
-  others folded behind it; view transition `drawn-third`), *then* the
-  creature unfolds there, and the title arrives. The reveal is the last thing
+  corpse's own page: your section zooms out into its slot of the square (the
+  others folded behind it; view transition `drawn-section`), *then* the
+  corpse unfolds there, and the title arrives. The reveal is the last thing
   that happens, in its final place. No "meet it" step; "you drew the middle"
   under the title (`page.state.drawn`). "reveal" over "save"/"unfold": it
   names the moment, and it's what happens (saved, then revealed).
   Without view transitions (Safari < 18, e.g. older iPads) there's no zoom:
-  the creature page appears with your third folded in its slot, then unfolds.
-- `/gallery`: creatures / tops / middles / bottoms, sheets set down askew.
+  the corpse page appears with your section folded in its slot, then unfolds.
+- `/gallery`: corpses / tops / middles / bottoms, sheets set down askew.
 - Nav: `look`, then `draw` as the site's one call to action: circled by
   hand, with a drawn pencil. No squiggle under it as well: one mark per job.
   No `?` menu (removed 2026-11-27); keys are on the buttons
@@ -52,16 +52,16 @@ marking where you are (the shelf on look) and hover.
   with no line, then does one of five things: squiggle, curls, underline the
   word, a tiny face, or draw the loop itself. Reduced motion: drawn already.
   On the draw page the header "draw" keeps its marks, in blue, and isn't a link.
-- States are colours, never opacity: `--here` (blue) for where you are,
+- States are colors, never opacity: `--here` (blue) for where you are,
   `--off` (blue-grey) for not available yet.
 - Layout: everything is centred horizontally. One-sheet pages (home and
-  creature, the draw page's pick step, the section page's player) sit in
+  corpse, the draw page's pick step, the section page's player) sit in
   the middle of the space under the header (`.middle`), slightly above true
   centre. The look wall doesn't (a short shelf would look stranded), and the
   draw page's later steps keep their top so the reveal unfolds in place.
 
 Settled details:
-- The name is three words, like a creature is three thirds. At rest every word
+- The name is three words, like a corpse is three sections. At rest every word
   sits at the site's static axes (CASL 0.4, MONO 0, wght 600, same as the admin
   mark). Each hover deals a new corner of Recursive and the word tweens into
   it; the pointer leans that hand further — right for width, up for weight. The
@@ -71,14 +71,14 @@ Settled details:
   touch leave it alone (`routes/+layout.svelte`).
 - Folds (`lib/corpse/folds.ts`, picked in the fold lab): physically possible, flaps open only once their
   parent is flat (`staysInSquare`), and folded sheets show the back of the
-  paper (`showsBack`) — except your own third in the draw reveal.
-- Paper backs (`lib/corpse/backs.ts`): 8 CSS textures, one per creature, seeded.
+  paper (`showsBack`) — except your own section in the draw reveal.
+- Paper backs (`lib/corpse/backs.ts`): 8 CSS textures, one per corpse, seeded.
 - Links and buttons (`routes/+layout.svelte`, `lib/fresh/`), one job each:
   `.circled` the next thing to do, `.squiggle` takes you somewhere, `.stamp` acts
   right here (no paper-tab buttons); doodled `Arrow`, like heart in
   `Actions`, `Swap` for labels that change without resizing.
-- Creature credits live on the back of the paper (tap the sheet to turn it
-  over): `lib/fresh/creature-sheet.svelte`, `lib/fresh/printed.svelte`. A section has one
+- Corpse credits live on the back of the paper (tap the sheet to turn it
+  over): `lib/fresh/corpse-sheet.svelte`, `lib/fresh/printed.svelte`. A section has one
   artist, so its byline is in plain sight under the title instead.
 - Gesture hints ("tap the drawing to see who drew it") fade in after a beat
   and stop once you've done it (`lib/fresh/learned.svelte.ts`, localStorage).
@@ -97,47 +97,47 @@ Settled details:
 - Look wall: images reserve their aspect ratio (square / 3:1) and show one of
   the quiet paper backs (dots, graph, ruled, scuffs) until they load.
 
-## Creature view (home and /c/[id])
+## Corpse view (home and /c/[id])
 
-`lib/fresh/creature-view.svelte`. The sheet, title, then heart · share · download ·
+`lib/fresh/corpse-view.svelte`. The sheet, title, then heart · share · download ·
 replay · **random** (no arrow: it has no direction). Tapping the sheet turns it over (credits) everywhere.
 
 - **First visit to home** (never turned a drawing over): only the sheet, the
   title and the hint; the buttons fade in after the first turn, in the space
   held for them. Swipe and arrow keys still deal another. `app.html` reads the
-  same memory before first paint so nothing flashes. Other creature pages
+  same memory before first paint so nothing flashes. Other corpse pages
   always show them.
 - The heart stays bare (no stamp): it reads as a control on its own; stamps
   are for actions on the thing. 44px to tap.
 - **share**: the system share sheet on touch devices, otherwise copies the
-  link ("copied!"). Always the creature's own URL. Over plain http (the dev
+  link ("copied!"). Always the corpse's own URL. Over plain http (the dev
   server on Wi-Fi) there's no share sheet or Clipboard API: it copies the
   old way (`lib/fresh/copy.ts`), and shows the link in a prompt if even that fails.
-- **replay** (the old site's playback): the creature blanks and redraws
-  itself stroke by stroke, third by third *in the order they were drawn*
+- **replay** (the old site's playback): the corpse blanks and redraws
+  itself stroke by stroke, section by section *in the order they were drawn*
   (`lib/corpse/playback.ts`). A section page's solo step draws itself in on
   arrival. Not at reveal time.
 - **random** (was "another"; still `another` in code and `page.state`) asks
   for a random id (`anotherCorpseId`, a command so it's never cached;
   `Corpses.randomId` loads no drawings) and navigates to `/gallery/corpse/<id>`.
-  Every creature you land on is shareable, and the browser's back walks
+  Every corpse you land on is shareable, and the browser's back walks
   through them.
 - Home keeps its URL (`/`) on arrival. Leaving it via random pins home's
-  history entry to the creature it showed (`replaceState` with
-  `page.state.pinned`), so back returns to that creature instead of dealing a
+  history entry to the corpse it showed (`replaceState` with
+  `page.state.pinned`), so back returns to that corpse instead of dealing a
   new random one.
-- copy link always copies the creature's own URL, also from home.
+- copy link always copies the corpse's own URL, also from home.
 - Either direction deals a new one (2026-11-28): swipe left or → brings it
   from the right, swipe right or ← from the left, the button picks a side.
   Going back is the browser's job (button, iOS edge swipe).
-- **Toss:** creature to creature (random, back/forward) the sheet is tossed
+- **Toss:** corpse to corpse (random, back/forward) the sheet is tossed
   aside and the next lands from the opposite side (`lib/fresh/toss.ts`), still
   folded, then unfolds; back sends it out the way it came in (view
   transitions in `routes/+layout.svelte`,
-  names `creature` / `creature-meta`). Rule: toss when one sheet is replaced
+  names `corpse` / `corpse-meta`). Rule: toss when one sheet is replaced
   by a *different* sheet; not when the same sheet changes state, so the
   section playlist only folds and unfolds.
-- The next creature is dealt ahead: a second after one settles, its id,
+- The next corpse is dealt ahead: a second after one settles, its id,
   drawings and the page code are fetched, so the toss starts in ~20ms
   instead of waiting ~700ms on two round trips.
 
@@ -145,20 +145,20 @@ replay · **random** (no arrow: it has no direction). Tapping the sheet turns it
 
 `lib/fresh/section-player.svelte`, decided 2026-11-27.
 
-- Step 0: the third on its own, unfolded in its slot of the square with the
-  other two thirds hatched (the draw page's "someone else's third" stripes;
-  blank white would read as unfinished). Blank thirds render hatched anywhere
+- Step 0: the section on its own, unfolded in its slot of the square with the
+  other two sections hatched (the draw page's "someone else's section" stripes;
+  blank white would read as unfinished). Blank sections render hatched anywhere
   a fold has no drawing (`.front[data-blank]` in `lib/corpse/fold.svelte`).
-- → unfolds it into the creatures it's in, **newest first**
-  (`Sections.creatures`, capped at the 60 most recent); → again folds it back
+- → unfolds it into the corpses it's in, **newest first**
+  (`Sections.corpses`, capped at the 60 most recent); → again folds it back
   up and opens the next; ← goes back, to the solo step at the start.
 - **Visible arrows** either side of the sheet (under it, around the caption,
-  on phones), plus ←/→ keys. Same keys as the creature view with a different
+  on phones), plus ←/→ keys. Same keys as the corpse view with a different
   meaning (next in this list vs. another random): fine, it's per page.
-- Caption: "in N creatures" (touch adds ", swipe to see them"; with a mouse
-  the arrows say it), then "in <creature> · 2 of 6" with a link to the
-  creature.
-- `?in=<creatureId>` opens straight to a step; stepping updates it in place
+- Caption: "in N corpses" (touch adds ", swipe to see them"; with a mouse
+  the arrows say it), then "in <corpse> · 2 of 6" with a link to the
+  corpse.
+- `?in=<corpseId>` opens straight to a step; stepping updates it in place
   (`replaceState`, no history entries).
 - Below: title, "a middle by <artist>", the section's heart / copy link /
   download, then "more by <artist>". The old "lives in" grid is gone; the
@@ -173,11 +173,11 @@ the way instead.
 
 Pass 1 (done):
 - **Phones** (touch + narrow): a dock fixed to the bottom of the screen
-  (`lib/fresh/tools.svelte`): undo · draw/erase/fill · current colour (sized like the
-  brush) · done. The colour opens a sheet above it: palette, size, + colour,
+  (`lib/fresh/tools.svelte`): undo · draw/erase/fill · current color (sized like the
+  brush) · done. The color opens a sheet above it: palette, size, + color,
   redo, clear (clear one step away on purpose). Starting a stroke closes the
   sheet. A grip tucks the dock down to a sliver and back.
-- **iPad** (touch + wide): the desktop row with 44px targets (colour dots
+- **iPad** (touch + wide): the desktop row with 44px targets (color dots
   keep their size, with a 44px tap area) and a sheet up to 1000px wide.
 - Every touch target ≥ 44px. The page can't scroll or bounce while drawing.
 - The draw page is centred too: the drawing step is measured once, and sign
@@ -186,7 +186,7 @@ Pass 1 (done):
 Pass 2 (done):
 - **Phone landscape** (701×234 to draw in on an iPhone-size screen, vs 346×115
   in portrait): the header hides while drawing and the dock becomes a rail
-  down one side; the colour sheet opens beside it. "⇆ left/right side" in the
+  down one side; the color sheet opens beside it. "⇆ left/right side" in the
   sheet flips the rail (`lib/fresh/hand.svelte.ts`, remembered per device). Portrait
   shows "↻ turn your phone sideways for more room" until you have once.
 - **Input layer** (`lib/draw/touch-input.ts`, capture phase in front of
@@ -195,17 +195,17 @@ Pass 2 (done):
   and palms don't draw (palm rejection). One finger draws after ≤70ms / 6px
   so a second finger can make it a gesture without a stray dot. Two-finger
   tap undoes, three-finger tap redoes.
-- **Swipe** (`lib/fresh/swipe.ts`): creature (either way for a new one), section
+- **Swipe** (`lib/fresh/swipe.ts`): corpse (either way for a new one), section
   player (steps), look (shelves). The sheet follows the finger and fades
   with the distance, and springs back if it doesn't count. When it counts:
-  the creature/look item fades out and the next fades in (where there are
+  the corpse/look item fades out and the next fades in (where there are
   no view transitions; otherwise the toss carries it); the section sheet
   comes back as it folds over. Vertical scroll still works; a swipe is never
   also a tap; edge swipes are left to iOS.
 - **No stray scroll on phones:** heights use `svh`, not `vh` (vh is the
   height with the address bar hidden). No rubber-band either
   (`overscroll-behavior: none` on the site): an app shell, and Safari's bounce
-  showed the plain colour behind the dotted pattern. The draw page's pick
+  showed the plain color behind the dotted pattern. The draw page's pick
   square also fits the height (iPad landscape).
 - **Not done: pencil pressure.** canvas-paint renders a stroke at one width
   (its first point's size). Pressure needs variable-width rendering in
@@ -229,9 +229,9 @@ happyproto.at and protobase.at are live). What the page *is* depends on identity
   can't be verified from a name alone. Design it with the atproto work, not
   before.
 
-What the page could show: their thirds (newest / most liked), the creatures
-those ended up in, hearts collected, and who they've drawn with (the other
-artists on their creatures, each linked to their own page).
+What the page could show: their sections (newest / most liked), the corpses
+those ended up in, likes collected, and who they've drawn with (the other
+artists on their corpses, each linked to their own page).
 
 Done now so the page is a small change later: every artist name on the site goes
 through `lib/fresh/artist.svelte` (today: `@names` link to Instagram as on the old

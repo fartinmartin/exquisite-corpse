@@ -68,13 +68,13 @@ if (mode === "seed") {
   check("signed-in draws land in the artist's repo", gone.data?.sectionUri?.includes(ARTIST_DID) && gone.data?.corpseUri?.includes(APP_DID), JSON.stringify(gone).slice(0, 200));
   check("app repo holds the sections, corpses and lexicons", (await listed(APP_DID, "club.exquisitecorpse.section")).length === 2 && (await listed(APP_DID, "club.exquisitecorpse.corpse")).length === 4 && (await listed(APP_DID, "com.atproto.lexicon.schema")).length === 3);
   const c = await page("/c/" + rkey(gone.data.corpseUri));
-  check("corpse page shows the third before it is gone", c.status === 200 && !c.text.includes("this third is gone"));
+  check("corpse page shows the section before it is gone", c.status === 200 && !c.text.includes("this section is gone"));
   writeFileSync(STATE, JSON.stringify({ gone: gone.data, edited: edited.data, ARTIST_DID, APP_DID }));
 } else {
   const { gone, edited, ARTIST_DID, APP_DID } = JSON.parse(readFileSync(STATE, "utf8"));
   for (const [name, item, problem] of [["deleted", gone, "missing"], ["edited", edited, "changed"]]) {
     const c = await page("/c/" + rkey(item.corpseUri));
-    check(name + ": corpse page is public with a tombstone third", c.status === 200 && c.text.includes("this third is gone"), "status " + c.status);
+    check(name + ": corpse page is public with a tombstone section", c.status === 200 && c.text.includes("this section is gone"), "status " + c.status);
     const a = await page("/@" + ARTIST_DID);
     check(name + ": artist page renders", a.status === 200);
     const t = await page("/thumbs/corpses/" + APP_DID + "/" + rkey(item.corpseUri));

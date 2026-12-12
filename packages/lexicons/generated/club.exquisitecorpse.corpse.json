@@ -6,7 +6,7 @@
     "main": {
       "type": "record",
       "key": "any",
-      "description": "A corpse pinned to the exact version of each third that was assembled.",
+      "description": "A corpse pinned to the exact version of each section that was assembled.",
       "record": {
         "type": "object",
         "required": [

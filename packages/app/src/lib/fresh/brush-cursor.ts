@@ -1,6 +1,6 @@
 /**
  * A native CSS cursor that previews the brush on the drawing: a dot of the
- * current colour at the size it will draw, a dashed ring for the eraser, and a
+ * current color at the size it will draw, a dashed ring for the eraser, and a
  * dot with a small drip for fill. Native, so it never lags behind the mouse.
  *
  * `scale` is on-screen pixels per canvas pixel (canvas-paint draws on a
@@ -37,7 +37,7 @@ export function brushCursor({
       `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 ${w} ${w}">${shape}</svg>`
     )}") 9 16, crosshair`;
   } else {
-    // white then ink outline, so the dot shows on any colour
+    // white then ink outline, so the dot shows on any color
     shape =
       `<circle cx="${c}" cy="${c}" r="${r + 1}" fill="none" stroke="#fff" stroke-width="1.5"/>` +
       `<circle cx="${c}" cy="${c}" r="${r}" fill="${color}" stroke="#231f20" stroke-width="1"/>`;

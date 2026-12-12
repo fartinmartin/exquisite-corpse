@@ -3,7 +3,7 @@ import type { DrawingData } from "@ecc/lexicons";
 import { CORPSE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, type SectionType } from "./constants.js";
 import type { CorpseRow, SectionRow } from "./model.js";
 
-/** A doodled third, in the fixture generator's style: integer-ish strokes, floats fine. */
+/** A doodled section, in the fixture generator's style: integer-ish strokes, floats fine. */
 export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
   const ink = ["#231f20", "#f44e3b", "#0064ff", "#a4dd00"][seed % 4]!;
   const phase = seed * 0.7 + (type === "top" ? 0 : type === "mid" ? 1.3 : 2.6);
@@ -34,7 +34,7 @@ const pad = (value: number) => String(value).padStart(4, "0");
 
 /**
  * Seeds the index for `ECC_FIXTURES=1`. Rows only: the gallery, draws and
- * admin read from the index, and a fixture corpse with a missing third proves
+ * admin read from the index, and a fixture corpse with a missing section proves
  * the tombstone path before any real repo exists.
  */
 export async function seedFixtures(store: Store, options: FixtureOptions): Promise<{
@@ -103,7 +103,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
       rkey,
       uri: `at://${options.appDid}/${CORPSE_COLLECTION}/${rkey}`,
       cid: await cidForRecord(record),
-      title: `fixture creature ${index + 1}`,
+      title: `fixture corpse ${index + 1}`,
       createdAt,
       topUri: top.uri,
       topCid: top.cid,
@@ -117,7 +117,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
     });
   }
 
-  // One corpse whose middle third was taken back: a tombstone fixture (D4).
+  // One corpse whose middle section was taken back: a tombstone fixture (D4).
   const top = visible("top")[0]!;
   const bot = visible("bot")[0]!;
   const brokenKey = "fx-corpse-broken";
@@ -127,7 +127,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
     rkey: brokenKey,
     uri: `at://${options.appDid}/${CORPSE_COLLECTION}/${brokenKey}`,
     cid: await cidForRecord({ broken: true }),
-    title: "fixture creature with a missing middle",
+    title: "fixture corpse with a missing middle",
     createdAt: new Date(now - 99 * 5_400_000).toISOString(),
     topUri: top.uri,
     topCid: top.cid,

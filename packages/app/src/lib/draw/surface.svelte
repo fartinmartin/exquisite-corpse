@@ -80,7 +80,7 @@
   });
 </script>
 
-<!-- The live third. Just paper — the tools live elsewhere. -->
+<!-- The live section. Just paper — the tools live elsewhere. -->
 <div class="surface" data-locked={locked || undefined} data-empty={drawState.empty || undefined}>
   <div class="host" bind:this={host}></div>
   <p class="hint" aria-hidden="true">draw here</p>

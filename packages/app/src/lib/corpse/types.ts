@@ -9,7 +9,7 @@ export const LABELS: Record<SectionType, string> = {
   bot: "bottom",
 };
 
-/** What each third usually holds — used as gentle prompts, never rules. */
+/** What each section usually holds — used as gentle prompts, never rules. */
 export const PROMPTS: Record<SectionType, string> = {
   top: "heads, hats, horizons",
   mid: "bodies, bellies, arms",

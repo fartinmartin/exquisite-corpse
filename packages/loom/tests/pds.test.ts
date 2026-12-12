@@ -101,8 +101,8 @@ describe.skipIf(VIVARIUM_URL === undefined)("publishing and rebuilding on Vivari
     expect(JSON.parse(await blob.text())).toEqual(JSON.parse(draw("top", 1)));
     const corpseRecord = (await record(appAccount.did, CORPSE_COLLECTION, guest.corpse.rkey))!;
     expect(() => assertValidEccRecord(CORPSE_COLLECTION, corpseRecord.value)).not.toThrow();
-    for (const third of ["top", "mid", "bot"] as const) {
-      const ref = corpseRecord.value[third] as { uri: string; cid: string };
+    for (const section of ["top", "mid", "bot"] as const) {
+      const ref = corpseRecord.value[section] as { uri: string; cid: string };
       const target = await record(ref.uri.split("/")[2]!, SECTION_COLLECTION, rkeyOf(ref.uri));
       expect(target?.cid).toBe(ref.cid);
     }

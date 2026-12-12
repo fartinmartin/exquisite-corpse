@@ -27,8 +27,8 @@
   /*
    * Touch screens get bigger targets. Phones (touch + narrow) get a dock
    * instead: a bar fixed to the bottom of the screen, in thumb reach, with
-   * only what you reach for while drawing (undo, tool, colour, done). The
-   * colour opens a sheet with the palette, size, redo and clear (clear one
+   * only what you reach for while drawing (undo, tool, color, done). The
+   * color opens a sheet with the palette, size, redo and clear (clear one
    * step away on purpose). The grip tucks the bar away for more room.
    */
   const coarse = new MediaQuery("(pointer: coarse)");
@@ -84,21 +84,21 @@
 <svelte:window onkeydown={keydown} onpointerdown={pointerdown} />
 
 {#snippet palette(big: boolean)}
-  {#each drawState.colors as colour, index (colour)}
+  {#each drawState.colors as color, index (color)}
     <button
       class="dot"
       class:big
-      style:--c={colour}
-      aria-pressed={drawState.color === colour}
+      style:--c={color}
+      aria-pressed={drawState.color === color}
       aria-label={`color ${index + 1}`}
       data-key={!big && index < 9 ? String(index + 1) : undefined}
-      onclick={() => (drawState.color = colour)}
+      onclick={() => (drawState.color = color)}
     ></button>
   {/each}
-  {#if !big}{@render addColour("+")}{/if}
+  {#if !big}{@render addColor("+")}{/if}
 {/snippet}
 
-{#snippet addColour(label: string)}
+{#snippet addColor(label: string)}
   <button class="word add" aria-label="add a color" onclick={() => colorInput?.click()}>{label}</button>
   <input
     type="color"
@@ -154,10 +154,10 @@
 
     {#if sheetOpen && !tucked}
       <div class="panel" role="group" aria-label="color and size">
-        <div class="panel-row colours">{@render palette(true)}</div>
+        <div class="panel-row colors">{@render palette(true)}</div>
         <label class="panel-row size">{@render sizeControl()}</label>
         <div class="panel-row">
-          {@render addColour("+ color")}
+          {@render addColor("+ color")}
           <button class="word" onclick={() => drawState.redo()} disabled={!drawState.canRedo}>redo</button>
           <button class="word" onclick={() => drawState.clear()} disabled={drawState.empty}>clear</button>
           {#if rail}
@@ -184,30 +184,30 @@
 
 <!--
   The drawing tools, as one quiet line: tool words (the active one circled in
-  pencil), the current colour as a bigger swatch with the rest beside it, one
+  pencil), the current color as a bigger swatch with the rest beside it, one
   size control that previews the brush, and undo/redo/clear. Shortcut keys
   show as tiny hints on hover. On phones it's a single row you can scroll.
 -->
 <div class="tools" class:touchy={coarse.current} role="toolbar" aria-label="drawing tools">
   <span class="group">{@render modes()}</span>
 
-  <span class="group colours" role="group" aria-label="color">
-    {#each drawState.colors as colour, index (colour)}
+  <span class="group colors" role="group" aria-label="color">
+    {#each drawState.colors as color, index (color)}
       <button
         class="scribble"
-        style:--c={colour}
+        style:--c={color}
         style:--tilt="{((index * 7) % 9) - 4}deg"
-        aria-pressed={drawState.color === colour}
+        aria-pressed={drawState.color === color}
         aria-label={`color ${index + 1}`}
         data-key={index < 9 ? String(index + 1) : undefined}
-        onclick={() => (drawState.color = colour)}
+        onclick={() => (drawState.color = color)}
       >
         <svg viewBox="0 0 30 28" aria-hidden="true">
           <path d="M4 18 L 10 7 L 9 21 L 16 6 L 15 23 L 22 8 L 20 21 L 26 12" />
         </svg>
       </button>
     {/each}
-    {@render addColour("+")}
+    {@render addColor("+")}
   </span>
 
   <label class="group size" data-key="[ ]">{@render sizeControl()}</label>
@@ -309,8 +309,8 @@
     }
   }
 
-  /* ---- colours ---- */
-  .colours {
+  /* ---- colors ---- */
+  .colors {
     gap: 7px;
   }
 
@@ -341,7 +341,7 @@
     scale: 1.12;
   }
 
-  /* the colour in your hand is ringed in pencil, like the tool */
+  /* the color in your hand is ringed in pencil, like the tool */
   .scribble[aria-pressed="true"]::before {
     content: "";
     position: absolute;
@@ -463,7 +463,7 @@
     height: 32px;
   }
 
-  /* a 44px tap area around each colour, without making the dots big */
+  /* a 44px tap area around each color, without making the dots big */
   .dock .dot::before {
     content: "";
     position: absolute;
@@ -479,7 +479,7 @@
     inset: 8px -1px;
   }
 
-  .touchy .colours {
+  .touchy .colors {
     gap: 2px;
   }
 
@@ -567,7 +567,7 @@
     flex: none;
   }
 
-  /* the current colour, sized like the brush */
+  /* the current color, sized like the brush */
   .swatch span {
     width: max(26px, var(--s));
     height: max(26px, var(--s));
@@ -639,7 +639,7 @@
     height: 30px;
   }
 
-  .panel-row.colours {
+  .panel-row.colors {
     gap: 9px;
   }
 
@@ -711,7 +711,7 @@
     display: none;
   }
 
-  /* the colour sheet opens beside the rail */
+  /* the color sheet opens beside the rail */
   .dock[data-rail] .panel {
     position: absolute;
     top: 50%;

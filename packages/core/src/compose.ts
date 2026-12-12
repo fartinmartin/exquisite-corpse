@@ -43,14 +43,14 @@ export function stack<T extends Source>(
   return canvas;
 }
 
-/** One third of a corpse for image rendering: a drawing, or a tombstone. */
+/** One section of a corpse for image rendering: a drawing, or a tombstone. */
 export type Panel = { readonly kind: "drawing"; readonly drawing: import("@ecc/lexicons").DrawingData } | { readonly kind: "tombstone" };
 
-/** A panel's height at thumb width: the site's 3:1 third. */
+/** A panel's height at thumb width: the site's 3:1 section. */
 export const PANEL_HEIGHT = Math.round(THUMB_WIDTH / 3);
 
 /**
- * The tombstone third for thumbs and OG cards: white paper, a dashed margin and
+ * The tombstone section for thumbs and OG cards: white paper, a dashed margin and
  * the same words the corpse page uses. No site font is available on the server,
  * so this stays in a generic sans and the owner can review it with the page look.
  */
@@ -84,7 +84,7 @@ export function renderTombstone({
 
   ctx.fillStyle = "#6d7690";
   ctx.font = `${small}px sans-serif`;
-  ctx.fillText("this third", width / 2, middle - main * 0.65);
+  ctx.fillText("this section", width / 2, middle - main * 0.65);
 
   ctx.fillStyle = "#231f20";
   ctx.font = `600 ${main}px sans-serif`;

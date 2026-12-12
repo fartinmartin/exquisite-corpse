@@ -37,7 +37,7 @@ export interface Corpse {
   uri: string;
   href: string;
   sections: Record<SectionType, string>;
-  /** Changes when any third stops (or starts) showing; keys image URLs. */
+  /** Changes when any section stops (or starts) showing; keys image URLs. */
   panelKey: string;
   hidden: boolean;
   hiddenBy?: string;
@@ -45,7 +45,7 @@ export interface Corpse {
 
 export interface CorpseWithSections extends Corpse {
   panels: Partial<Record<SectionType, SectionWithDrawing>>;
-  /** Thirds whose section is gone or changed since the record was pinned (D4). */
+  /** Sections whose section is gone or changed since the record was pinned (D4). */
   takenBack: SectionType[];
 }
 

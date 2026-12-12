@@ -59,7 +59,7 @@
     }
   }
 
-  // swipe between shelves: left goes on to the next (creatures → tops → middles → bottoms)
+  // swipe between shelves: left goes on to the next (corpses → tops → middles → bottoms)
   const shelfHref = (value: Part) => (value === "corpses" ? "/gallery" : `/gallery?part=${value}`);
   const shelfIndex = $derived(PARTS.findIndex((entry) => entry.value === part));
   const toShelf = (index: number) =>
@@ -140,7 +140,7 @@
     gap: 48px 40px;
   }
 
-  /* phones: two creatures per row */
+  /* phones: two corpses per row */
   @media (max-width: 519px) {
     .wall:not([data-part="top"], [data-part="mid"], [data-part="bot"]) {
       grid-template-columns: repeat(2, minmax(0, 1fr));

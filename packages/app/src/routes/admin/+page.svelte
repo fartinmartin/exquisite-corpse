@@ -17,10 +17,10 @@
   const newest = $derived(data.corpses.slice(0, 3));
 
   const counts = $derived({
-    creatures: data.corpses.length,
+    corpses: data.corpses.length,
     sections: data.sections.length,
     hidden: data.sections.filter((item) => item.hidden).length + data.corpses.filter((item) => item.hidden).length,
-    hearts: [...data.sections, ...data.corpses].reduce((total, item) => total + item.likes, 0),
+    likes: [...data.sections, ...data.corpses].reduce((total, item) => total + item.likes, 0),
   });
 
   /** Non-open modes ask once, inline, instead of a browser confirm(). */
@@ -99,13 +99,13 @@
       <p class="mono eyebrow">totals</p>
       <div class="stats">
         <a class="stat" href="/admin/browse?c=corpses"
-          ><span class="n">{counts.creatures}</span><span class="k">corpses</span></a
+          ><span class="n">{counts.corpses}</span><span class="k">corpses</span></a
         >
         <a class="stat" href="/admin/browse"><span class="n">{counts.sections}</span><span class="k">sections</span></a>
         <a class="stat" class:attention={counts.hidden > 0} href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
-        <a class="stat" href="/admin/browse?s=likes"><span class="n">{counts.hearts}</span><span class="k">likes</span></a>
+        <a class="stat" href="/admin/browse?s=likes"><span class="n">{counts.likes}</span><span class="k">likes</span></a>
       </div>
     </div>
   </section>
@@ -117,7 +117,7 @@
   <div class="cards">
     <section class="paper card">
       <p class="mono eyebrow">browse</p>
-      <p class="card-note">{counts.sections} sections ▪ {counts.creatures} corpses</p>
+      <p class="card-note">{counts.sections} sections ▪ {counts.corpses} corpses</p>
       <div class="thumbs">
         {#each newest as item (item.id)}
           <a href={browseHref("corpses", item.id)}

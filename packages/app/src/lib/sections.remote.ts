@@ -30,8 +30,8 @@ export const getSection = query(SectionTarget, async ({ handle, rkey }) => {
   };
 });
 
-/** Every creature the section is in, newest first: the section page plays through them. */
-export const getSectionCreatures = query(SectionTarget, async ({ handle, rkey }) => {
+/** Every corpse the section is in, newest first: the section page plays through them. */
+export const getSectionCorpses = query(SectionTarget, async ({ handle, rkey }) => {
   const { client } = await getLoom();
   const section = await client.Sections.detail(await uriFor(handle, rkey));
   if (section === null) error(404, "section not found");

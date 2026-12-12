@@ -34,7 +34,7 @@ export interface ThumbRef {
   did: string;
   /** The record CID. */
   cid: string;
-  /** Corpses only: their record doesn't change when a third is hidden or deleted. */
+  /** Corpses only: their record doesn't change when a section is hidden or deleted. */
   panelKey?: string;
 }
 

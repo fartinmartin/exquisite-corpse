@@ -88,7 +88,7 @@ export function showsBack(plan: FoldPlan): boolean {
 
 /**
  * A random fold. By default only folds that hide the drawing while folded;
- * pass `face: "any"` when a drawing on top is fine (e.g. your own third after
+ * pass `face: "any"` when a drawing on top is fine (e.g. your own section after
  * you draw).
  */
 export function randomFold(

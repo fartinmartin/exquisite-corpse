@@ -13,27 +13,27 @@
     /** Face down, showing what's printed on the back. */
     turned?: boolean;
     /**
-     * The third this visitor just drew (arriving from the draw page): fold the
-     * others away behind it, so the folded sheet shows their third. It zooms
-     * into place (view transition `drawn-third`), then unfolds.
+     * The section this visitor just drew (arriving from the draw page): fold the
+     * others away behind it, so the folded sheet shows their section. It zooms
+     * into place (view transition `drawn-section`), then unfolds.
      */
     drawn?: SectionType;
-    /** Bump to play the creature back, third by third in the order they were drawn. */
+    /** Bump to play the corpse back, section by section in the order they were drawn. */
     replayKey?: number;
   };
 
   let { corpse, turned = $bindable(false), drawn, replayKey = 0 }: Props = $props();
 
-  const playback = $derived({ key: replayKey, thirds: replayKey ? playbackPlan(corpse.panels).thirds : {} });
+  const playback = $derived({ key: replayKey, sections: replayKey ? playbackPlan(corpse.panels).sections : {} });
 
-  // Each creature arrives folded its own (physically possible) way, at its own angle.
+  // Each corpse arrives folded its own (physically possible) way, at its own angle.
   const plan = $derived(
     drawn
       ? randomFold({ rand: prng(hash(corpse.id)), base: drawn, side: -1, face: "any" })
       : randomFold({ rand: prng(hash(corpse.id)) })
   );
 
-  // once each: an early creature can use one drawing for several thirds
+  // once each: an early corpse can use one drawing for several sections
   const credits = $derived(
     TYPES.flatMap((type) => corpse.panels[type] ?? []).filter(
       (panel, index, all) => all.findIndex((other) => other.id === panel.id) === index
@@ -44,7 +44,7 @@
     new Date(iso).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" }).toLowerCase();
 </script>
 
-<!-- A creature on paper; tap to turn it over and read who drew it. -->
+<!-- A corpse on paper; tap to turn it over and read who drew it. -->
 <div class="turnable">
   <button class="sheet" onclick={() => (turned = !turned)} aria-label={turned ? "turn it face up" : "turn it over"}>
     {#key corpse.id}
@@ -53,7 +53,7 @@
         tombstones={corpse.takenBack}
         {plan}
         delay={drawn ? 750 : 250}
-        baseName={drawn ? "drawn-third" : undefined}
+        baseName={drawn ? "drawn-section" : undefined}
         {playback}
         flip={turned ? "v" : null}
         back={turned ? "plain" : backFor(corpse.id)}

@@ -13,28 +13,28 @@
 
   type Props = {
     section: SectionWithDrawing;
-    /** Every creature the section is in, newest first. */
-    creatures: Corpse[];
+    /** Every corpse the section is in, newest first. */
+    corpses: Corpse[];
   };
 
-  let { section, creatures }: Props = $props();
+  let { section, corpses }: Props = $props();
 
   /*
-   * A section page plays like a playlist. First the third on its own: it
-   * unfolds in its slot of the square with the other two thirds hatched
-   * (the draw page's "someone else's third"). → folds it up and unfolds it
-   * into the newest creature it's in, →
+   * A section page plays like a playlist. First the section on its own: it
+   * unfolds in its slot of the square with the other two sections hatched
+   * (the draw page's "someone else's section"). → folds it up and unfolds it
+   * into the newest corpse it's in, →
    * again folds it back up and opens the next one; ← goes back. `?in=<id>`
-   * opens straight to a creature, so any step can be shared.
+   * opens straight to a corpse, so any step can be shared.
    */
 
   // Folded behind the section, so its own drawing faces up while folded.
   const plan = $derived(randomFold({ rand: prng(hash(section.id)), base: section.type, side: -1, face: "any" }));
   const solo = $derived<Panels>({ [section.type]: section });
 
-  const last = $derived(creatures.length);
+  const last = $derived(corpses.length);
 
-  /** 0: the section on its own; n: the nth creature (1-based). */
+  /** 0: the section on its own; n: the nth corpse (1-based). */
   let step = $state(0);
   // svelte-ignore state_referenced_locally
   let panels = $state<Panels>({ [section.type]: section });
@@ -43,9 +43,9 @@
   let busy = $state(false);
   let failed = $state(false);
 
-  const current = $derived(step > 0 ? creatures[step - 1] : null);
+  const current = $derived(step > 0 ? corpses[step - 1] : null);
 
-  // The solo third draws itself in when you arrive (playback), once per section.
+  // The solo section draws itself in when you arrive (playback), once per section.
   let arrival = $state(0);
   $effect(() => {
     void section.id;
@@ -60,7 +60,7 @@
     panels = { [section.type]: section };
   });
 
-  // Creatures already fetched (or on their way), so stepping back is instant.
+  // Corpses already fetched (or on their way), so stepping back is instant.
   const loaded = new Map<string, Promise<CorpseWithSections>>();
   function load(id: string): Promise<CorpseWithSections> {
     let pending = loaded.get(id);
@@ -83,7 +83,7 @@
     busy = true;
     failed = false;
     try {
-      const next = to > 0 ? load(creatures[to - 1].id) : null;
+      const next = to > 0 ? load(corpses[to - 1].id) : null;
       // fold up what's open first; the next corpse unfolds from the same sheet
       if (open) await new Promise<void>((resolve) => ((whenFolded = resolve), (open = false)));
       if (next) {
@@ -92,14 +92,14 @@
         step = to;
         open = true;
         // warm the one after, so → feels instant
-        if (to < last) void load(creatures[to].id);
+        if (to < last) void load(corpses[to].id);
       } else {
         panels = solo;
         step = 0;
         open = true;
       }
       const url = new URL(page.url.href);
-      if (step > 0) url.searchParams.set("in", creatures[step - 1].id);
+      if (step > 0) url.searchParams.set("in", corpses[step - 1].id);
       else url.searchParams.delete("in");
       await goto(url, { state: page.state, shallow: true, replace: true });
     } catch {
@@ -114,7 +114,7 @@
     void section.id;
     untrack(() => {
       const wanted = page.url.searchParams.get("in");
-      const index = wanted ? creatures.findIndex((corpse) => corpse.id === wanted) : -1;
+      const index = wanted ? corpses.findIndex((corpse) => corpse.id === wanted) : -1;
       if (index >= 0) void go(index + 1);
     });
   });
@@ -162,7 +162,7 @@
       onfolded={folded}
       delay={0}
       back={backFor(section.id)}
-      playback={step === 0 ? { key: arrival, thirds: { [section.type]: { delay: 250, duration: Math.min(2400, Math.max(900, 700 + section.drawing.paths.length * 45)) } } } : undefined}
+      playback={step === 0 ? { key: arrival, sections: { [section.type]: { delay: 250, duration: Math.min(2400, Math.max(900, 700 + section.drawing.paths.length * 45)) } } } : undefined}
     />
   </div>
 

@@ -5,7 +5,7 @@ import { CORPSE_COLLECTION, type LoomClient } from "@ecc/loom";
 import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseWithSections } from "#lib/server/loom-views.ts";
 
-/** Links to a third's artist go to `/@handle`, so resolve the handles first. */
+/** Links to a section's artist go to `/@handle`, so resolve the handles first. */
 async function warmPanels(corpse: Awaited<ReturnType<LoomClient["Corpses"]["detail"]>> & object): Promise<void> {
   await warmHandles(Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])));
 }

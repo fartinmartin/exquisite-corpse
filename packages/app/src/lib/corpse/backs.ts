@@ -1,7 +1,7 @@
 import { hash, prng } from "./folds.ts";
 
 /**
- * What the back of the paper looks like while a creature is folded. All are
+ * What the back of the paper looks like while a corpse is folded. All are
  * pure CSS from the original palette, kept low-contrast: texture, not
  * decoration. Styles live in fold.svelte under `[data-back]`.
  */
@@ -18,7 +18,7 @@ export const BACKS = [
 
 export type BackId = (typeof BACKS)[number]["id"];
 
-/** A stable back for a creature, so a page looks the same on every load. */
+/** A stable back for a corpse, so a page looks the same on every load. */
 export function backFor(id: string, allowed: readonly BackId[] = BACKS.map((back) => back.id)): BackId {
   return allowed[Math.floor(prng(hash(`back:${id}`))() * allowed.length)] ?? "plain";
 }

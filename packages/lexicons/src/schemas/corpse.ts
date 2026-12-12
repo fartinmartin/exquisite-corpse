@@ -3,7 +3,7 @@ import { StrongRefSchema } from "./refs.js";
 
 /**
  * club.exquisitecorpse.corpse record.
- * Each third is pinned to the section version that was assembled, so an
+ * Each section is pinned to the section version that was assembled, so an
  * edited section cannot change a published corpse.
  */
 export const CorpseRecordSchema = v.object({

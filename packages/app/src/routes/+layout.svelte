@@ -26,13 +26,13 @@
   let signingIn = $state(false);
 
   /*
-   * Creature to creature (home, /c/[rkey], "random", back/forward):
+   * Corpse to corpse (home, /c/[rkey], "random", back/forward):
    * the sheet is tossed aside and the next one lands, still folded, then
-   * unfolds. A dealt creature says which side it comes in from; back sends it
-   * out that way again. Only between creature views: other navigations just
+   * unfolds. A dealt corpse says which side it comes in from; back sends it
+   * out that way again. Only between corpse views: other navigations just
    * swap. Browsers without view transitions swap too.
    */
-  const CREATURE_ROUTES = new Set(["/", "/c/[rkey]"]);
+  const CORPSE_ROUTES = new Set(["/", "/c/[rkey]"]);
 
   const opposite = (side: Side): Side => (side === "left" ? "right" : "left");
 
@@ -43,9 +43,9 @@
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const from = navigation.from?.route.id ?? "";
     const to = navigation.to?.route.id ?? "";
-    // reveal: the drawn third zooms into the creature page (no toss)
+    // reveal: the drawn section zooms into the corpse page (no toss)
     const settle = from === "/draw" && to === "/c/[rkey]";
-    if (!settle && (!CREATURE_ROUTES.has(from) || !CREATURE_ROUTES.has(to))) return;
+    if (!settle && (!CORPSE_ROUTES.has(from) || !CORPSE_ROUTES.has(to))) return;
     if (navigation.from?.url.href === navigation.to?.url.href) return;
 
     const back = navigation.type === "popstate" && navigation.delta < 0;
@@ -67,7 +67,7 @@
   let headerHeight = $state(72);
 
   /*
-   * The name is three words, like a creature is three thirds. At rest every
+   * The name is three words, like a corpse is three sections. At rest every
    * word sits at the same static axes as the admin mark. Each hover deals a new
    * corner of Recursive (CASL, MONO, wght); moving the pointer leans that hand
    * further. The whole title is centred in a fixed slot, so it grows around its
@@ -238,7 +238,7 @@
     --red: #f44e3b;
     --green: #a4dd00;
     --marker: rgba(252, 218, 0, 0.6);
-    /* states get their own colour, not a fade: where you are, and not yet */
+    /* states get their own color, not a fade: where you are, and not yet */
     --here: var(--blue);
     --off: #9aabd0;
 
@@ -291,7 +291,7 @@
     min-height: 100svh;
   }
 
-  /* The drawing sheet: one continuous surface the thirds sit on, creased by
+  /* The drawing sheet: one continuous surface the sections sit on, creased by
      dashed folds rather than split into boxes. Light-blue edge, blue hard shadow. */
   :global(.paper) {
     color: var(--paper-ink);
@@ -312,7 +312,7 @@
   }
 
   /* an app shell: no rubber-band past the ends (Safari would show the plain
-     colour behind the dotted pattern) */
+     color behind the dotted pattern) */
   :global(html:has(.site)) {
     overscroll-behavior: none;
   }
@@ -329,37 +329,37 @@
     flex-direction: column;
   }
 
-  /* ---- toss: one creature out, the next one in (see onNavigate) ---- */
+  /* ---- toss: one corpse out, the next one in (see onNavigate) ---- */
   :global(html[data-toss]::view-transition-old(root)),
   :global(html[data-toss]::view-transition-new(root)) {
     animation: none;
   }
 
-  :global(html[data-toss]::view-transition-old(creature-meta)) {
+  :global(html[data-toss]::view-transition-old(corpse-meta)) {
     animation: 140ms ease-in both toss-fade-out;
   }
 
-  :global(html[data-toss]::view-transition-new(creature-meta)) {
+  :global(html[data-toss]::view-transition-new(corpse-meta)) {
     animation: 220ms ease-out 160ms both toss-fade-in;
   }
 
   /*
-   * reveal: the third you drew zooms out into its slot on the creature page
-   * (folded, the others behind it), and then the creature unfolds there.
+   * reveal: the section you drew zooms out into its slot on the corpse page
+   * (folded, the others behind it), and then the corpse unfolds there.
    * One picture throughout: the new one is fully there at once and the old
    * one fades off on top, so the zoom never shows a washed-out double.
    */
-  :global(html[data-toss="settle"]::view-transition-group(drawn-third)) {
+  :global(html[data-toss="settle"]::view-transition-group(drawn-section)) {
     animation-duration: 650ms;
     animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
   }
-  :global(html[data-toss="settle"]::view-transition-old(drawn-third)) {
+  :global(html[data-toss="settle"]::view-transition-old(drawn-section)) {
     animation: 150ms ease both toss-fade-out;
   }
-  :global(html[data-toss="settle"]::view-transition-new(drawn-third)) {
+  :global(html[data-toss="settle"]::view-transition-new(drawn-section)) {
     animation: none;
   }
-  :global(html[data-toss="settle"]::view-transition-new(creature-meta)) {
+  :global(html[data-toss="settle"]::view-transition-new(corpse-meta)) {
     animation: 350ms ease-out 900ms both toss-fade-in;
   }
   :global(html[data-toss="settle"]::view-transition-old(root)) {
@@ -369,16 +369,16 @@
     animation: none;
   }
 
-  :global(html[data-toss="from-right"]::view-transition-old(creature)) {
+  :global(html[data-toss="from-right"]::view-transition-old(corpse)) {
     animation: 260ms cubic-bezier(0.55, 0, 0.75, 0.2) both toss-out-left;
   }
-  :global(html[data-toss="from-right"]::view-transition-new(creature)) {
+  :global(html[data-toss="from-right"]::view-transition-new(corpse)) {
     animation: 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 120ms both toss-in-right;
   }
-  :global(html[data-toss="from-left"]::view-transition-old(creature)) {
+  :global(html[data-toss="from-left"]::view-transition-old(corpse)) {
     animation: 260ms cubic-bezier(0.55, 0, 0.75, 0.2) both toss-out-right;
   }
-  :global(html[data-toss="from-left"]::view-transition-new(creature)) {
+  :global(html[data-toss="from-left"]::view-transition-new(corpse)) {
     animation: 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 120ms both toss-in-left;
   }
 
@@ -579,7 +579,7 @@
     }
   }
 
-  /* the old site fades disabled buttons (lib/styles); here they change colour */
+  /* the old site fades disabled buttons (lib/styles); here they change color */
   .site :global(button[disabled]) {
     opacity: 1;
   }
