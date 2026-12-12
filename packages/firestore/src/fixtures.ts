@@ -53,7 +53,7 @@ function ellipse(cx: number, cy: number, rx: number, ry: number, steps = 18): [n
 }
 
 /**
- * A doodled creature part. Lines run off the top/bottom edges at roughly the
+ * A doodled section. Lines run off the top/bottom edges at roughly the
  * same x positions for every section, so random combinations still "connect"
  * across the folds — the way paper exquisite corpses do.
  */
@@ -180,7 +180,7 @@ function seedReal(): boolean {
 function seed(): void {
   if (store.seeded) return;
   store.seeded = true;
-  // Real data wins: generated creatures only fill in when there's none.
+  // Real data wins: generated corpses only fill in when there's none.
   if (seedReal()) return;
 
   const artists = ["anon-a", "anon-b", "anon-c", "@inked", "pixel-pal", "doodle"];
@@ -217,7 +217,7 @@ function seed(): void {
     const corpseId = `corpse_fixture_${i}`;
     store.corpses.push({
       id: corpseId,
-      title: ["odd", "lumpy", "quiet", "bright", "crooked", "soft", "tall", "shy"][i % 8] + " " + ["creature", "fellow", "beast", "friend"][i % 4],
+      title: ["odd", "lumpy", "quiet", "bright", "crooked", "soft", "tall", "shy"][i % 8] + " " + ["corpse", "fellow", "beast", "friend"][i % 4],
       date: new Date(Date.now() - i * 7_200_000).toISOString(),
       likes: i * 3,
       likedBy: [],
@@ -358,7 +358,7 @@ export function featuredIn(sectionId: string): Corpse[] {
     .map(corpseSummary);
 }
 
-export function creaturesOf(sectionId: string): Corpse[] {
+export function corpsesOf(sectionId: string): Corpse[] {
   seed();
   const record = store.sections.find((entry) => entry.id === sectionId);
   if (!record) return [];

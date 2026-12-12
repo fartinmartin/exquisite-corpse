@@ -146,10 +146,10 @@ export async function list(options: {
  * Every visible corpse a section is in, newest first (capped at `limit`, the
  * most recent): the section page plays through them one by one.
  */
-export async function creatures(id: string, limit = 60): Promise<Corpse[] | SectionError> {
+export async function corpsesOf(id: string, limit = 60): Promise<Corpse[] | SectionError> {
   const section = await get(id);
   if (section instanceof Error) return section;
-  if (Fixtures.enabled()) return Fixtures.creaturesOf(id);
+  if (Fixtures.enabled()) return Fixtures.corpsesOf(id);
 
   const corpses = await featuredIn(section, limit).catch((cause: unknown) => new FirestoreError({ cause }));
   if (corpses instanceof Error) return corpses;
