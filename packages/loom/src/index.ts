@@ -31,4 +31,13 @@ export {
   type SectionRow,
 } from "./model.js";
 export * from "./pds.js";
-export { assertValidEccRecord } from "./records.js";
+export {
+  assertValidEccRecord,
+  corpseRecord,
+  expectedCorpseCid,
+  expectedSectionCid,
+  sectionRecord,
+  type CorpseRecordInput,
+  type Ref,
+  type SectionRecordInput,
+} from "./records.js";

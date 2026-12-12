@@ -429,7 +429,82 @@ export function createClient(
     },
   };
 
-  return { Sections, Corpses, Likes, Admin };
+  /** Phase 8: the one-time import writes through these, always as the app. */
+  const Import = {
+    snapshot: async (): Promise<ImportSnapshot> =>
+      (await appActor.call("importSnapshot", {})) as ImportSnapshot,
+
+    section: async (input: ImportSectionInput): Promise<ImportWritten> =>
+      (await appActor.call("importSection", input)) as ImportWritten,
+
+    corpse: async (input: ImportCorpseInput): Promise<ImportWritten> =>
+      (await appActor.call("importCorpse", input)) as ImportWritten,
+
+    state: async (input: ImportItemState & { uri: string }): Promise<void> => {
+      await appActor.call("importItemState", input);
+    },
+
+    audit: async (input: ImportAuditInput): Promise<boolean> =>
+      (await appActor.call("importAudit", input)) as boolean,
+  };
+
+  return { Sections, Corpses, Likes, Admin, Import };
+}
+
+/** The app-only state of an imported record. */
+export interface ImportItemState {
+  readonly hidden: boolean;
+  readonly hiddenBy: string;
+  readonly legacyLikes: number;
+}
+
+export interface ImportSectionInput extends ImportItemState {
+  readonly rkey: string;
+  readonly type: string;
+  readonly title: string;
+  readonly artist: string;
+  /** Canonical JSON (`JSON.stringify` of the parsed drawing). */
+  readonly drawingJson: string;
+  readonly createdAt: string;
+}
+
+export interface ImportCorpseInput extends ImportItemState {
+  readonly rkey: string;
+  readonly title: string;
+  readonly createdAt: string;
+  readonly topUri: string;
+  readonly topCid: string;
+  readonly midUri: string;
+  readonly midCid: string;
+  readonly botUri: string;
+  readonly botCid: string;
+}
+
+export interface ImportAuditInput {
+  readonly id: string;
+  readonly did: string;
+  readonly at: string;
+  readonly action: string;
+  readonly collection: string;
+  readonly idsJson: string;
+  readonly cascadedJson: string;
+  readonly detail: string;
+  readonly undoneBy: string;
+  readonly undoes: string;
+}
+
+export interface ImportWritten {
+  readonly uri: string;
+  readonly cid: string;
+  readonly created: boolean;
+}
+
+export interface ImportSnapshot {
+  readonly sections: readonly { uri: string; cid: string }[];
+  readonly corpses: readonly { uri: string; cid: string }[];
+  readonly states: readonly (ImportItemState & { uri: string })[];
+  readonly audit: readonly AuditRow[];
+  readonly likes: number;
 }
 
 export type LoomClient = ReturnType<typeof createClient>;
