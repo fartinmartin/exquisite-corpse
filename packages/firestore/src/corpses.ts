@@ -28,7 +28,7 @@ export type CorpseError = CorpseNotFoundError | FirestoreError;
 
 /** Random word from each title, joined — matches the live site's naming. */
 function mashupTitle(titles: string[]): string {
-  const fallbacks = ["the", "strange", "creature"];
+  const fallbacks = ["the", "strange", "corpse"];
   return titles
     .map((title, index) => {
       const list = title.trim().split(/\s+/).filter(Boolean);

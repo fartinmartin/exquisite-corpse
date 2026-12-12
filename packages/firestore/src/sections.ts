@@ -67,7 +67,7 @@ function pick<T>(list: T[]): T {
 
 /** One random word from each section title — the live site's corpse naming. */
 function mashupTitle(titles: string[]): string {
-  const fallbacks = ["the", "strange", "creature"];
+  const fallbacks = ["the", "strange", "corpse"];
   return titles
     .map((title, index) => pick(words(title, fallbacks[index] ?? "thing")))
     .join(" ");
