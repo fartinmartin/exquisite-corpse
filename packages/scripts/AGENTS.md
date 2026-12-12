@@ -2,7 +2,7 @@
 
 Run manually, never as part of the app or a deploy. No build step: `tsx` runs the
 TypeScript directly. Everything goes through `@ecc/firestore`, and the
-package.json scripts wrap `varlock run --path ../app/` so credentials come from
+package.json scripts wrap `varlock run --path ../../apps/ecc/` so credentials come from
 1Password (except `convert:drawings`, which takes them from the environment).
 
 Run from the repo root with `--filter`:

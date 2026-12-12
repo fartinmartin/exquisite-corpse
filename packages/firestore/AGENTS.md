@@ -60,7 +60,7 @@ Accepted in this order by `Client`:
    base64-encoded (preferred for hosts like Netlify; the project id comes from the
    JSON).
 2. `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY` + `FIREBASE_PROJECT_ID` — the
-   individual fields from `packages/app/.env.schema`.
+   individual fields from `apps/ecc/.env.schema`.
 3. Application Default Credentials (local `gcloud`, or `GOOGLE_APPLICATION_CREDENTIALS`).
 
 `FIREBASE_SERVICE_ACCOUNT` is parsed in memory and never logged. Credentials live

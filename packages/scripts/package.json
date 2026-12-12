@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "convert:drawings": "tsx src/convert-legacy-drawings.ts",
-    "migrate:hidden": "varlock run --path ../app/ -- tsx src/migrate-hidden.ts",
-    "copy:database": "varlock run --path ../app/ -- tsx src/copy-to-database.ts",
+    "migrate:hidden": "varlock run --path ../../apps/ecc/ -- tsx src/migrate-hidden.ts",
+    "copy:database": "varlock run --path ../../apps/ecc/ -- tsx src/copy-to-database.ts",
     "indexes": "sh src/firestore-indexes.sh",
-    "integrity": "varlock run --path ../app/ -- tsx src/integrity.ts",
-    "pull:fixtures": "varlock run --path ../app/ -- tsx src/pull-fixtures.ts"
+    "integrity": "varlock run --path ../../apps/ecc/ -- tsx src/integrity.ts",
+    "pull:fixtures": "varlock run --path ../../apps/ecc/ -- tsx src/pull-fixtures.ts"
   },
   "dependencies": {
     "@ecc/firestore": "workspace:*",

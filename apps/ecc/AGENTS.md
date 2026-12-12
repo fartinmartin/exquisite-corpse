@@ -136,7 +136,7 @@ package still talks to Firestore).
 ## Deploy
 
 Netlify (SSR functions) via `@sveltejs/adapter-netlify`; `netlify.toml` at the repo
-root sets `base = packages/app` and Node 24 (loom's `engines`). `@ecc/loom` installs
+root sets `base = apps/ecc` and Node 24 (loom's `engines`). `@ecc/loom` installs
 `@loom-sdk/*` from npm (L7 done), so the build no longer needs a sibling checkout. The `firestore` branch is production. Netlify
 holds `FIREBASE_SERVICE_ACCOUNT` and `ECC_ADMIN_PASSWORD`; Firebase keeps the data
 but no longer serves the app. `netlify/edge-functions/` rate limits saves and likes.

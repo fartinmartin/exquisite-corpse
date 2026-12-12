@@ -17,17 +17,17 @@ importers:
         specifier: ^1.25.0
         version: 1.25.0
 
-  packages/app:
+  apps/ecc:
     dependencies:
       '@ecc/core':
         specifier: workspace:*
-        version: link:../core
+        version: link:../../packages/core
       '@ecc/lexicons':
         specifier: workspace:*
-        version: link:../lexicons
+        version: link:../../packages/lexicons
       '@ecc/loom':
         specifier: workspace:*
-        version: link:../loom
+        version: link:../../packages/loom
       '@fartinmartin/canvas-paint':
         specifier: ^1.2.0
         version: 1.2.0

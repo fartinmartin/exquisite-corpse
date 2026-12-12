@@ -2,7 +2,7 @@
 
 Read-only audit. Nothing in the app was edited. Every proposal below is a proposal, not a change that was made.
 
-Scope: user-visible strings under `packages/app/src` on branch `loom` (text nodes, aria-label, title, alt, placeholder, page titles, SEO/OG, error pages, `confirm()`/`prompt()` text, the closed page, the admin UI) plus the `packages/firestore` and `packages/loom` messages that can reach the UI. Voice baseline: the `firestore` branch (production).
+Scope: user-visible strings under `apps/ecc/src` on branch `loom` (text nodes, aria-label, title, alt, placeholder, page titles, SEO/OG, error pages, `confirm()`/`prompt()` text, the closed page, the admin UI) plus the `packages/firestore` and `packages/loom` messages that can reach the UI. Voice baseline: the `firestore` branch (production).
 
 How to read the counts: one row is one string or a tight group of related strings in the same spot (e.g. a row of admin buttons). The totals below are rows, not a character-level count, so treat them as accurate to within a few.
 

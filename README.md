@@ -46,7 +46,7 @@ pnpm dev                      # varlock injects secrets from 1Password
 ECC_FIXTURES=1 pnpm dev
 ```
 
-Environment variables are documented in `packages/app/.env.schema` and
+Environment variables are documented in `apps/ecc/.env.schema` and
 `.env.example`. Copy `.env.example` to `.env` if you're not using varlock.
 
 ## Deploy

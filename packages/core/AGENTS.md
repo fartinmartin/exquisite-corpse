@@ -26,7 +26,7 @@ src/
 `CanvasFactory`) instead of importing one, so the package never depends on a
 native binary:
 
-- server: `@napi-rs/canvas` via `packages/app/src/lib/server/canvas.ts`
+- server: `@napi-rs/canvas` via `apps/ecc/src/lib/server/canvas.ts`
 - browser: a plain `document.createElement("canvas")` (see `browser.ts`)
 
 Keep this rule when adding rendering code — a native import here breaks the app's

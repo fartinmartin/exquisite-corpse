@@ -1,10 +1,10 @@
 [build]
-  base = "packages/app"
+  base = "apps/ecc"
   command = "pnpm build"
   publish = "build"
   # Runs from `base`. Exit 0 skips the build. Netlify's default only watches
   # `base`, which would miss changes to the workspace packages the app imports.
-  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../loom ../core ../lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../packages/loom ../../packages/core ../../packages/lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
 
 [build.environment]
   # loom needs Node ^24.11 || >=26 (its `engines`); `@ecc/loom` installs
@@ -27,7 +27,7 @@
     Cache-Control = "public, max-age=86400"
     Netlify-CDN-Cache-Control = "public, max-age=31536000"
 
-# SSR responses set this in `packages/app/src/hooks.server.ts`: Netlify only
+# SSR responses set this in `apps/ecc/src/hooks.server.ts`: Netlify only
 # applies header rules to files it serves itself, not to the server function.
 # No `X-Frame-Options` — it can't express an allowlist, and Firefox blocks the
 # frame when it is sent next to frame-ancestors.
