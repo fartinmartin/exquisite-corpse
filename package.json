@@ -5,6 +5,8 @@
     "dev": "pnpm --filter @ecc/app dev",
     "build": "pnpm --filter @ecc/app build",
     "check": "pnpm -r check",
+    "loom:local": "LOOM_LOCAL=../../loom pnpm install --force",
+    "loom:npm": "pnpm install --force",
     "lexicons:generate": "pnpm --filter @ecc/lexicons generate"
   },
   "engines": {
