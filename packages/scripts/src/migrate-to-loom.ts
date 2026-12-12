@@ -85,6 +85,16 @@ process.on("SIGINT", () => {
 });
 
 try {
+  // A write run always leaves a report, in the home directory unless told otherwise; never in the repo.
+  const requested =
+    values.report ??
+    (write
+      ? join(homedir(), `ecc-import-report-${new Date().toISOString().replace(/[:.]/g, "-")}.json`)
+      : undefined);
+  const destination = requested === undefined ? undefined : Destination.resolveOut(requested);
+  if (destination !== undefined && "error" in destination) fail(destination.error);
+  const reportPath = destination?.path;
+
   const archive = await Archive.read(values.archive);
   const settings = values.offline ? undefined : Config.read(process.env, write ? "write" : "index");
   // Fails before any network call when the account is not the one named.
@@ -133,17 +143,9 @@ try {
 
   for (const line of Summary.format(report, { resume })) console.log(line);
 
-  // A write run always leaves a report beside the archive's kind of place: home, never the repo.
-  const reportPath =
-    values.report ??
-    (write
-      ? join(homedir(), `ecc-import-report-${new Date().toISOString().replace(/[:.]/g, "-")}.json`)
-      : undefined);
   if (reportPath !== undefined) {
-    const destination = Destination.resolveOut(reportPath);
-    if ("error" in destination) fail(destination.error);
-    writeFileSync(destination.path, JSON.stringify(report, null, 2), { mode: 0o600 });
-    log(`report: ${destination.path}`);
+    writeFileSync(reportPath, JSON.stringify(report, null, 2), { mode: 0o600 });
+    log(`report: ${reportPath}`);
   }
   process.exit(Run.exitCode(report));
 } catch (error) {

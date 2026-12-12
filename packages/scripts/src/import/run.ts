@@ -162,10 +162,11 @@ export async function run(options: Options): Promise<Report> {
     results.push(result);
     if (dryRun && shown[result.kind] >= options.show) return;
     shown[result.kind] += 1;
-    log(`${dryRun ? "would " : ""}${line}`);
+    log(line);
   };
   const total = plan.sections.length + plan.corpses.length + plan.audit.length;
-  const position = () => `[${results.length + 1}/${total}]`;
+  // `results` starts with the problems, which are not part of the total
+  const position = () => `[${results.length - plan.problems.length + 1}/${total}]`;
 
   for (const problem of plan.problems) {
     results.push({
@@ -236,7 +237,7 @@ export async function run(options: Options): Promise<Report> {
   };
 
   const lineFor = (kind: string, id: string, what: string, extra = "") =>
-    `${position()} ${kind} ${id} ${what}${extra === "" ? "" : ` ${extra}`}`;
+    `${position()} ${dryRun ? "would " : ""}${kind} ${id} ${what}${extra === "" ? "" : ` ${extra}`}`;
 
   // ---------------------------------------------------------------- sections
   for (const section of plan.sections) {
@@ -326,7 +327,7 @@ export async function run(options: Options): Promise<Report> {
     if ("skip" in resolved) {
       record(
         { kind: "corpse", id: corpse.id, outcome: "skipped", detail: resolved.skip },
-        lineFor("corpse", corpse.id, "skipped:", resolved.skip),
+        `${position()} corpse ${corpse.id} skipped: ${resolved.skip}`,
       );
       continue;
     }
