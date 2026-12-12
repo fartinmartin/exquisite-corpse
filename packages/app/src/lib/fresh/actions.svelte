@@ -115,8 +115,8 @@
 -->
 <p class="actions mono">
   <button class="like" onclick={like} aria-pressed={liked} aria-label={liked ? "unlike" : "like"}>
-    <span class="like-mark-wrap">
-      <svg class="like-mark" data-filled={liked || undefined} viewBox="0 0 24 22" aria-hidden="true">
+    <span class="heart-wrap">
+      <svg class="heart" data-filled={liked || undefined} viewBox="0 0 24 22" aria-hidden="true">
         <path
           d="M12 20.2 C 6.5 16.4, 1.8 12.6, 2.3 7.4 C 2.7 3.6, 6.6 1.6, 9.6 3.4 C 10.8 4.1, 11.6 5.2, 12.1 6.3 C 12.8 4.8, 14 3.4, 15.8 2.8 C 19 1.8, 22.2 4.2, 21.8 8 C 21.3 12.8, 16.6 16.6, 12 20.2 Z"
         />
@@ -171,7 +171,7 @@
     color: var(--ink);
   }
 
-  .like:active .like-mark {
+  .like:active .heart {
     scale: 0.85;
   }
 
@@ -180,20 +180,20 @@
     min-width: 1ch;
   }
 
-  .like-mark-wrap {
+  .heart-wrap {
     position: relative;
     display: inline-grid;
     place-items: center;
   }
 
-  .like-mark {
+  .heart {
     width: 20px;
     height: 18px;
     overflow: visible;
     transition: scale 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  .like-mark path {
+  .heart path {
     fill: transparent;
     stroke: var(--ink);
     stroke-width: 1.8;
@@ -204,16 +204,16 @@
   }
 
   @media (hover: hover) {
-    .like:hover .like-mark path {
+    .like:hover .heart path {
       stroke: var(--red);
     }
   }
 
-  .like-mark[data-filled] {
+  .heart[data-filled] {
     scale: 1.15;
   }
 
-  .like-mark[data-filled] path {
+  .heart[data-filled] path {
     fill: var(--red);
     stroke: var(--red);
   }
