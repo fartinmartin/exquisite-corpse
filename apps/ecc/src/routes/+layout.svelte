@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onNavigate } from "$app/navigation";
+  import { afterNavigate, onNavigate } from "$app/navigation";
   import { page } from "$app/state";
   import { logout } from "#lib/auth.remote.ts";
   import DoodleField from "#lib/fresh/doodle-field.svelte";
@@ -25,6 +25,23 @@
 
   /** The handle box under the header, opened by "sign in". */
   let signingIn = $state(false);
+
+  /** The signed-in account menu in the nav. */
+  let accountOpen = $state(false);
+
+  // Close it on navigation, on Escape, and on a click anywhere else.
+  afterNavigate(() => {
+    accountOpen = false;
+  });
+
+  function dismissAccount(event: Event) {
+    if (!accountOpen) return;
+    if (event instanceof KeyboardEvent) {
+      if (event.key === "Escape") accountOpen = false;
+    } else if (!(event.target as Element | null)?.closest(".account")) {
+      accountOpen = false;
+    }
+  }
 
   /*
    * Corpse to corpse (home, /corpse/[rkey], "random", back/forward):
@@ -143,6 +160,8 @@
 </script>
 
 <svelte:window
+  onclick={dismissAccount}
+  onkeydown={dismissAccount}
   onpointerdown={pressed}
   onpointerup={released}
   onpointercancel={released}
@@ -202,11 +221,29 @@
         >
         <!-- quiet on purpose: signing in is optional, and "draw" is the one call to action -->
         {#if viewer.user}
-          <a class="squiggle who" href={`/@${viewer.user.handle}`}>@{viewer.user.handle}</a>
-          <form {...logout}>
-            <input {...logout.fields.return.as("hidden", page.url.pathname)} />
-            <button class="squiggle" type="submit">sign out</button>
-          </form>
+          <!-- one fixed-size trigger, so a long handle can't push the nav off a narrow screen -->
+          <div class="account" data-open={accountOpen || undefined}>
+            <button
+              class="badge"
+              type="button"
+              aria-label={`account menu for @${viewer.user.handle}`}
+              aria-expanded={accountOpen}
+              aria-controls="account-menu"
+              onclick={() => (accountOpen = !accountOpen)}
+            >
+              {viewer.user.handle.charAt(0)}
+            </button>
+            {#if accountOpen}
+              <div class="menu" id="account-menu">
+                <span class="mono who">@{viewer.user.handle}</span>
+                <a class="squiggle" href={`/@${viewer.user.handle}`}>your page</a>
+                <form {...logout}>
+                  <input {...logout.fields.return.as("hidden", page.url.pathname)} />
+                  <button class="squiggle" type="submit">sign out</button>
+                </form>
+              </div>
+            {/if}
+          </div>
         {:else if viewer.loaded}
           <button
             class="squiggle"
@@ -437,7 +474,9 @@
     z-index: 1;
   }
 
+  /* above the page, so the account menu opens over the sheet instead of under it */
   header {
+    z-index: 2;
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -516,15 +555,74 @@
     padding: 0 var(--gutter) 12px;
   }
 
-  nav form {
-    display: contents;
+  .account {
+    position: relative;
+    align-self: center;
   }
 
-  nav .who {
-    max-width: 18ch;
+  /* an initial in a hand-drawn ring: the account, at one fixed size */
+  .badge {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-family: var(--sans);
+    font-variation-settings: var(--sans-axes);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: lowercase;
+    color: var(--blue);
+    background: var(--paper);
+    border: 1.5px solid rgba(0, 100, 255, 0.55);
+    border-radius: 50%;
+    transition:
+      background-color 150ms,
+      scale 120ms ease;
+  }
+
+  .badge:hover,
+  .account[data-open] .badge {
+    background: rgba(0, 100, 255, 0.06);
+  }
+
+  .badge:active {
+    scale: 0.94;
+  }
+
+  .badge:focus-visible {
+    outline: 2px dashed var(--blue);
+    outline-offset: 3px;
+  }
+
+  /* a small sheet under the badge, aligned to the right edge so it never leaves the screen */
+  .menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 12rem;
+    max-width: min(18rem, calc(100vw - 2 * var(--gutter)));
+    padding: 12px 14px;
+    background: var(--paper);
+    border: 2px solid var(--tone-blue-border);
+    box-shadow: 2px 2px 0 0 var(--tone-blue-shadow);
+  }
+
+  .menu .who {
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .menu form {
+    display: contents;
   }
 
   nav {
