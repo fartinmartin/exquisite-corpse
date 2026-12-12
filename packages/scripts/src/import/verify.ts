@@ -95,8 +95,8 @@ async function getBlobJson(deps: Deps, cid: string): Promise<unknown> {
 }
 
 const blobLink = (blob: unknown): string | undefined => {
-  const ref = (blob as { ref?: { $link?: string } } | undefined)?.ref;
-  return ref?.$link ?? (ref === undefined ? undefined : String(ref));
+  // `getRecord` over HTTP gives the blob as JSON: `{ ref: { $link } }`
+  return (blob as { ref?: { $link?: string } } | undefined)?.ref?.$link;
 };
 
 const preview = (items: readonly string[], limit = 5): string =>
