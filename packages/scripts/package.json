@@ -9,15 +9,28 @@
     "copy:database": "varlock run --path ../../apps/ecc/ -- tsx src/copy-to-database.ts",
     "indexes": "sh src/firestore-indexes.sh",
     "integrity": "varlock run --path ../../apps/ecc/ -- tsx src/integrity.ts",
-    "pull:fixtures": "varlock run --path ../../apps/ecc/ -- tsx src/pull-fixtures.ts"
+    "pull:fixtures": "varlock run --path ../../apps/ecc/ -- tsx src/pull-fixtures.ts",
+    "export:firestore": "varlock run --path ../../apps/ecc/ -- tsx src/export-firestore.ts",
+    "migrate:loom": "varlock run --path ../../apps/ecc/ -- tsx src/migrate-to-loom.ts",
+    "verify:import": "varlock run --path ../../apps/ecc/ -- tsx src/verify-import.ts",
+    "check": "tsc --noEmit",
+    "test": "vp test run"
   },
   "dependencies": {
     "@ecc/firestore": "workspace:*",
     "@ecc/lexicons": "workspace:*",
-    "firebase-admin": "^14.5.1"
+    "@ecc/loom": "workspace:*",
+    "@loom-sdk/app": "0.1.0-alpha.3",
+    "firebase-admin": "^14.5.1",
+    "pg": "^8.23.1",
+    "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite-plus": "catalog:"
   }
 }
