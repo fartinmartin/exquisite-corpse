@@ -76,6 +76,20 @@ export const init: ServerInit = async () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
+  // TEMPORARY (2026-12-12): where does Bluesky's redirect land? Logs the path and
+  // route of any request that carries an OAuth return (never the values). Remove
+  // with the investigation.
+  if (event.url.searchParams.has("code") && event.url.searchParams.has("iss")) {
+    console.info(
+      "[oauth-return]",
+      JSON.stringify({
+        path: event.url.pathname,
+        route: event.route.id,
+        method: event.request.method,
+      }),
+    );
+  }
+
   // Keep likes, cookies and analytics on one domain. Exact match only, so
   // deploy permalinks (`<id>--….netlify.app`) still work.
   if (event.url.hostname === "exquisite-corpse-club.netlify.app") {

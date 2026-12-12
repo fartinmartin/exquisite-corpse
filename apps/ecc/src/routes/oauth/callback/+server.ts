@@ -22,5 +22,11 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
   await warmHandles([signedIn.did]).catch(() => {});
   const handle = handleForDid(signedIn.did);
   if (handle !== signedIn.did) setViewerHint(cookies, url, handle);
-  redirect(303, safeReturn(signedIn.state));
+  const target = safeReturn(signedIn.state);
+  // TEMPORARY (2026-12-12): see hooks.server.ts.
+  console.info(
+    "[oauth-callback]",
+    JSON.stringify({ target, hasState: signedIn.state !== undefined }),
+  );
+  redirect(303, target);
 };
