@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { afterNavigate, onNavigate } from "$app/navigation";
+  import { afterNavigate, onNavigate, replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import { logout } from "#lib/auth.remote.ts";
   import DoodleField from "#lib/fresh/doodle-field.svelte";
@@ -9,6 +9,7 @@
   import { learned } from "#lib/fresh/learned.svelte.ts";
   import SignIn from "#lib/fresh/sign-in.svelte";
   import { loadViewer, viewer } from "#lib/viewer.svelte.ts";
+  import { hasOAuthCallback, stripOAuthParams } from "#lib/return-path.ts";
   import { toss, type Side } from "#lib/fresh/toss.ts";
   // The old site's base styles: /admin still wears them until it's restyled.
   import "#lib/styles/global.scss";
@@ -32,7 +33,12 @@
   // Close it on navigation, on Escape, and on a click anywhere else.
   afterNavigate(() => {
     accountOpen = false;
+    // Belt and braces: never leave the authorization server's callback query in the address bar.
+    if (hasOAuthCallback(page.url)) replaceState(stripOAuthParams(page.url.href), page.state);
   });
+
+  /** Where sign-in and sign-out come back to: this page, without any OAuth callback params. */
+  const returnTo = $derived(stripOAuthParams(page.url.pathname + page.url.search));
 
   function dismissAccount(event: Event) {
     if (!accountOpen) return;
@@ -257,11 +263,7 @@
 
     {#if signingIn && !viewer.user}
       <div class="sign-in-row">
-        <SignIn
-          returnTo={page.url.pathname + page.url.search}
-          oncancel={() => (signingIn = false)}
-          autofocus
-        />
+        <SignIn {returnTo} oncancel={() => (signingIn = false)} autofocus />
       </div>
     {/if}
 

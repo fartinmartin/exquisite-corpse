@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "varlock run -- vp dev",
     "build": "pnpm --filter @ecc/lexicons build && pnpm --filter @ecc/loom build && pnpm --filter @ecc/core build && vp build",
+    "test": "vp test run",
     "preview": "varlock run -- vp preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
