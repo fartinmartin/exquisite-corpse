@@ -31,8 +31,19 @@
 <svelte:window onkeydown={keydown} />
 
 {#if open}
-  <div class="scrim" role="presentation" onclick={(event) => event.target === event.currentTarget && onclose()}>
-    <div class="sheet paper" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={panel}>
+  <div
+    class="scrim"
+    role="presentation"
+    onclick={(event) => event.target === event.currentTarget && onclose()}
+  >
+    <div
+      class="sheet paper"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      tabindex="-1"
+      bind:this={panel}
+    >
       <header>
         <h2 class="mono">{title}</h2>
         <button class="close" type="button" aria-label="close" onclick={onclose}>✕</button>

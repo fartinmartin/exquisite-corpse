@@ -38,7 +38,11 @@ export const MOVES: Move[] = [
     ],
   },
   // underlines the word, ending back in its place
-  { strokes: ["M-56 22.6 C -48 20, -42 25, -34 22.4 C -26 20, -19 25, -11 22.2 C -4 20.4, 4 23, 8.5 16"] },
+  {
+    strokes: [
+      "M-56 22.6 C -48 20, -42 25, -34 22.4 C -26 20, -19 25, -11 22.2 C -4 20.4, 4 23, 8.5 16",
+    ],
+  },
   // a tiny face, like the desk doodles
   {
     strokes: [

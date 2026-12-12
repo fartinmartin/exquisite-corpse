@@ -24,7 +24,9 @@
 
   const move = $derived(pick ? MOVES[pick.move] : null);
   const d = $derived(
-    pick && width ? placeLoop(LOOPS[pick.loop], width + pad.x * 2, height + pad.y * 2, pick.tilt) : ""
+    pick && width
+      ? placeLoop(LOOPS[pick.loop], width + pad.x * 2, height + pad.y * 2, pick.tilt)
+      : "",
   );
 
   let loop: SVGPathElement;
@@ -75,7 +77,10 @@
   async function circle(at: HTMLElement, token: number) {
     const unit = at.offsetWidth / 28;
     // the resting nib, in the loop's coordinates
-    const rest = { x: at.offsetLeft + NIB.x * unit + pad.x, y: at.offsetTop + NIB.y * unit + pad.y };
+    const rest = {
+      x: at.offsetLeft + NIB.x * unit + pad.x,
+      y: at.offsetTop + NIB.y * unit + pad.y,
+    };
     const length = loop.getTotalLength();
     const nibAt = (distance: number) => {
       const point = loop.getPointAtLength(distance);
@@ -102,7 +107,10 @@
       const from = at;
       const to = { x: begin.x - NIB.x, y: begin.y - NIB.y };
       const hopped = await tween(150, token, (t) =>
-        hand(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 2)
+        hand(
+          from.x + (to.x - from.x) * t,
+          from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 2,
+        ),
       );
       if (!hopped) return;
       const drawn = await tween(Math.min(650, 90 + length * 12), token, (t) => {
@@ -114,7 +122,9 @@
       if (!drawn) return;
     }
     const from = at;
-    await tween(200, token, (t) => hand(from.x * (1 - t), from.y * (1 - t) - Math.sin(t * Math.PI) * 2));
+    await tween(200, token, (t) =>
+      hand(from.x * (1 - t), from.y * (1 - t) - Math.sin(t * Math.PI) * 2),
+    );
   }
 
   /** Draws the current pick from nothing, after `delay` ms. */
@@ -193,7 +203,9 @@
       {/each}
       <g class="nib">
         <!-- body, ferrule, point -->
-        <path d="M10.2 11.6 C 14 8.2, 18.4 4.6, 22.3 1.8 C 23.6 2.4, 24.6 3.4, 25.3 4.7 C 21.4 7.6, 17.2 11.1, 13.3 14.4" />
+        <path
+          d="M10.2 11.6 C 14 8.2, 18.4 4.6, 22.3 1.8 C 23.6 2.4, 24.6 3.4, 25.3 4.7 C 21.4 7.6, 17.2 11.1, 13.3 14.4"
+        />
         <path d="M20.4 3.2 C 21.6 3.9, 22.6 4.9, 23.3 6.1" />
         <path d="M10.2 11.6 C 9.5 13.1, 8.9 14.6, 8.5 16 C 10.1 15.6, 11.8 15.1, 13.3 14.4" />
       </g>

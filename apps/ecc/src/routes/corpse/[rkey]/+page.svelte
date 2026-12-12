@@ -12,19 +12,25 @@
 
   /** "a, b, and c" */
   const artists = $derived(
-    [...new Set(TYPES.flatMap((type) => {
-      const panel = corpse.panels[type];
-      const name = panel?.handle ? `@${panel.handle}` : panel?.artist;
-      return name ? [name] : [];
-    }))]
+    [
+      ...new Set(
+        TYPES.flatMap((type) => {
+          const panel = corpse.panels[type];
+          const name = panel?.handle ? `@${panel.handle}` : panel?.artist;
+          return name ? [name] : [];
+        }),
+      ),
+    ]
       .join(", ")
-      .replace(/,(?!.*,)/gim, ", and")
+      .replace(/,(?!.*,)/gim, ", and"),
   );
 </script>
 
 <Seo
   title={corpse.title}
-  description={artists ? `an exquisite corpse drawn by ${artists}!` : "an exquisite corpse, drawn in three parts!"}
+  description={artists
+    ? `an exquisite corpse drawn by ${artists}!`
+    : "an exquisite corpse, drawn in three parts!"}
   image={ogImage("corpses", corpse, page.url.origin)}
 />
 

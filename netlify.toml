@@ -1,15 +1,15 @@
 [build]
-  base = "apps/ecc"
-  command = "pnpm build"
-  publish = "build"
-  # Runs from `base`. Exit 0 skips the build. Netlify's default only watches
-  # `base`, which would miss changes to the workspace packages the app imports.
-  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../packages/loom ../../packages/core ../../packages/lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
+base = "apps/ecc"
+command = "pnpm build"
+publish = "build"
+# Runs from `base`. Exit 0 skips the build. Netlify's default only watches
+# `base`, which would miss changes to the workspace packages the app imports.
+ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../packages/loom ../../packages/core ../../packages/lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
 
 [build.environment]
-  # loom needs Node ^24.11 || >=26 (its `engines`); `@ecc/loom` installs
-  # `@loom-sdk/*` from npm.
-  NODE_VERSION = "24"
+# loom needs Node ^24.11 || >=26 (its `engines`); `@ecc/loom` installs
+# `@loom-sdk/*` from npm.
+NODE_VERSION = "24"
 
 # Server-side env (set in the Netlify UI, not committed):
 #   ECC_ADMIN_DIDS, ECC_OAUTH_CLIENT_ID, ECC_OAUTH_REDIRECT_URI, ECC_OAUTH_SECRET, ECC_SERVICE_DID, ECC_SERVICE_HANDLE (Firebase is only for the Phase 8 import now)
@@ -17,21 +17,21 @@
 # Static assets that aren't content-hashed. A day in browsers, longer at the CDN
 # (a deploy purges the CDN cache, so edits still go out on deploy).
 [[headers]]
-  for = "/fonts/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+for = "/fonts/*"
+[headers.values]
+Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
-  for = "/img/*"
-  [headers.values]
-    Cache-Control = "public, max-age=86400"
-    Netlify-CDN-Cache-Control = "public, max-age=31536000"
+for = "/img/*"
+[headers.values]
+Cache-Control = "public, max-age=86400"
+Netlify-CDN-Cache-Control = "public, max-age=31536000"
 
 # SSR responses set this in `apps/ecc/src/hooks.server.ts`: Netlify only
 # applies header rules to files it serves itself, not to the server function.
 # No `X-Frame-Options` — it can't express an allowlist, and Firefox blocks the
 # frame when it is sent next to frame-ancestors.
 [[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "frame-ancestors 'self' https://hypertext.tv;"
+for = "/*"
+[headers.values]
+Content-Security-Policy = "frame-ancestors 'self' https://hypertext.tv;"

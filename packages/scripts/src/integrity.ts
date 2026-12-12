@@ -12,7 +12,9 @@ if (report instanceof Error) throw report;
 console.log(`${report.sections} sections, ${report.corpses} corpses`);
 console.log(`featuredIn mismatches (auto-repairable): ${report.featuredIn.length}`);
 for (const item of report.featuredIn.slice(0, 20)) {
-  console.log(`  ${item.sectionId}: extra [${item.extra.join(", ")}] missing [${item.missing.join(", ")}]`);
+  console.log(
+    `  ${item.sectionId}: extra [${item.extra.join(", ")}] missing [${item.missing.join(", ")}]`,
+  );
 }
 console.log(`broken corpse panels (need a decision): ${report.brokenPanels.length}`);
 for (const item of report.brokenPanels.slice(0, 20)) {

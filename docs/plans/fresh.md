@@ -31,7 +31,7 @@ marking where you are (the shelf on look) and hover.
 - `/draw`: pick a section → draw (doodles leave) → name it in a sentence
   ("this middle is called ___ by ___ **reveal →**") → straight to the
   corpse's own page: your section zooms out into its slot of the square (the
-  others folded behind it; view transition `drawn-section`), *then* the
+  others folded behind it; view transition `drawn-section`), _then_ the
   corpse unfolds there, and the title arrives. The reveal is the last thing
   that happens, in its final place. No "meet it" step; "you drew the middle"
   under the title (`page.state.drawn`). "reveal" over "save"/"unfold": it
@@ -61,6 +61,7 @@ marking where you are (the shelf on look) and hover.
   draw page's later steps keep their top so the reveal unfolds in place.
 
 Settled details:
+
 - The name is three words, like a corpse is three sections. At rest every word
   sits at the site's static axes (CASL 0.4, MONO 0, wght 600, same as the admin
   mark). Each hover deals a new corner of Recursive and the word tweens into
@@ -114,7 +115,7 @@ replay · **random** (no arrow: it has no direction). Tapping the sheet turns it
   server on Wi-Fi) there's no share sheet or Clipboard API: it copies the
   old way (`lib/fresh/copy.ts`), and shows the link in a prompt if even that fails.
 - **replay** (the old site's playback): the corpse blanks and redraws
-  itself stroke by stroke, section by section *in the order they were drawn*
+  itself stroke by stroke, section by section _in the order they were drawn_
   (`lib/corpse/playback.ts`). A section page's solo step draws itself in on
   arrival. Not at reveal time.
 - **random** (was "another"; still `another` in code and `page.state`) asks
@@ -135,7 +136,7 @@ replay · **random** (no arrow: it has no direction). Tapping the sheet turns it
   folded, then unfolds; back sends it out the way it came in (view
   transitions in `routes/+layout.svelte`,
   names `corpse` / `corpse-meta`). Rule: toss when one sheet is replaced
-  by a *different* sheet; not when the same sheet changes state, so the
+  by a _different_ sheet; not when the same sheet changes state, so the
   section playlist only folds and unfolds.
 - The next corpse is dealt ahead: a second after one settles, its id,
   drawings and the page code are fetched, so the toss starts in ~20ms
@@ -172,6 +173,7 @@ drawn on here; floating palettes are a power-user idea). They can get out of
 the way instead.
 
 Pass 1 (done):
+
 - **Phones** (touch + narrow): a dock fixed to the bottom of the screen
   (`lib/fresh/tools.svelte`): undo · draw/erase/fill · current color (sized like the
   brush) · done. The color opens a sheet above it: palette, size, + color,
@@ -184,6 +186,7 @@ Pass 1 (done):
   and reveal keep that top so the reveal still unfolds in place.
 
 Pass 2 (done):
+
 - **Phone landscape** (701×234 to draw in on an iPhone-size screen, vs 346×115
   in portrait): the header hides while drawing and the dock becomes a rail
   down one side; the color sheet opens beside it. "⇆ left/right side" in the
@@ -216,7 +219,7 @@ Pass 2 (done):
 ## Artists (waiting on atproto)
 
 An artist page is wanted, but it waits for atproto (itself on hold until
-happyproto.at and protobase.at are live). What the page *is* depends on identity:
+happyproto.at and protobase.at are live). What the page _is_ depends on identity:
 
 - **Today** a name is free text, remembered in a cookie: anyone can sign as
   anyone. A page could only say "drawings signed X", keyed by an unverified

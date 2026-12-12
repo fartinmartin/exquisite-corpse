@@ -23,7 +23,8 @@
   ];
 
   const part = $derived(
-    (PARTS.find((entry) => entry.value === page.url.searchParams.get("part"))?.value ?? "corpses") as Part
+    (PARTS.find((entry) => entry.value === page.url.searchParams.get("part"))?.value ??
+      "corpses") as Part,
   );
   const isCorpses = $derived(part === "corpses");
 
@@ -34,7 +35,12 @@
    * rather than reset in an effect, so a shelf switch never renders the old
    * shelf's items (with the wrong thumbnail collection) for a frame.
    */
-  let loaded = $state<{ part: Part; items: (Corpse | Section)[]; nextPage: number; hasMore: boolean } | null>(null);
+  let loaded = $state<{
+    part: Part;
+    items: (Corpse | Section)[];
+    nextPage: number;
+    hasMore: boolean;
+  } | null>(null);
   let loading = $state(false);
 
   const extra = $derived(loaded?.part === part ? loaded : null);
@@ -70,7 +76,15 @@
 
 <Seo title="gallery" description="checkout our masterpieces!" />
 
-<main class="look" {@attach swipe({ left: toShelf(shelfIndex + 1), right: toShelf(shelfIndex - 1), fade: "out", key: part })}>
+<main
+  class="look"
+  {@attach swipe({
+    left: toShelf(shelfIndex + 1),
+    right: toShelf(shelfIndex - 1),
+    fade: "out",
+    key: part,
+  })}
+>
   <nav class="parts">
     {#each PARTS as entry (entry.value)}
       <a
@@ -101,7 +115,9 @@
   </ul>
 
   {#if hasMore}
-    <button class="stamp more" onclick={loadMore} disabled={loading}><Swap labels={["more", "…"]} active={loading ? 1 : 0} /></button>
+    <button class="stamp more" onclick={loadMore} disabled={loading}
+      ><Swap labels={["more", "…"]} active={loading ? 1 : 0} /></button
+    >
   {/if}
 </main>
 
@@ -202,7 +218,13 @@
 
   .wall img[data-paper="ruled"] {
     background-image:
-      linear-gradient(90deg, transparent 11%, rgba(244, 78, 59, 0.28) 11%, rgba(244, 78, 59, 0.28) calc(11% + 1px), transparent calc(11% + 1px)),
+      linear-gradient(
+        90deg,
+        transparent 11%,
+        rgba(244, 78, 59, 0.28) 11%,
+        rgba(244, 78, 59, 0.28) calc(11% + 1px),
+        transparent calc(11% + 1px)
+      ),
       linear-gradient(transparent calc(100% - 1px), rgba(0, 100, 255, 0.16) calc(100% - 1px));
     background-size:
       100% 100%,

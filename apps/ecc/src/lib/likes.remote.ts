@@ -15,7 +15,9 @@ const LikeTarget = v.object({
 export const getLikeState = query(LikeTarget, async (input): Promise<LikeState> => {
   const { client } = await getLoom();
   const shown =
-    input.collection === "sections" ? await client.Sections.detail(input.uri) : await client.Corpses.detail(input.uri);
+    input.collection === "sections"
+      ? await client.Sections.detail(input.uri)
+      : await client.Corpses.detail(input.uri);
   if (shown === null) return { likes: 0, liked: false };
   const actor = await getActor();
   return client.Likes.state(input.uri, actor?.did ?? "");
@@ -27,7 +29,9 @@ export const toggleLike = command(LikeTarget, async (input): Promise<LikeState> 
   await requireWritable();
   const { client } = await getLoom();
   const shown =
-    input.collection === "sections" ? await client.Sections.detail(input.uri) : await client.Corpses.detail(input.uri);
+    input.collection === "sections"
+      ? await client.Sections.detail(input.uri)
+      : await client.Corpses.detail(input.uri);
   if (shown === null) error(404, "nothing to like");
   return client.Likes.toggle(actor.did, shown.uri, shown.cid);
 });

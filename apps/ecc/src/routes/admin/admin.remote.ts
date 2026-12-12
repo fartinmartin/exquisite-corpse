@@ -19,7 +19,11 @@ import type { Corpse, Section, SectionType } from "#lib/types.ts";
 const TYPES: SectionType[] = ["top", "mid", "bot"];
 const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
 const didOf = (uri: string): string => uri.split("/")[2] ?? "";
-const corpseTarget = (uri: string) => ({ collection: "corpses" as const, id: rkeyOf(uri), did: didOf(uri) });
+const corpseTarget = (uri: string) => ({
+  collection: "corpses" as const,
+  id: rkeyOf(uri),
+  did: didOf(uri),
+});
 
 async function context() {
   const event = getRequestEvent();
@@ -86,7 +90,9 @@ export const summaries = query(async () => {
   await context();
   const [sections, corpses] = await Promise.all([allSections(), allCorpses()]);
   for (const section of sections) {
-    section.featuredIn = corpses.filter((corpse) => Object.values(corpse.sections).includes(section.id)).map((corpse) => corpse.id);
+    section.featuredIn = corpses
+      .filter((corpse) => Object.values(corpse.sections).includes(section.id))
+      .map((corpse) => corpse.id);
   }
   return { sections, corpses };
 });
@@ -161,7 +167,10 @@ export const deleteSection = command(v.string(), async (id) => {
   // Their renders show this drawing too, hidden ones included.
   const featured = await client.Corpses.forSection(section.uri, true);
   await client.Admin.remove(did, "sections", section.uri);
-  await forgetThumbs([{ collection: "sections", id, did: section.did }, ...featured.map((corpse) => corpseTarget(corpse.uri))]);
+  await forgetThumbs([
+    { collection: "sections", id, did: section.did },
+    ...featured.map((corpse) => corpseTarget(corpse.uri)),
+  ]);
   await summaries().refresh();
   await recentActions().refresh();
   return { ok: true };
@@ -248,7 +257,11 @@ export const undoAction = command(v.string(), async (id) => {
   const { did } = await context();
   const { client } = await getLoom();
   const entry = await client.Admin.auditEntry(id);
-  if (entry === null || entry.collection === "" || !(entry.action === "hide" || entry.action === "unhide")) {
+  if (
+    entry === null ||
+    entry.collection === "" ||
+    !(entry.action === "hide" || entry.action === "unhide")
+  ) {
     error(409, "that action can't be undone");
   }
 
@@ -283,17 +296,21 @@ export const integrityReport = query(async () => {
 
 /* ---------------------------------------------------------------- shared */
 
-async function record(admin: string, action: string, collection: string, ids: string[], detail: string): Promise<void> {
+async function record(
+  admin: string,
+  action: string,
+  collection: string,
+  ids: string[],
+  detail: string,
+): Promise<void> {
   const { backend } = await getLoom();
-  await backend
-    .as({ did: admin as never })
-    .call("recordAudit", {
-      action,
-      collection,
-      idsJson: JSON.stringify(ids),
-      cascadedJson: "[]",
-      detail,
-      undoes: "",
-    });
+  await backend.as({ did: admin as never }).call("recordAudit", {
+    action,
+    collection,
+    idsJson: JSON.stringify(ids),
+    cascadedJson: "[]",
+    detail,
+    undoes: "",
+  });
   await recentActions().refresh();
 }

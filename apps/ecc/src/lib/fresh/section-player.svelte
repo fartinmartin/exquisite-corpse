@@ -29,7 +29,9 @@
    */
 
   // Folded behind the section, so its own drawing faces up while folded.
-  const plan = $derived(randomFold({ rand: prng(hash(section.id)), base: section.type, side: -1, face: "any" }));
+  const plan = $derived(
+    randomFold({ rand: prng(hash(section.id)), base: section.type, side: -1, face: "any" }),
+  );
   const solo = $derived<Panels>({ [section.type]: section });
 
   const last = $derived(corpses.length);
@@ -154,7 +156,9 @@
       follow: true,
       fade: "drag",
     })}
-    aria-label={current ? `${section.title} in ${current.title}` : `${section.title}, on its own`} role="img">
+    aria-label={current ? `${section.title} in ${current.title}` : `${section.title}, on its own`}
+    role="img"
+  >
     <Fold
       {panels}
       {plan}
@@ -162,7 +166,17 @@
       onfolded={folded}
       delay={0}
       back={backFor(section.id)}
-      playback={step === 0 ? { key: arrival, sections: { [section.type]: { delay: 250, duration: Math.min(2400, Math.max(900, 700 + section.drawing.paths.length * 45)) } } } : undefined}
+      playback={step === 0
+        ? {
+            key: arrival,
+            sections: {
+              [section.type]: {
+                delay: 250,
+                duration: Math.min(2400, Math.max(900, 700 + section.drawing.paths.length * 45)),
+              },
+            },
+          }
+        : undefined}
     />
   </div>
 
@@ -183,7 +197,10 @@
       in <a class="squiggle" href={current.href}>{current.title}</a>
       <span class="count">{step} of {last}</span>
     {:else if last > 0}
-      in {last} {last === 1 ? "corpse" : "corpses"}<span class="touch">, <span class="together">swipe to see {last === 1 ? "it" : "them"}</span></span>
+      in {last}
+      {last === 1 ? "corpse" : "corpses"}<span class="touch"
+        >, <span class="together">swipe to see {last === 1 ? "it" : "them"}</span></span
+      >
     {:else}
       not in a corpse yet
     {/if}

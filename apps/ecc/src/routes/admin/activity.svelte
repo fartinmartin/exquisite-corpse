@@ -50,7 +50,9 @@
               />
             {/each}
             {#if entry.cascaded?.length}
-              <small>(+{entry.cascaded.length} corpse{entry.cascaded.length === 1 ? "" : "s"})</small>
+              <small
+                >(+{entry.cascaded.length} corpse{entry.cascaded.length === 1 ? "" : "s"})</small
+              >
             {/if}
             {#if entry.undoneBy}<small>undone</small>{/if}
             <small class="by" title={entry.by}>by {entry.by}</small>

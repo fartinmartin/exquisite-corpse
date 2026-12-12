@@ -50,8 +50,14 @@ async function load(): Promise<Snapshot> {
   if (Fixtures.enabled()) return Fixtures.summaries();
 
   const [sections, corpses] = await Promise.all([
-    db().collection("sections").select(...Records.SECTION_SUMMARY_FIELDS).get(),
-    db().collection("corpses").select(...Records.CORPSE_SUMMARY_FIELDS).get(),
+    db()
+      .collection("sections")
+      .select(...Records.SECTION_SUMMARY_FIELDS)
+      .get(),
+    db()
+      .collection("corpses")
+      .select(...Records.CORPSE_SUMMARY_FIELDS)
+      .get(),
   ]);
   return {
     sections: sections.docs.map(Records.toSection).filter(Records.isPresent),
@@ -91,7 +97,8 @@ function analyse({ sections, corpses }: Snapshot): Report {
       const sectionId = corpse.sections[type];
       const section = sectionsById.get(sectionId);
       if (!section) brokenPanels.push({ corpseId: corpse.id, type, sectionId, problem: "missing" });
-      else if (section.type !== type) brokenPanels.push({ corpseId: corpse.id, type, sectionId, problem: "wrong-type" });
+      else if (section.type !== type)
+        brokenPanels.push({ corpseId: corpse.id, type, sectionId, problem: "wrong-type" });
     }
   }
 
@@ -127,7 +134,8 @@ export async function repair(): Promise<{ repaired: number } | FirestoreError> {
 
     const users = usage(snapshot.corpses);
     if (Fixtures.enabled()) {
-      for (const { sectionId } of featuredIn) Fixtures.setFeaturedIn(sectionId, users.get(sectionId) ?? []);
+      for (const { sectionId } of featuredIn)
+        Fixtures.setFeaturedIn(sectionId, users.get(sectionId) ?? []);
       return { repaired: featuredIn.length };
     }
 

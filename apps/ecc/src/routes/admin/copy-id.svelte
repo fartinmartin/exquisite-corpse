@@ -39,12 +39,26 @@
 </script>
 
 <span class="copy-id">
-  <button type="button" class="copy" title="copy id" aria-label="copy id {id}" onclick={copy} onkeydown={keepEnter}>
+  <button
+    type="button"
+    class="copy"
+    title="copy id"
+    aria-label="copy id {id}"
+    onclick={copy}
+    onkeydown={keepEnter}
+  >
     <code bind:this={code}>{id}</code>
     {#if feedback}<span class="feedback" aria-hidden="true">{feedback}</span>{/if}
   </button>
   {#if onopen}
-    <button type="button" class="open" title="open" aria-label="open {id}" onclick={onopen} onkeydown={keepEnter}>
+    <button
+      type="button"
+      class="open"
+      title="open"
+      aria-label="open {id}"
+      onclick={onopen}
+      onkeydown={keepEnter}
+    >
       →
     </button>
   {/if}

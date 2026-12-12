@@ -40,7 +40,8 @@
   /** Half the width kept clear down the middle: the sheet (560px) and a little air. */
   const CLEAR = 310;
 
-  const widthOf = (spot: (typeof SPOTS)[number]) => Math.min(260, Math.max(96, (spot.w / 100) * innerWidth));
+  const widthOf = (spot: (typeof SPOTS)[number]) =>
+    Math.min(260, Math.max(96, (spot.w / 100) * innerWidth));
 
   /** A spot's left edge in px: at the edge of the screen, or pulled in toward the sheet. */
   function leftOf(spot: (typeof SPOTS)[number]): number {
@@ -77,7 +78,8 @@
       const hidden = doodles.map((doodle) => doodle.id).filter((id) => !shown.includes(id));
       if (hidden.length === 0) return;
       const next = [...shown];
-      next[Math.floor(Math.random() * next.length)] = hidden[Math.floor(Math.random() * hidden.length)];
+      next[Math.floor(Math.random() * next.length)] =
+        hidden[Math.floor(Math.random() * hidden.length)];
       shown = next;
     }, 6000);
     return () => clearInterval(timer);
@@ -105,7 +107,11 @@
     const dx = point.x - cx;
     const dy = point.y - cy;
     const length = Math.hypot(dx, dy) || 1;
-    return { x: dx / length, y: dy / length, near: Math.max(0.35, 1 - length / Math.max(innerWidth, innerHeight)) };
+    return {
+      x: dx / length,
+      y: dy / length,
+      near: Math.max(0.35, 1 - length / Math.max(innerWidth, innerHeight)),
+    };
   }
 
   function hold(press: Press) {
@@ -126,7 +132,11 @@
     jiggle = SPOTS.map((_, slot) => {
       const dir = toward(slot, release);
       const side = Math.random() < 0.5 ? -1 : 1;
-      return { x: -dir.x * push * dir.near, y: -dir.y * push * dir.near, r: side * spin * (0.6 + Math.random() * 0.4) };
+      return {
+        x: -dir.x * push * dir.near,
+        y: -dir.y * push * dir.near,
+        r: side * spin * (0.6 + Math.random() * 0.4),
+      };
     });
     timers = [
       setTimeout(() => {
@@ -173,7 +183,7 @@
     const top = (spot.y / 100) * innerHeight;
     const span = innerHeight + 240;
     const moved = top - scrolled.current * depth + 120;
-    return ((((moved % span) + span) % span) - 120) - top;
+    return (((moved % span) + span) % span) - 120 - top;
   }
 
   /** Scattered: each doodle slides out past its nearest side edge. */

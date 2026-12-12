@@ -24,29 +24,38 @@
 
   let { corpse, turned = $bindable(false), drawn, replayKey = 0 }: Props = $props();
 
-  const playback = $derived({ key: replayKey, sections: replayKey ? playbackPlan(corpse.panels).sections : {} });
+  const playback = $derived({
+    key: replayKey,
+    sections: replayKey ? playbackPlan(corpse.panels).sections : {},
+  });
 
   // Each corpse arrives folded its own (physically possible) way, at its own angle.
   const plan = $derived(
     drawn
       ? randomFold({ rand: prng(hash(corpse.id)), base: drawn, side: -1, face: "any" })
-      : randomFold({ rand: prng(hash(corpse.id)) })
+      : randomFold({ rand: prng(hash(corpse.id)) }),
   );
 
   // once each: an early corpse can use one drawing for several sections
   const credits = $derived(
     TYPES.flatMap((type) => corpse.panels[type] ?? []).filter(
-      (panel, index, all) => all.findIndex((other) => other.id === panel.id) === index
-    )
+      (panel, index, all) => all.findIndex((other) => other.id === panel.id) === index,
+    ),
   );
 
   const date = (iso: string) =>
-    new Date(iso).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" }).toLowerCase();
+    new Date(iso)
+      .toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" })
+      .toLowerCase();
 </script>
 
 <!-- A corpse on paper; tap to turn it over and read who drew it. -->
 <div class="turnable">
-  <button class="sheet" onclick={() => (turned = !turned)} aria-label={turned ? "turn it face up" : "turn it over"}>
+  <button
+    class="sheet"
+    onclick={() => (turned = !turned)}
+    aria-label={turned ? "turn it face up" : "turn it over"}
+  >
     {#key corpse.id}
       <Fold
         panels={corpse.panels}
@@ -61,7 +70,12 @@
     {/key}
   </button>
 
-  <div class="back" data-shown={turned || undefined} style:rotate="{plan.tilt}deg" aria-hidden={!turned}>
+  <div
+    class="back"
+    data-shown={turned || undefined}
+    style:rotate="{plan.tilt}deg"
+    aria-hidden={!turned}
+  >
     <Printed no={corpse.id} title={corpse.title} date={date(corpse.date)}>
       {#each credits as panel (panel.id)}
         <p>

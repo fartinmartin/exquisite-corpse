@@ -18,18 +18,18 @@ export class RenderError extends errore.createTaggedError({
  */
 export async function renderThumb(
   drawings: DrawingData[],
-  options: { key: string; createCanvas: CanvasFactory }
+  options: { key: string; createCanvas: CanvasFactory },
 ): Promise<Uint8Array<ArrayBuffer> | RenderError> {
   return renderThumbPanels(
     drawings.map((drawing) => ({ kind: "drawing" as const, drawing })),
-    options
+    options,
   );
 }
 
 /** Renders mixed panels (drawings and tombstones) top to bottom. */
 export async function renderThumbPanels(
   panels: Panel[],
-  { key, createCanvas }: { key: string; createCanvas: CanvasFactory }
+  { key, createCanvas }: { key: string; createCanvas: CanvasFactory },
 ): Promise<Uint8Array<ArrayBuffer> | RenderError> {
   try {
     const { render } = await import("@fartinmartin/canvas-paint/render");
@@ -37,10 +37,13 @@ export async function renderThumbPanels(
     const sources = panels.map((panel) =>
       panel.kind === "drawing"
         ? render(panel.drawing as unknown as RenderData, { createCanvas })
-        : renderTombstone({ width: THUMB_WIDTH, height: PANEL_HEIGHT, createCanvas })
+        : renderTombstone({ width: THUMB_WIDTH, height: PANEL_HEIGHT, createCanvas }),
     );
     const canvas = stack(sources, { width: THUMB_WIDTH, createCanvas });
-    const bytes = await (canvas as unknown as import("@napi-rs/canvas").Canvas).encode("webp", WEBP_QUALITY);
+    const bytes = await (canvas as unknown as import("@napi-rs/canvas").Canvas).encode(
+      "webp",
+      WEBP_QUALITY,
+    );
     return new Uint8Array(bytes);
   } catch (cause) {
     return new RenderError({ key, cause });

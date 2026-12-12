@@ -26,15 +26,14 @@ export function brushCursor({
 
   let shape: string;
   if (mode === "erase") {
-    shape =
-      `<circle cx="${c}" cy="${c}" r="${r}" fill="rgba(255,255,255,0.6)" stroke="#231f20" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+    shape = `<circle cx="${c}" cy="${c}" r="${r}" fill="rgba(255,255,255,0.6)" stroke="#231f20" stroke-width="1.2" stroke-dasharray="3 2"/>`;
   } else if (mode === "fill") {
     const w = 18;
     shape =
       `<path d="M9 2 C 9 2, 3 9, 3 12 a6 6 0 0 0 12 0 C 15 9, 9 2, 9 2 Z" fill="${color}" stroke="#231f20" stroke-width="1.2"/>` +
       `<circle cx="9" cy="12" r="1" fill="#fff"/>`;
     return `url("data:image/svg+xml,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 ${w} ${w}">${shape}</svg>`
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 ${w} ${w}">${shape}</svg>`,
     )}") 9 16, crosshair`;
   } else {
     // white then ink outline, so the dot shows on any color

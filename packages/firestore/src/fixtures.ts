@@ -18,7 +18,16 @@ export function enabled(): boolean {
 
 type FixturePoint = { x: number; y: number; color: string; size: number };
 
-const INKS = ["#231f20", "#f44e3b", "#fe9200", "#0064ff", "#68ccca", "#aea1ff", "#fda1ff", "#86b500"];
+const INKS = [
+  "#231f20",
+  "#f44e3b",
+  "#fe9200",
+  "#0064ff",
+  "#68ccca",
+  "#aea1ff",
+  "#fda1ff",
+  "#86b500",
+];
 
 /** Small seeded PRNG so fixture drawings are varied but stable between reloads. */
 function prng(seed: number): () => number {
@@ -37,7 +46,12 @@ function stroke(points: [number, number][], color: string, size: number) {
     cap: "round" as const,
     join: "round" as const,
     tolerance: 30,
-    points: points.map(([x, y]): FixturePoint => ({ x: Math.round(x), y: Math.round(y), color, size })),
+    points: points.map(([x, y]): FixturePoint => ({
+      x: Math.round(x),
+      y: Math.round(y),
+      color,
+      size,
+    })),
   };
 }
 
@@ -74,25 +88,122 @@ function drawingFor(type: SectionType, seed = 0): DrawingData {
     paths.push(stroke([[cx - rx * 0.4, cy - 10]], eye, 14 + rand() * 10));
     paths.push(stroke([[cx + rx * 0.4, cy - 10]], eye, 14 + rand() * 10));
     // mouth
-    paths.push(stroke(wobble(rand, [[cx - 25, cy + 20], [cx, cy + 30 + rand() * 10], [cx + 25, cy + 20]]), ink(), 5));
+    paths.push(
+      stroke(
+        wobble(rand, [
+          [cx - 25, cy + 20],
+          [cx, cy + 30 + rand() * 10],
+          [cx + 25, cy + 20],
+        ]),
+        ink(),
+        5,
+      ),
+    );
     // hair / antenna
     const hair = ink();
     for (let i = 0; i < 4 + Math.floor(rand() * 5); i++) {
       const hx = cx - rx * 0.7 + (i / 6) * rx * 1.4;
-      paths.push(stroke(wobble(rand, [[hx, cy - ry + 4], [hx + (rand() - 0.5) * 40, cy - ry - 25 - rand() * 20]]), hair, 4));
+      paths.push(
+        stroke(
+          wobble(rand, [
+            [hx, cy - ry + 4],
+            [hx + (rand() - 0.5) * 40, cy - ry - 25 - rand() * 20],
+          ]),
+          hair,
+          4,
+        ),
+      );
     }
     // neck crossing the fold
-    paths.push(stroke(wobble(rand, [[cx - 22, cy + ry - 2], [cx - 24, 180]], 3), line, 6));
-    paths.push(stroke(wobble(rand, [[cx + 22, cy + ry - 2], [cx + 24, 180]], 3), line, 6));
+    paths.push(
+      stroke(
+        wobble(
+          rand,
+          [
+            [cx - 22, cy + ry - 2],
+            [cx - 24, 180],
+          ],
+          3,
+        ),
+        line,
+        6,
+      ),
+    );
+    paths.push(
+      stroke(
+        wobble(
+          rand,
+          [
+            [cx + 22, cy + ry - 2],
+            [cx + 24, 180],
+          ],
+          3,
+        ),
+        line,
+        6,
+      ),
+    );
   } else if (type === "mid") {
     const line = ink();
     const width = 90 + rand() * 70;
-    paths.push(stroke(wobble(rand, [[cx - 24, 0], [cx - 30, 20], [cx - width, 50], [cx - width + 20, 150], [cx - 55, 180]]), line, 6));
-    paths.push(stroke(wobble(rand, [[cx + 24, 0], [cx + 30, 20], [cx + width, 50], [cx + width - 20, 150], [cx + 55, 180]]), line, 6));
+    paths.push(
+      stroke(
+        wobble(rand, [
+          [cx - 24, 0],
+          [cx - 30, 20],
+          [cx - width, 50],
+          [cx - width + 20, 150],
+          [cx - 55, 180],
+        ]),
+        line,
+        6,
+      ),
+    );
+    paths.push(
+      stroke(
+        wobble(rand, [
+          [cx + 24, 0],
+          [cx + 30, 20],
+          [cx + width, 50],
+          [cx + width - 20, 150],
+          [cx + 55, 180],
+        ]),
+        line,
+        6,
+      ),
+    );
     // arms
     const arm = ink();
-    paths.push(stroke(wobble(rand, [[cx - width, 60], [cx - width - 60, 40 + rand() * 60], [cx - width - 110, 30 + rand() * 100]], 12), arm, 6));
-    paths.push(stroke(wobble(rand, [[cx + width, 60], [cx + width + 60, 40 + rand() * 60], [cx + width + 110, 30 + rand() * 100]], 12), arm, 6));
+    paths.push(
+      stroke(
+        wobble(
+          rand,
+          [
+            [cx - width, 60],
+            [cx - width - 60, 40 + rand() * 60],
+            [cx - width - 110, 30 + rand() * 100],
+          ],
+          12,
+        ),
+        arm,
+        6,
+      ),
+    );
+    paths.push(
+      stroke(
+        wobble(
+          rand,
+          [
+            [cx + width, 60],
+            [cx + width + 60, 40 + rand() * 60],
+            [cx + width + 110, 30 + rand() * 100],
+          ],
+          12,
+        ),
+        arm,
+        6,
+      ),
+    );
     // buttons / belly
     const dots = ink();
     for (let i = 0; i < 2 + Math.floor(rand() * 3); i++) {
@@ -101,13 +212,60 @@ function drawingFor(type: SectionType, seed = 0): DrawingData {
   } else {
     const line = ink();
     const spread = 30 + rand() * 50;
-    paths.push(stroke(wobble(rand, [[cx - 55, 0], [cx - 60, 30], [cx - spread - 40, 140], [cx - spread - 90, 150]]), line, 6));
-    paths.push(stroke(wobble(rand, [[cx + 55, 0], [cx + 60, 30], [cx + spread + 40, 140], [cx + spread + 90, 150]]), line, 6));
-    paths.push(stroke(wobble(rand, [[cx - 60, 30], [cx + 60, 30]]), line, 6));
+    paths.push(
+      stroke(
+        wobble(rand, [
+          [cx - 55, 0],
+          [cx - 60, 30],
+          [cx - spread - 40, 140],
+          [cx - spread - 90, 150],
+        ]),
+        line,
+        6,
+      ),
+    );
+    paths.push(
+      stroke(
+        wobble(rand, [
+          [cx + 55, 0],
+          [cx + 60, 30],
+          [cx + spread + 40, 140],
+          [cx + spread + 90, 150],
+        ]),
+        line,
+        6,
+      ),
+    );
+    paths.push(
+      stroke(
+        wobble(rand, [
+          [cx - 60, 30],
+          [cx + 60, 30],
+        ]),
+        line,
+        6,
+      ),
+    );
     // ground
-    paths.push(stroke(wobble(rand, [[20, 162], [180, 158], [360, 166], [520, 160]], 4), ink(), 4));
+    paths.push(
+      stroke(
+        wobble(
+          rand,
+          [
+            [20, 162],
+            [180, 158],
+            [360, 166],
+            [520, 160],
+          ],
+          4,
+        ),
+        ink(),
+        4,
+      ),
+    );
     // a sun-ish blob somewhere
-    if (rand() > 0.4) paths.push(stroke([[60 + rand() * 60, 50 + rand() * 40]], ink(), 30 + rand() * 20));
+    if (rand() > 0.4)
+      paths.push(stroke([[60 + rand() * 60, 50 + rand() * 40]], ink(), 30 + rand() * 20));
   }
 
   return { width: 540, height: 180, version: "fixture", bgColor: "#ffffff", paths } as DrawingData;
@@ -137,7 +295,9 @@ function panelSvg(drawing: DrawingData): string {
 }
 
 function corpseSvg(drawings: (DrawingData | undefined)[]): string {
-  const rows = drawings.map((drawing, index) => (drawing ? strokesSvg(drawing, index * 360) : "")).join("");
+  const rows = drawings
+    .map((drawing, index) => (drawing ? strokesSvg(drawing, index * 360) : ""))
+    .join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080"><rect width="1080" height="1080" fill="#fff"/>${rows}</svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
@@ -165,10 +325,23 @@ function seedReal(): boolean {
   };
   for (const section of data.sections) {
     // older pulls predate thumbVersion/hidden
-    store.sections.push({ thumb: "", ...section, thumbVersion: section.thumbVersion ?? 0, hidden: section.hidden ?? false, likedBy: [], featuredIn: [] });
+    store.sections.push({
+      thumb: "",
+      ...section,
+      thumbVersion: section.thumbVersion ?? 0,
+      hidden: section.hidden ?? false,
+      likedBy: [],
+      featuredIn: [],
+    });
   }
   for (const corpse of data.corpses) {
-    store.corpses.push({ thumb: "", ...corpse, thumbVersion: corpse.thumbVersion ?? 0, hidden: corpse.hidden ?? false, likedBy: [] });
+    store.corpses.push({
+      thumb: "",
+      ...corpse,
+      thumbVersion: corpse.thumbVersion ?? 0,
+      hidden: corpse.hidden ?? false,
+      likedBy: [],
+    });
     for (const id of Object.values(corpse.sections)) {
       const section = store.sections.find((entry) => entry.id === id);
       if (section && !section.featuredIn.includes(corpse.id)) section.featuredIn.push(corpse.id);
@@ -184,7 +357,15 @@ function seed(): void {
   if (seedReal()) return;
 
   const artists = ["anon-a", "anon-b", "anon-c", "@inked", "pixel-pal", "doodle"];
-  const titles = ["soft start", "middle mash", "heavy ending", "tiny shapes", "big feelings", "wobbly hello", "sunday legs"];
+  const titles = [
+    "soft start",
+    "middle mash",
+    "heavy ending",
+    "tiny shapes",
+    "big feelings",
+    "wobbly hello",
+    "sunday legs",
+  ];
 
   const generatedFrom = store.sections.length;
   for (let i = 0; i < 30; i++) {
@@ -217,7 +398,10 @@ function seed(): void {
     const corpseId = `corpse_fixture_${i}`;
     store.corpses.push({
       id: corpseId,
-      title: ["odd", "lumpy", "quiet", "bright", "crooked", "soft", "tall", "shy"][i % 8] + " " + ["corpse", "fellow", "beast", "friend"][i % 4],
+      title:
+        ["odd", "lumpy", "quiet", "bright", "crooked", "soft", "tall", "shy"][i % 8] +
+        " " +
+        ["corpse", "fellow", "beast", "friend"][i % 4],
       date: new Date(Date.now() - i * 7_200_000).toISOString(),
       likes: i * 3,
       likedBy: [],
@@ -283,7 +467,7 @@ export function listSections(options: {
   const filtered = store.sections
     .filter((entry) => !entry.hidden && (!options.type || entry.type === options.type))
     .sort((a, b) =>
-      options.sort === "likes" ? b.likes - a.likes : Date.parse(b.date) - Date.parse(a.date)
+      options.sort === "likes" ? b.likes - a.likes : Date.parse(b.date) - Date.parse(a.date),
     );
 
   const start = options.page * options.pageSize;
@@ -334,7 +518,9 @@ export function saveSection(input: {
     likes: 0,
     likedBy: [],
     thumb: corpseSvg(
-      SECTION_TYPES.map((type) => store.sections.find((entry) => entry.id === (panels[type] ?? sectionId))?.drawing)
+      SECTION_TYPES.map(
+        (type) => store.sections.find((entry) => entry.id === (panels[type] ?? sectionId))?.drawing,
+      ),
     ),
     thumbVersion: 0,
     hidden: false,
@@ -377,7 +563,9 @@ export function moreByArtist(artist: string, excludeId?: string): Section[] {
     .map(listItem);
 }
 
-export function corpse(id: string): (Corpse & { panels: Partial<Record<SectionType, SectionWithDrawing>> }) | null {
+export function corpse(
+  id: string,
+): (Corpse & { panels: Partial<Record<SectionType, SectionWithDrawing>> }) | null {
   seed();
   const record = store.corpses.find((entry) => entry.id === id);
   if (!record) return null;
@@ -391,22 +579,26 @@ export function corpse(id: string): (Corpse & { panels: Partial<Record<SectionTy
   return { ...corpseSummary(record), panels };
 }
 
-export function randomCorpse(): (Corpse & { panels: Partial<Record<SectionType, SectionWithDrawing>> }) | null {
+export function randomCorpse():
+  | (Corpse & { panels: Partial<Record<SectionType, SectionWithDrawing>> })
+  | null {
   seed();
   const pool = store.corpses.filter((entry) => !entry.hidden);
   if (pool.length === 0) return null;
   return corpse(pool[Math.floor(Math.random() * pool.length)].id);
 }
 
-export function listCorpses(options: {
-  sort: "date" | "likes";
+export function listCorpses(options: { sort: "date" | "likes"; page: number; pageSize: number }): {
+  items: Corpse[];
   page: number;
-  pageSize: number;
-}): { items: Corpse[]; page: number; hasMore: boolean } {
+  hasMore: boolean;
+} {
   seed();
-  const sorted = store.corpses.filter((entry) => !entry.hidden).sort((a, b) =>
-    options.sort === "likes" ? b.likes - a.likes : Date.parse(b.date) - Date.parse(a.date)
-  );
+  const sorted = store.corpses
+    .filter((entry) => !entry.hidden)
+    .sort((a, b) =>
+      options.sort === "likes" ? b.likes - a.likes : Date.parse(b.date) - Date.parse(a.date),
+    );
   const start = options.page * options.pageSize;
 
   return {
@@ -497,7 +689,11 @@ export function summaries(): { sections: Section[]; corpses: Corpse[] } {
 }
 
 /** Same rules as `Admin.setHidden`. */
-export function setHidden(collection: "sections" | "corpses", id: string, hidden: boolean): string[] | null {
+export function setHidden(
+  collection: "sections" | "corpses",
+  id: string,
+  hidden: boolean,
+): string[] | null {
   seed();
   if (collection === "corpses") {
     const record = store.corpses.find((entry) => entry.id === id);

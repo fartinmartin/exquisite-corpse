@@ -7,14 +7,14 @@ the existing Firebase project (`exquisite-corpse-club`).
 
 ## Packages
 
-| Package | Name | Role |
-|---|---|---|
-| `packages/lexicons` | `@ecc/lexicons` | Valibot schemas + inferred TS types. Source of truth for all data shapes. |
-| `packages/firestore` | `@ecc/firestore` | Firestore domains: `Sections`, `Corpses`, `Likes`, `Admin`, `Thumbs`, `Drawing`, `Integrity`, `Audit`. Server-only. |
-| `packages/core` | `@ecc/core` | Canvas composition, thumb/OG rendering. No SvelteKit, Netlify or native canvas dependency. |
-| `packages/loom` | `@ecc/loom` | Loom index + backend for the atproto rebuild: tables, functions, client, fixtures. Replaces `@ecc/firestore` for new code. Server-only. |
-| `apps/ecc` | `@ecc/app` | SvelteKit app. Routes, remote functions, UI, Netlify glue. |
-| `packages/scripts` | `@ecc/scripts` | One-off Firestore tooling (migrations, integrity, clone). |
+| Package              | Name             | Role                                                                                                                                    |
+| -------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/lexicons`  | `@ecc/lexicons`  | Valibot schemas + inferred TS types. Source of truth for all data shapes.                                                               |
+| `packages/firestore` | `@ecc/firestore` | Firestore domains: `Sections`, `Corpses`, `Likes`, `Admin`, `Thumbs`, `Drawing`, `Integrity`, `Audit`. Server-only.                     |
+| `packages/core`      | `@ecc/core`      | Canvas composition, thumb/OG rendering. No SvelteKit, Netlify or native canvas dependency.                                              |
+| `packages/loom`      | `@ecc/loom`      | Loom index + backend for the atproto rebuild: tables, functions, client, fixtures. Replaces `@ecc/firestore` for new code. Server-only. |
+| `apps/ecc`           | `@ecc/app`       | SvelteKit app. Routes, remote functions, UI, Netlify glue.                                                                              |
+| `packages/scripts`   | `@ecc/scripts`   | One-off Firestore tooling (migrations, integrity, clone).                                                                               |
 
 The atproto rewrite is frozen at tag `archive/atproto`; the 2020 Nuxt app at
 `archive/firebase`. `packages/core` used to hold the atproto/Drizzle code — that

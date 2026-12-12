@@ -79,12 +79,17 @@ async function open(): Promise<AppLoom> {
       appDid: APP_DID,
       appRepo,
       pdsFor: (did) => pdsOf(identity, did),
-      extraDids: (process.env.ECC_REBUILD_DIDS ?? "").split(",").map((did) => did.trim()).filter(Boolean),
+      extraDids: (process.env.ECC_REBUILD_DIDS ?? "")
+        .split(",")
+        .map((did) => did.trim())
+        .filter(Boolean),
       ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL) } : {}),
     });
     console.log(
       `index rebuilt from ${report.sources.length} repos: ${report.sections} sections, ${report.corpses} corpses, ${report.likes} likes` +
-        (report.skipped.length || report.failed.length ? `; ${report.skipped.length} skipped, ${report.failed.length} failed` : ""),
+        (report.skipped.length || report.failed.length
+          ? `; ${report.skipped.length} skipped, ${report.failed.length} failed`
+          : ""),
     );
   } else {
     await seedFixtures(backend.store, { appDid: APP_DID });
@@ -104,7 +109,10 @@ function oauthConfig(): Parameters<typeof createOAuth>[0] {
   const secret = process.env.ECC_OAUTH_SECRET || undefined;
   const configured = process.env.ECC_OAUTH_CLIENT_ID && process.env.ECC_OAUTH_REDIRECT_URI;
   const urls = configured
-    ? { clientId: process.env.ECC_OAUTH_CLIENT_ID!, redirectUri: process.env.ECC_OAUTH_REDIRECT_URI! }
+    ? {
+        clientId: process.env.ECC_OAUTH_CLIENT_ID!,
+        redirectUri: process.env.ECC_OAUTH_REDIRECT_URI!,
+      }
     : loopbackConfig(`http://127.0.0.1:${process.env.PORT ?? 5173}`);
   return {
     ...urls,
@@ -116,7 +124,12 @@ function oauthConfig(): Parameters<typeof createOAuth>[0] {
 
 const identity = createIdentity({
   development: !process.env.ECC_OAUTH_CLIENT_ID,
-  ...(process.env.ECC_PLC_URL ? { fetch: vivariumTransport(process.env.ECC_PLC_URL), plcDirectoryUrl: process.env.ECC_PLC_URL } : {}),
+  ...(process.env.ECC_PLC_URL
+    ? {
+        fetch: vivariumTransport(process.env.ECC_PLC_URL),
+        plcDirectoryUrl: process.env.ECC_PLC_URL,
+      }
+    : {}),
 });
 
 /** DID → handle for every DID seen so far, so views can link `/@handle` without awaiting. */
@@ -149,6 +162,9 @@ export async function didForHandle(handle: string): Promise<string | null> {
 }
 
 /** The record URI of a section or corpse in the app repo. */
-export function appUri(collection: "club.exquisitecorpse.section" | "club.exquisitecorpse.corpse", rkey: string): string {
+export function appUri(
+  collection: "club.exquisitecorpse.section" | "club.exquisitecorpse.corpse",
+  rkey: string,
+): string {
   return `at://${APP_DID}/${collection}/${rkey}`;
 }

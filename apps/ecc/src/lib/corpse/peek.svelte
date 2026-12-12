@@ -89,10 +89,18 @@
   }
 
   .bottom.sliver:not(.open) .window::after {
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-sunk) 90%, transparent), transparent 70%);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--surface-sunk) 90%, transparent),
+      transparent 70%
+    );
   }
   .top.sliver:not(.open) .window::after {
-    background: linear-gradient(to top, color-mix(in srgb, var(--surface-sunk) 90%, transparent), transparent 70%);
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--surface-sunk) 90%, transparent),
+      transparent 70%
+    );
   }
 
   .flap {
@@ -104,11 +112,7 @@
     font-size: 0.75rem;
     color: var(--fold-ink);
     overflow: hidden;
-    background: repeating-linear-gradient(
-      -45deg,
-      var(--fold) 0 6px,
-      var(--paper) 6px 12px
-    );
+    background: repeating-linear-gradient(-45deg, var(--fold) 0 6px, var(--paper) 6px 12px);
     transition:
       height 500ms var(--ease-in-out),
       opacity 300ms var(--ease-out);

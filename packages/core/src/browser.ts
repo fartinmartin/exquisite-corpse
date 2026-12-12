@@ -68,7 +68,11 @@ export async function renderDrawing(drawing: DrawingData): Promise<HTMLCanvasEle
  * same drawing. This is what makes replay O(paths) instead of O(frames × paths);
  * consecutive slices give the same pixels as one `render()`.
  */
-async function paintOnto(target: HTMLCanvasElement, drawing: DrawingData, paths: DrawingData["paths"]) {
+async function paintOnto(
+  target: HTMLCanvasElement,
+  drawing: DrawingData,
+  paths: DrawingData["paths"],
+) {
   const { drawPaths } = await canvasPaint();
   drawPaths(target.getContext("2d")!, asRenderData({ ...drawing, paths }));
 }
@@ -80,7 +84,7 @@ async function paintOnto(target: HTMLCanvasElement, drawing: DrawingData, paths:
 export function blit(
   canvas: HTMLCanvasElement,
   source: HTMLCanvasElement,
-  { pixelate = false } = {}
+  { pixelate = false } = {},
 ): void {
   const { ctx, width, height } = prepare(canvas);
   ctx.imageSmoothingEnabled = false;
@@ -119,7 +123,7 @@ function nextFrame(): Promise<number> {
 export async function replay(
   canvas: HTMLCanvasElement,
   drawing: DrawingData,
-  { duration = 500, signal }: { duration?: number; signal?: AbortSignal } = {}
+  { duration = 500, signal }: { duration?: number; signal?: AbortSignal } = {},
 ): Promise<HTMLCanvasElement | null> {
   const total = drawing.paths.length;
 

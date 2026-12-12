@@ -79,14 +79,14 @@ for (const doc of snap.docs) {
   if (bytes > DOCUMENT_BUDGET && !force) {
     skipped += 1;
     warnings.push(
-      `${doc.id}: ${Math.round(bytes / 1000)}KB converted — skipped (pass --force to write anyway; Firestore's limit is 1MB)`
+      `${doc.id}: ${Math.round(bytes / 1000)}KB converted — skipped (pass --force to write anyway; Firestore's limit is 1MB)`,
     );
     continue;
   }
 
   if (samples.length < 5) {
     samples.push(
-      `${doc.id} (${doc.get("type")}): ${drawing.paths.length} paths, ${bounds.maxX}x${bounds.maxY} → ${drawing.width}x${drawing.height}`
+      `${doc.id} (${doc.get("type")}): ${drawing.paths.length} paths, ${bounds.maxX}x${bounds.maxY} → ${drawing.width}x${drawing.height}`,
     );
   }
 
@@ -124,7 +124,7 @@ for (let index = 0; index < updates.length; index += 400) {
       update.ref,
       backup
         ? { drawing: update.drawing, drawingLegacy: update.legacy }
-        : { drawing: update.drawing }
+        : { drawing: update.drawing },
     );
   }
   await batch.commit();

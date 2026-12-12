@@ -36,7 +36,11 @@ export async function previewSectionDelete(id: string): Promise<SectionDeletePre
     const section = snap ? Records.toSection(snap) : null;
     if (!section) return new NotFoundError({ collection: "sections", id });
 
-    const corpses = await Records.loadMany("corpses", section.featuredIn, Records.CORPSE_SUMMARY_FIELDS);
+    const corpses = await Records.loadMany(
+      "corpses",
+      section.featuredIn,
+      Records.CORPSE_SUMMARY_FIELDS,
+    );
     return { section, corpses: corpses.map(Records.toCorpse).filter(Records.isPresent) };
   } catch (cause) {
     return new FirestoreError({ cause });
@@ -146,8 +150,14 @@ export async function summaries(): Promise<Summaries | FirestoreError> {
 
   try {
     const [sections, corpses] = await Promise.all([
-      db().collection("sections").select(...Records.SECTION_SUMMARY_FIELDS).get(),
-      db().collection("corpses").select(...Records.CORPSE_SUMMARY_FIELDS).get(),
+      db()
+        .collection("sections")
+        .select(...Records.SECTION_SUMMARY_FIELDS)
+        .get(),
+      db()
+        .collection("corpses")
+        .select(...Records.CORPSE_SUMMARY_FIELDS)
+        .get(),
     ]);
     const byNewest = <T extends { date: string }>(a: T, b: T) => b.date.localeCompare(a.date);
     return {
@@ -168,7 +178,7 @@ export async function summaries(): Promise<Summaries | FirestoreError> {
 export async function setHidden(
   collection: "sections" | "corpses",
   id: string,
-  hidden: boolean
+  hidden: boolean,
 ): Promise<{ cascaded: string[] } | AdminError> {
   if (Fixtures.enabled()) {
     const cascaded = Fixtures.setHidden(collection, id, hidden);
@@ -179,7 +189,9 @@ export async function setHidden(
     if (collection === "corpses") {
       const snap = await Records.loadOne("corpses", id, ["hidden"]);
       if (!snap) return new NotFoundError({ collection, id });
-      await snap.ref.update(hidden ? { hidden, hiddenBy: "manual" } : { hidden, hiddenBy: FieldValue.delete() });
+      await snap.ref.update(
+        hidden ? { hidden, hiddenBy: "manual" } : { hidden, hiddenBy: FieldValue.delete() },
+      );
       return { cascaded: [] };
     }
 
@@ -188,7 +200,9 @@ export async function setHidden(
     if (!snap || !section) return new NotFoundError({ collection, id });
 
     const by = `section:${id}`;
-    const corpses = (await Records.loadMany("corpses", section.featuredIn, Records.CORPSE_SUMMARY_FIELDS))
+    const corpses = (
+      await Records.loadMany("corpses", section.featuredIn, Records.CORPSE_SUMMARY_FIELDS)
+    )
       .map(Records.toCorpse)
       .filter(Records.isPresent);
     const affected = corpses.filter((corpse) => (hidden ? !corpse.hidden : corpse.hiddenBy === by));
@@ -198,7 +212,7 @@ export async function setHidden(
     for (const corpse of affected) {
       batch.update(
         db().collection("corpses").doc(corpse.id),
-        hidden ? { hidden: true, hiddenBy: by } : { hidden: false, hiddenBy: FieldValue.delete() }
+        hidden ? { hidden: true, hiddenBy: by } : { hidden: false, hiddenBy: FieldValue.delete() },
       );
     }
     await batch.commit();

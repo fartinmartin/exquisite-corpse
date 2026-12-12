@@ -29,21 +29,23 @@ export type ThumbError = ThumbNotFoundError | FirestoreError;
 export async function drawings(
   collection: Collection,
   id: string,
-  { includeHidden = false }: { includeHidden?: boolean } = {}
+  { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Promise<{ drawings: DrawingData[]; hidden: boolean } | ThumbError> {
   if (collection === "sections") {
     const section = await Sections.get(id, { includeHidden });
-    if (section instanceof Sections.SectionNotFoundError) return new ThumbNotFoundError({ collection, id });
+    if (section instanceof Sections.SectionNotFoundError)
+      return new ThumbNotFoundError({ collection, id });
     if (section instanceof Error) return new FirestoreError({ cause: section });
     return { drawings: [section.drawing], hidden: section.hidden };
   }
 
   const corpse = await Corpses.get(id, { includeHidden });
-  if (corpse instanceof Corpses.CorpseNotFoundError) return new ThumbNotFoundError({ collection, id });
+  if (corpse instanceof Corpses.CorpseNotFoundError)
+    return new ThumbNotFoundError({ collection, id });
   if (corpse instanceof Error) return new FirestoreError({ cause: corpse });
 
   const panels = SECTION_TYPES.map((type) => corpse.panels[type]?.drawing).filter(
-    (drawing): drawing is DrawingData => drawing !== undefined
+    (drawing): drawing is DrawingData => drawing !== undefined,
   );
   return panels.length > 0
     ? { drawings: panels, hidden: corpse.hidden }

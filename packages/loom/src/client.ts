@@ -1,5 +1,11 @@
 import type { Backend, Did } from "@loom-sdk/app";
-import type { CorpseIndex, CorpseWithPanels, GalleryPageOf, LikeState, SectionIndex } from "@ecc/lexicons";
+import type {
+  CorpseIndex,
+  CorpseWithPanels,
+  GalleryPageOf,
+  LikeState,
+  SectionIndex,
+} from "@ecc/lexicons";
 import { SECTION_TYPES, type Collection, type SectionType } from "./constants.js";
 import type { EccFunctions, Sort } from "./functions.js";
 import type { AuditRow, tables } from "./model.js";
@@ -31,7 +37,10 @@ function mashupTitle(titles: string[], random: () => number): string {
 }
 
 /** Namespaces over the loom functions, in this repo's style. */
-export function createClient(backend: Backend<typeof tables, EccFunctions>, options: ClientOptions) {
+export function createClient(
+  backend: Backend<typeof tables, EccFunctions>,
+  options: ClientOptions,
+) {
   const random = options.random ?? Math.random;
   const appActor = backend.as({ did: options.appDid as Did });
   const as = (did: string) => backend.as({ did: did as Did });
@@ -49,7 +58,10 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
   }
 
   /** The shown siblings that still exist and are visible; the rest are picked at random. */
-  async function shownSiblings(own: SectionType, siblings: Siblings): Promise<Partial<Record<SectionType, SectionIndex>>> {
+  async function shownSiblings(
+    own: SectionType,
+    siblings: Siblings,
+  ): Promise<Partial<Record<SectionType, SectionIndex>>> {
     const found: Partial<Record<SectionType, SectionIndex>> = {};
     for (const type of SECTION_TYPES) {
       const uri = siblings[type];
@@ -111,7 +123,13 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
     /** Draw as `actorDid`: the section lands in that repo, the corpse in the app's. */
     async draw(
       actorDid: string,
-      input: { type: SectionType; title: string; artist: string; drawingJson: string; siblings?: Siblings },
+      input: {
+        type: SectionType;
+        title: string;
+        artist: string;
+        drawingJson: string;
+        siblings?: Siblings;
+      },
     ): Promise<{ section: SectionIndex; corpse: CorpseIndex }> {
       const { siblings = {}, ...drawing } = input;
       // Checked before saving, so a bad request leaves no orphan section.
@@ -164,7 +182,11 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     /** A random visible section of one type; L8 replaces the index scan. */
     async random(type: SectionType, excludeUri = ""): Promise<SectionIndex | null> {
-      return (await appActor.call("randomSibling", { type, excludeUri, includeHidden: false })) as SectionIndex | null;
+      return (await appActor.call("randomSibling", {
+        type,
+        excludeUri,
+        includeHidden: false,
+      })) as SectionIndex | null;
     },
   };
 
@@ -221,7 +243,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
   };
 
   const Admin = {
-    async summaries(): Promise<{ sections: number; corpses: number; hidden: number; likes: number }> {
+    async summaries(): Promise<{
+      sections: number;
+      corpses: number;
+      hidden: number;
+      likes: number;
+    }> {
       return (await appActor.call("summaries", {})) as {
         sections: number;
         corpses: number;
@@ -230,7 +257,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       };
     },
 
-    async hide(adminDid: string, collection: Collection, uri: string, undoes = ""): Promise<string[]> {
+    async hide(
+      adminDid: string,
+      collection: Collection,
+      uri: string,
+      undoes = "",
+    ): Promise<string[]> {
       const result = (await as(adminDid).call("setHidden", {
         collection,
         uri,
@@ -241,7 +273,12 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       return result.changed;
     },
 
-    async unhide(adminDid: string, collection: Collection, uri: string, undoes = ""): Promise<string[]> {
+    async unhide(
+      adminDid: string,
+      collection: Collection,
+      uri: string,
+      undoes = "",
+    ): Promise<string[]> {
       const result = (await as(adminDid).call("setHidden", {
         collection,
         uri,
@@ -281,10 +318,19 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
       unused: string[];
     }> {
       const sections = (await appActor.call("listSections", {
-        offset: 0, limit: 100_000, sort: "date", type: "", did: "", artist: "", includeHidden: true,
+        offset: 0,
+        limit: 100_000,
+        sort: "date",
+        type: "",
+        did: "",
+        artist: "",
+        includeHidden: true,
       })) as GalleryPageOf<SectionIndex>;
       const corpses = (await appActor.call("listCorpses", {
-        offset: 0, limit: 100_000, sort: "date", includeHidden: true,
+        offset: 0,
+        limit: 100_000,
+        sort: "date",
+        includeHidden: true,
       })) as GalleryPageOf<CorpseIndex>;
       const broken = (await appActor.call("integrity", {})) as {
         corpse: CorpseIndex;
@@ -302,7 +348,9 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
             problem: panels[type].state,
           })),
         ),
-        unused: sections.items.filter((section) => !used.has(section.uri)).map((section) => section.uri),
+        unused: sections.items
+          .filter((section) => !used.has(section.uri))
+          .map((section) => section.uri),
       };
     },
 
@@ -313,27 +361,54 @@ export function createClient(backend: Backend<typeof tables, EccFunctions>, opti
 
     /** Phase 6: put a repo record's section in the index, unless an admin deleted it. */
     async ingestSection(input: {
-      did: string; rkey: string; cid: string; type: SectionType; title: string; artist: string; drawingJson: string; createdAt: string;
+      did: string;
+      rkey: string;
+      cid: string;
+      type: SectionType;
+      title: string;
+      artist: string;
+      drawingJson: string;
+      createdAt: string;
     }): Promise<boolean> {
       return ((await appActor.call("ingestSection", input)) as { ingested: boolean }).ingested;
     },
 
     async ingestCorpse(input: {
-      did: string; rkey: string; cid: string; title: string; createdAt: string;
-      topUri: string; topCid: string; midUri: string; midCid: string; botUri: string; botCid: string;
+      did: string;
+      rkey: string;
+      cid: string;
+      title: string;
+      createdAt: string;
+      topUri: string;
+      topCid: string;
+      midUri: string;
+      midCid: string;
+      botUri: string;
+      botCid: string;
     }): Promise<boolean> {
       return ((await appActor.call("ingestCorpse", input)) as { ingested: boolean }).ingested;
     },
 
     async ingestLike(input: {
-      did: string; rkey: string; cid: string; subjectUri: string; subjectCid: string; createdAt: string;
+      did: string;
+      rkey: string;
+      cid: string;
+      subjectUri: string;
+      subjectCid: string;
+      createdAt: string;
     }): Promise<void> {
       await appActor.call("ingestLike", input);
     },
 
     /** Drop the DID's index rows in a record collection that a complete walk did not see. */
     async pruneUnseen(did: string, collection: string, seen: readonly string[]): Promise<string[]> {
-      return ((await appActor.call("pruneUnseen", { did, collection, seenJson: JSON.stringify(seen) })) as { removed: string[] }).removed;
+      return (
+        (await appActor.call("pruneUnseen", {
+          did,
+          collection,
+          seenJson: JSON.stringify(seen),
+        })) as { removed: string[] }
+      ).removed;
     },
 
     /** DIDs that have written to their own repo through this site. */

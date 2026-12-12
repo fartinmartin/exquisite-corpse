@@ -19,13 +19,17 @@ function store() {
 }
 
 export async function readCached(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
-  const blob = await store()?.get(key, { type: "arrayBuffer" }).catch(() => null);
+  const blob = await store()
+    ?.get(key, { type: "arrayBuffer" })
+    .catch(() => null);
   return blob ? new Uint8Array(blob) : null;
 }
 
 /** Best-effort: a failed write just means the next miss renders again. */
 export async function writeCached(key: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
-  await store()?.set(key, bytes.buffer).catch(() => {});
+  await store()
+    ?.set(key, bytes.buffer)
+    .catch(() => {});
 }
 
 export interface ThumbTarget {
@@ -56,7 +60,9 @@ export async function forgetThumbs(targets: ThumbTarget[]): Promise<void> {
 
   const purge = import("@netlify/cache")
     .then(({ purgeCache }) =>
-      purgeCache({ tags: targets.map(({ collection, did, id }) => `thumb:${collection}:${did}:${id}`) })
+      purgeCache({
+        tags: targets.map(({ collection, did, id }) => `thumb:${collection}:${did}:${id}`),
+      }),
     )
     .catch((cause: unknown) => {
       // Throws outside Netlify (no purge token). Nothing is cached locally anyway.

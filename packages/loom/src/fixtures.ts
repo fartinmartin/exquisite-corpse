@@ -1,6 +1,11 @@
 import { cidForBlob, cidForRecord, type Store } from "@loom-sdk/app";
 import type { DrawingData } from "@ecc/lexicons";
-import { CORPSE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, type SectionType } from "./constants.js";
+import {
+  CORPSE_COLLECTION,
+  SECTION_COLLECTION,
+  SECTION_TYPES,
+  type SectionType,
+} from "./constants.js";
 import type { CorpseRow, SectionRow } from "./model.js";
 
 /** A doodled section, in the fixture generator's style: integer-ish strokes, floats fine. */
@@ -10,7 +15,9 @@ export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
   const points = Array.from({ length: 16 }, (_, index) => {
     const angle = (index / 15) * Math.PI * 2;
     return {
-      x: Math.round((270 + Math.cos(angle + phase) * (40 + (seed % 5) * 9) + index * 0.3) * 100) / 100,
+      x:
+        Math.round((270 + Math.cos(angle + phase) * (40 + (seed % 5) * 9) + index * 0.3) * 100) /
+        100,
       y: Math.round((90 + Math.sin(angle + phase) * (28 + (seed % 4) * 7)) * 100) / 100,
       color: ink,
       size: 5,
@@ -37,7 +44,10 @@ const pad = (value: number) => String(value).padStart(4, "0");
  * admin read from the index, and a fixture corpse with a missing section proves
  * the tombstone path before any real repo exists.
  */
-export async function seedFixtures(store: Store, options: FixtureOptions): Promise<{
+export async function seedFixtures(
+  store: Store,
+  options: FixtureOptions,
+): Promise<{
   sections: number;
   corpses: number;
 }> {
@@ -57,7 +67,9 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
         type,
         title: `${type} fixture ${index + 1}`,
         artist: index % 3 === 0 ? "" : `anon-${String.fromCharCode(97 + (index % 5))}`,
-        createdAt: new Date(now - (index * perType + SECTION_TYPES.indexOf(type)) * 3_600_000).toISOString(),
+        createdAt: new Date(
+          now - (index * perType + SECTION_TYPES.indexOf(type)) * 3_600_000,
+        ).toISOString(),
       };
       rows.push({
         id: rkey as SectionRow["id"],
@@ -66,7 +78,12 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
         uri: `at://${options.appDid}/${SECTION_COLLECTION}/${rkey}`,
         cid: await cidForRecord({
           ...record,
-          drawing: { $type: "blob", ref: { $link: await cidForBlob(bytes) }, mimeType: "application/json", size: bytes.byteLength },
+          drawing: {
+            $type: "blob",
+            ref: { $link: await cidForBlob(bytes) },
+            mimeType: "application/json",
+            size: bytes.byteLength,
+          },
         }),
         type,
         title: record.title,
@@ -80,8 +97,7 @@ export async function seedFixtures(store: Store, options: FixtureOptions): Promi
     }
   }
 
-  const visible = (type: SectionType) =>
-    rows.filter((row) => row.type === type && !row.hidden);
+  const visible = (type: SectionType) => rows.filter((row) => row.type === type && !row.hidden);
 
   const corpses: CorpseRow[] = [];
   for (let index = 0; index < perType; index++) {

@@ -12,7 +12,7 @@
   const handle = $derived(page.params.handle ?? "");
   const rkey = $derived(page.params.rkey ?? "");
   const [result, corpses] = $derived(
-    await Promise.all([getSection({ handle, rkey }), getSectionCorpses({ handle, rkey })])
+    await Promise.all([getSection({ handle, rkey }), getSectionCorpses({ handle, rkey })]),
   );
   const section = $derived(result.section);
 </script>
@@ -30,7 +30,9 @@
     <div class="below">
       <h1>{section.title}</h1>
       <!-- one artist per section, so the name is in plain sight (corpses hide theirs on the back) -->
-      <p class="byline">a {LABELS[section.type]} by <Artist name={section.artist} handle={section.handle} /></p>
+      <p class="byline">
+        a {LABELS[section.type]} by <Artist name={section.artist} handle={section.handle} />
+      </p>
       <Actions
         collection="sections"
         id={section.id}
@@ -50,7 +52,12 @@
         {#each result.moreBy as other (other.id)}
           <li style:--tilt="{tiltFor(other.id, 2)}deg">
             <a href={other.href}>
-              <img src={thumbUrl("sections", other)} alt={other.title} loading="lazy" decoding="async" />
+              <img
+                src={thumbUrl("sections", other)}
+                alt={other.title}
+                loading="lazy"
+                decoding="async"
+              />
               <span class="mono">{other.title} · {LABELS[other.type]}</span>
             </a>
           </li>

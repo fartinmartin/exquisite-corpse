@@ -8,7 +8,12 @@ import type { RequestHandler } from "./$types";
 
 /** A 1200×630 link card for a loom record, keyed by collection/did/rkey. */
 export const GET: RequestHandler = async ({ params, url, cookies }) => {
-  const collection = params.collection === "sections" ? "sections" : params.collection === "corpses" ? "corpses" : null;
+  const collection =
+    params.collection === "sections"
+      ? "sections"
+      : params.collection === "corpses"
+        ? "corpses"
+        : null;
   if (collection === null) error(404, "not found");
 
   const version = url.searchParams.get("v");
@@ -61,6 +66,10 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 
 function image(bytes: Uint8Array<ArrayBuffer>, headers: Record<string, string>) {
   return new Response(bytes, {
-    headers: { ...headers, "content-type": "image/jpeg", "content-length": String(bytes.byteLength) },
+    headers: {
+      ...headers,
+      "content-type": "image/jpeg",
+      "content-length": String(bytes.byteLength),
+    },
   });
 }

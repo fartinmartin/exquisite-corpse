@@ -12,7 +12,12 @@ import type { RequestHandler } from "./$types";
  * CDN/Blob keys carry the version, so a versioned response is immutable.
  */
 export const GET: RequestHandler = async ({ params, url, cookies }) => {
-  const collection = params.collection === "sections" ? "sections" : params.collection === "corpses" ? "corpses" : null;
+  const collection =
+    params.collection === "sections"
+      ? "sections"
+      : params.collection === "corpses"
+        ? "corpses"
+        : null;
   if (collection === null) error(404, "not found");
 
   const version = url.searchParams.get("v");
@@ -66,8 +71,16 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   return image(rendered, "image/webp", { ...headers, "x-thumb-source": "render" });
 };
 
-function image(bytes: Uint8Array<ArrayBuffer>, contentType: string, headers: Record<string, string>) {
+function image(
+  bytes: Uint8Array<ArrayBuffer>,
+  contentType: string,
+  headers: Record<string, string>,
+) {
   return new Response(bytes, {
-    headers: { ...headers, "content-type": contentType, "content-length": String(bytes.byteLength) },
+    headers: {
+      ...headers,
+      "content-type": contentType,
+      "content-length": String(bytes.byteLength),
+    },
   });
 }

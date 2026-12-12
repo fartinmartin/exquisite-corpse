@@ -7,7 +7,7 @@ export async function copyText(text: string): Promise<boolean> {
   if (navigator.clipboard) {
     const ok = await navigator.clipboard.writeText(text).then(
       () => true,
-      () => false
+      () => false,
     );
     if (ok) return true;
   }

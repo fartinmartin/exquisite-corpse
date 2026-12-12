@@ -11,7 +11,7 @@ import { thumbUrl } from "#lib/thumbs.ts";
 export const doodles = query(async () => {
   const { client } = await getLoom();
   const lists = await Promise.all(
-    (["top", "mid", "bot"] as const).map((type) => client.Sections.list({ type, limit: 6 }))
+    (["top", "mid", "bot"] as const).map((type) => client.Sections.list({ type, limit: 6 })),
   );
 
   const picked: { id: string; thumb: string }[] = [];

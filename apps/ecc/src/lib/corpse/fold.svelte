@@ -35,7 +35,10 @@
      * Playback: bump `key` to have the listed sections blank and redraw
      * themselves stroke by stroke, each after its own delay.
      */
-    playback?: { key: number; sections: Partial<Record<SectionType, { delay: number; duration: number }>> };
+    playback?: {
+      key: number;
+      sections: Partial<Record<SectionType, { delay: number; duration: number }>>;
+    };
     /** Sections whose record is gone or changed: a tombstone, not a drawing. */
     tombstones?: SectionType[];
   };
@@ -62,7 +65,8 @@
   // svelte-ignore state_referenced_locally
   const opened = new SvelteSet<SectionType>(startOpen ? plan.order : []);
 
-  const children = (parent: SectionType): Hinge[] => plan.hinges.filter((hinge) => hinge.parent === parent);
+  const children = (parent: SectionType): Hinge[] =>
+    plan.hinges.filter((hinge) => hinge.parent === parent);
 
   // One-off marks on the back (the stamp) go on the flap you see first while
   // the sheet is folded — the first to open — not on every panel.
@@ -75,7 +79,8 @@
   const creases = $derived.by(() => {
     const below: Partial<Record<SectionType, "valley" | "mountain">> = {};
     for (const hinge of plan.hinges) {
-      const lower = TYPES.indexOf(hinge.panel) > TYPES.indexOf(hinge.parent) ? hinge.panel : hinge.parent;
+      const lower =
+        TYPES.indexOf(hinge.panel) > TYPES.indexOf(hinge.parent) ? hinge.panel : hinge.parent;
       below[lower] = hinge.side === 1 ? "valley" : "mountain";
     }
     return below;
@@ -106,7 +111,9 @@
     // not already in place are scheduled, so a mid-way toggle turns around.
     const wantOpen = open;
     const pending = untrack(() =>
-      wantOpen ? order.filter((type) => !opened.has(type)) : [...order].reverse().filter((type) => opened.has(type))
+      wantOpen
+        ? order.filter((type) => !opened.has(type))
+        : [...order].reverse().filter((type) => opened.has(type)),
     );
     const done = () => (wantOpen ? onunfolded : onfolded)?.();
 
@@ -120,7 +127,7 @@
     const start = wantOpen && untrack(() => opened.size) === 0 ? delay : 0;
     const gap = step + 40; // strictly one after another: a flap only moves once its parent is flat
     const timers = pending.map((type, index) =>
-      setTimeout(() => (wantOpen ? opened.add(type) : opened.delete(type)), start + index * gap)
+      setTimeout(() => (wantOpen ? opened.add(type) : opened.delete(type)), start + index * gap),
     );
     timers.push(setTimeout(done, start + (pending.length - 1) * gap + step));
     return () => timers.forEach(clearTimeout);
@@ -131,7 +138,13 @@
   A corpse as a real folded sheet: one panel lies on the desk, the others are
   folded onto it with 3D hinges and open one by one in the plan's order.
 -->
-<div class="stage" style:--step="{step}ms" style:rotate="{plan.tilt}deg" data-back={back} data-flip={flip}>
+<div
+  class="stage"
+  style:--step="{step}ms"
+  style:rotate="{plan.tilt}deg"
+  data-back={back}
+  data-flip={flip}
+>
   <!-- flip around the centre of the whole square: 1.5 slot-heights from its top -->
   <div
     class="slot"
@@ -148,7 +161,11 @@
   {@const drawing = panels[type]?.drawing}
   {@const tombstone = takenBack.has(type)}
   <div class="panel" data-type={type}>
-    <div class="face front" data-crease={creases[type]} data-blank={drawing || tombstone ? undefined : ""}>
+    <div
+      class="face front"
+      data-crease={creases[type]}
+      data-blank={drawing || tombstone ? undefined : ""}
+    >
       {#if tombstone}
         <div class="tombstone" role="note" aria-label="this section is gone">
           <span class="mono">this section</span>
@@ -156,7 +173,12 @@
         </div>
       {:else if drawing}
         {@const play = playback?.sections[type]}
-        <Drawing {drawing} replayKey={play ? playback!.key : 0} delay={play?.delay} duration={play?.duration} />
+        <Drawing
+          {drawing}
+          replayKey={play ? playback!.key : 0}
+          delay={play?.delay}
+          duration={play?.duration}
+        />
       {/if}
     </div>
     <div class="face back" class:marked={type === marked}>
@@ -275,7 +297,11 @@
   /* a section nobody has drawn here (e.g. a section page before it unfolds
      into a corpse): the draw page's "someone else's section" hatching */
   .front[data-blank] {
-    background: repeating-linear-gradient(-45deg, var(--fold, #deebff) 0 6px, var(--paper, #fff) 6px 12px);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--fold, #deebff) 0 6px,
+      var(--paper, #fff) 6px 12px
+    );
   }
 
   /* the outer edges of the whole sheet */
@@ -304,10 +330,20 @@
     pointer-events: none;
   }
   .front[data-crease="valley"]::after {
-    background: linear-gradient(to bottom, rgba(35, 31, 32, 0.2) 0 1px, rgba(35, 31, 32, 0.05) 1px, transparent);
+    background: linear-gradient(
+      to bottom,
+      rgba(35, 31, 32, 0.2) 0 1px,
+      rgba(35, 31, 32, 0.05) 1px,
+      transparent
+    );
   }
   .front[data-crease="mountain"]::after {
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 0 1px, rgba(35, 31, 32, 0.06) 1px, transparent);
+    background: linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.4) 0 1px,
+      rgba(35, 31, 32, 0.06) 1px,
+      transparent
+    );
   }
   [data-type="bot"] > .face {
     border-bottom: 2px solid var(--light-blue);
@@ -375,7 +411,13 @@
   /* ruled notebook: blue lines and one red margin */
   [data-back="ruled"] .back {
     background-image:
-      linear-gradient(90deg, transparent 11%, rgba(244, 78, 59, 0.28) 11%, rgba(244, 78, 59, 0.28) calc(11% + 1px), transparent calc(11% + 1px)),
+      linear-gradient(
+        90deg,
+        transparent 11%,
+        rgba(244, 78, 59, 0.28) 11%,
+        rgba(244, 78, 59, 0.28) calc(11% + 1px),
+        transparent calc(11% + 1px)
+      ),
       linear-gradient(transparent calc(100% - 1px), rgba(0, 100, 255, 0.16) calc(100% - 1px));
     background-size:
       100% 100%,

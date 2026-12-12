@@ -37,7 +37,10 @@ export const login = form(
     const binding = createOAuthBinding();
     setBinding(cookies, url, binding);
 
-    const authorization = await oauth.authorize(handle, { binding, state: safeReturn(data.return) });
+    const authorization = await oauth.authorize(handle, {
+      binding,
+      state: safeReturn(data.return),
+    });
     if (authorization instanceof Error) {
       cookies.delete(ECC_OAUTH_BINDING_COOKIE, { path: "/" });
       invalid(issue.handle(`couldn't start sign-in for ${handle}`));

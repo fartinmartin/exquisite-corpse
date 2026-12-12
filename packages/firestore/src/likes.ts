@@ -47,9 +47,7 @@ export async function toggle(input: {
 
       tx.update(ref, {
         likes,
-        likedBy: liked
-          ? FieldValue.arrayRemove(input.liker)
-          : FieldValue.arrayUnion(input.liker),
+        likedBy: liked ? FieldValue.arrayRemove(input.liker) : FieldValue.arrayUnion(input.liker),
       });
 
       return { likes, liked: !liked };

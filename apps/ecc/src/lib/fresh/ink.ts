@@ -55,7 +55,8 @@ async function run(src: string): Promise<string> {
 
   const out = ctx.createImageData(W, H);
   for (let i = 0; i < data.length; i += 4) {
-    const fromBg = Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
+    const fromBg =
+      Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]);
     out.data[i] = SKY[0];
     out.data[i + 1] = SKY[1];
     out.data[i + 2] = SKY[2];

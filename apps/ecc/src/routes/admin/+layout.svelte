@@ -44,7 +44,9 @@
       <aside>
         <nav aria-label="admin">
           {#each LINKS as link (link.href)}
-            <a href={link.href} aria-current={current(link.href) ? "page" : undefined}>{link.label}</a>
+            <a href={link.href} aria-current={current(link.href) ? "page" : undefined}
+              >{link.label}</a
+            >
           {/each}
         </nav>
       </aside>

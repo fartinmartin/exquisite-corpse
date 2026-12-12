@@ -30,6 +30,7 @@ export function setSession(cookies: Cookies, url: URL, sessionId: string): void 
 
 /** Only a path on this site is a valid place to return to. */
 export function safeReturn(value: string | null | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/";
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\"))
+    return "/";
   return value;
 }

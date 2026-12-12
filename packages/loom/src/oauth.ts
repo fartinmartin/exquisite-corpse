@@ -32,7 +32,11 @@ export type { AtprotoOAuth };
  * and upload the drawing's JSON blob. The corpse goes to the app's repo with
  * the server's own credential (L1), so the grant has no app scope.
  */
-export const REQUIRED_SCOPES = [`repo:${SECTION_COLLECTION}`, `repo:${LIKE_COLLECTION}`, "blob:application/json"] as const;
+export const REQUIRED_SCOPES = [
+  `repo:${SECTION_COLLECTION}`,
+  `repo:${LIKE_COLLECTION}`,
+  "blob:application/json",
+] as const;
 export const OAUTH_SCOPE = ["atproto", ...REQUIRED_SCOPES].join(" ");
 
 export interface OAuthConfig {
@@ -54,7 +58,9 @@ export interface OAuthConfig {
  * `http://localhost` client id with its metadata in the query, and a loopback
  * IP redirect.
  */
-export function loopbackConfig(origin = "http://127.0.0.1:5173"): Pick<OAuthConfig, "clientId" | "redirectUri"> {
+export function loopbackConfig(
+  origin = "http://127.0.0.1:5173",
+): Pick<OAuthConfig, "clientId" | "redirectUri"> {
   const redirectUri = new URL("/oauth/callback", origin).href;
   return {
     clientId: `http://localhost?${new URLSearchParams({ redirect_uri: redirectUri, scope: OAUTH_SCOPE })}`,
@@ -67,7 +73,8 @@ export function createOAuth(config: OAuthConfig): AtprotoOAuth {
   if (config.dbPath === undefined) {
     stores = memoryOAuthStores();
   } else {
-    if (!config.secret) throw new Error("ECC_OAUTH_SECRET is required to keep OAuth grants on disk");
+    if (!config.secret)
+      throw new Error("ECC_OAUTH_SECRET is required to keep OAuth grants on disk");
     mkdirSync(dirname(config.dbPath), { recursive: true });
     stores = sqliteOAuthStores({ path: config.dbPath, secret: config.secret });
   }
@@ -100,8 +107,10 @@ export function vivariumTransport(box: string, base: typeof fetch = fetch): type
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const url = new URL(request.url);
-    if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") return Response.json({ Status: 3, Answer: [] });
-    if (url.origin === "https://plc.directory") return base(new URL(url.pathname + url.search, origin), { method: request.method });
+    if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google")
+      return Response.json({ Status: 3, Answer: [] });
+    if (url.origin === "https://plc.directory")
+      return base(new URL(url.pathname + url.search, origin), { method: request.method });
     if (url.pathname === "/.well-known/atproto-did" && url.hostname.endsWith(".vivarium.test")) {
       const lookup = new URL("/xrpc/com.atproto.identity.resolveHandle", origin);
       lookup.searchParams.set("handle", url.hostname);
@@ -124,7 +133,9 @@ export function personalRepos(oauth: AtprotoOAuth): RepoResolver {
 }
 
 /** Cached handle ↔ DID lookups (L9). */
-export function createIdentity(options: { fetch?: typeof fetch; plcDirectoryUrl?: string; development?: boolean } = {}): Identity {
+export function createIdentity(
+  options: { fetch?: typeof fetch; plcDirectoryUrl?: string; development?: boolean } = {},
+): Identity {
   return atprotoIdentity({ cache: {}, ...options });
 }
 
@@ -150,8 +161,12 @@ export async function didOf(identity: Identity, handleOrDid: string): Promise<st
 /** The PDS a DID's repo lives on, from its DID document's `#atproto_pds` service. */
 export async function pdsOf(identity: Identity, did: string): Promise<string> {
   const document = await identity.resolveDid(did as Did);
-  const services = Array.isArray(document.service) ? (document.service as { id?: string; serviceEndpoint?: unknown }[]) : [];
-  const pds = services.find((service) => service.id === "#atproto_pds" || service.id === `${did}#atproto_pds`);
+  const services = Array.isArray(document.service)
+    ? (document.service as { id?: string; serviceEndpoint?: unknown }[])
+    : [];
+  const pds = services.find(
+    (service) => service.id === "#atproto_pds" || service.id === `${did}#atproto_pds`,
+  );
   if (typeof pds?.serviceEndpoint !== "string") throw new Error(`${did} names no PDS`);
   return pds.serviceEndpoint;
 }

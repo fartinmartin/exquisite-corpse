@@ -79,7 +79,9 @@ export const handle: Handle = async ({ event, resolve }) => {
   // Keep likes, cookies and analytics on one domain. Exact match only, so
   // deploy permalinks (`<id>--….netlify.app`) still work.
   if (event.url.hostname === "exquisite-corpse-club.netlify.app") {
-    redirect(301, `https://exquisitecorpse.club${event.url.pathname}${event.url.search}`, { external: true });
+    redirect(301, `https://exquisitecorpse.club${event.url.pathname}${event.url.search}`, {
+      external: true,
+    });
   }
 
   // Site mode gate: closed serves a holding page. Read-only is enforced by the

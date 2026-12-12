@@ -99,7 +99,9 @@
 {/snippet}
 
 {#snippet addColor(label: string)}
-  <button class="word add" aria-label="add a color" onclick={() => colorInput?.click()}>{label}</button>
+  <button class="word add" aria-label="add a color" onclick={() => colorInput?.click()}
+    >{label}</button
+  >
   <input
     type="color"
     class="hidden-input"
@@ -111,7 +113,10 @@
 
 {#snippet sizeControl()}
   <span class="preview" aria-hidden="true">
-    <span style:--s="{drawState.size * 2.2}px" style:--c={drawState.mode === "erase" ? "transparent" : drawState.color}></span>
+    <span
+      style:--s="{drawState.size * 2.2}px"
+      style:--c={drawState.mode === "erase" ? "transparent" : drawState.color}
+    ></span>
   </span>
   <input
     type="range"
@@ -148,7 +153,12 @@
     aria-label="drawing tools"
     aria-orientation={rail ? "vertical" : "horizontal"}
   >
-    <button class="grip" aria-label={tucked ? "show tools" : "hide tools"} aria-expanded={!tucked} onclick={() => ((tucked = !tucked), (sheetOpen = false))}>
+    <button
+      class="grip"
+      aria-label={tucked ? "show tools" : "hide tools"}
+      aria-expanded={!tucked}
+      onclick={() => ((tucked = !tucked), (sheetOpen = false))}
+    >
       <span aria-hidden="true"></span>
     </button>
 
@@ -158,17 +168,25 @@
         <label class="panel-row size">{@render sizeControl()}</label>
         <div class="panel-row">
           {@render addColor("+ color")}
-          <button class="word" onclick={() => drawState.redo()} disabled={!drawState.canRedo}>redo</button>
-          <button class="word" onclick={() => drawState.clear()} disabled={drawState.empty}>clear</button>
+          <button class="word" onclick={() => drawState.redo()} disabled={!drawState.canRedo}
+            >redo</button
+          >
+          <button class="word" onclick={() => drawState.clear()} disabled={drawState.empty}
+            >clear</button
+          >
           {#if rail}
-            <button class="word" onclick={() => hand.swap()}>⇆ {hand.side === "right" ? "left" : "right"} side</button>
+            <button class="word" onclick={() => hand.swap()}
+              >⇆ {hand.side === "right" ? "left" : "right"} side</button
+            >
           {/if}
         </div>
       </div>
     {/if}
 
     <div class="bar">
-      <button class="word" onclick={() => drawState.undo()} disabled={!drawState.canUndo}>undo</button>
+      <button class="word" onclick={() => drawState.undo()} disabled={!drawState.canUndo}
+        >undo</button
+      >
       <span class="modes">{@render modes()}</span>
       <button
         class="swatch"
@@ -176,48 +194,62 @@
         aria-label="color and size"
         aria-expanded={sheetOpen}
         onclick={() => (sheetOpen = !sheetOpen)}
-      ><span style:--s="{Math.max(8, drawState.size * 2.6)}px"></span></button>
-      <button class="circled done" disabled={drawState.empty} onclick={() => ondone?.()}>done <Arrow /><Circled snug /></button>
+        ><span style:--s="{Math.max(8, drawState.size * 2.6)}px"></span></button
+      >
+      <button class="circled done" disabled={drawState.empty} onclick={() => ondone?.()}
+        >done <Arrow /><Circled snug /></button
+      >
     </div>
   </div>
 {:else}
-
-<!--
+  <!--
   The drawing tools, as one quiet line: tool words (the active one circled in
   pencil), the current color as a bigger swatch with the rest beside it, one
   size control that previews the brush, and undo/redo/clear. Shortcut keys
   show as tiny hints on hover. On phones it's a single row you can scroll.
 -->
-<div class="tools" class:touchy={coarse.current} role="toolbar" aria-label="drawing tools">
-  <span class="group">{@render modes()}</span>
+  <div class="tools" class:touchy={coarse.current} role="toolbar" aria-label="drawing tools">
+    <span class="group">{@render modes()}</span>
 
-  <span class="group colors" role="group" aria-label="color">
-    {#each drawState.colors as color, index (color)}
+    <span class="group colors" role="group" aria-label="color">
+      {#each drawState.colors as color, index (color)}
+        <button
+          class="scribble"
+          style:--c={color}
+          style:--tilt="{((index * 7) % 9) - 4}deg"
+          aria-pressed={drawState.color === color}
+          aria-label={`color ${index + 1}`}
+          data-key={index < 9 ? String(index + 1) : undefined}
+          onclick={() => (drawState.color = color)}
+        >
+          <svg viewBox="0 0 30 28" aria-hidden="true">
+            <path d="M4 18 L 10 7 L 9 21 L 16 6 L 15 23 L 22 8 L 20 21 L 26 12" />
+          </svg>
+        </button>
+      {/each}
+      {@render addColor("+")}
+    </span>
+
+    <label class="group size" data-key="[ ]">{@render sizeControl()}</label>
+
+    <span class="group">
       <button
-        class="scribble"
-        style:--c={color}
-        style:--tilt="{((index * 7) % 9) - 4}deg"
-        aria-pressed={drawState.color === color}
-        aria-label={`color ${index + 1}`}
-        data-key={index < 9 ? String(index + 1) : undefined}
-        onclick={() => (drawState.color = color)}
+        class="word"
+        data-key="z"
+        onclick={() => drawState.undo()}
+        disabled={!drawState.canUndo}>undo</button
       >
-        <svg viewBox="0 0 30 28" aria-hidden="true">
-          <path d="M4 18 L 10 7 L 9 21 L 16 6 L 15 23 L 22 8 L 20 21 L 26 12" />
-        </svg>
-      </button>
-    {/each}
-    {@render addColor("+")}
-  </span>
-
-  <label class="group size" data-key="[ ]">{@render sizeControl()}</label>
-
-  <span class="group">
-    <button class="word" data-key="z" onclick={() => drawState.undo()} disabled={!drawState.canUndo}>undo</button>
-    <button class="word" data-key="x" onclick={() => drawState.redo()} disabled={!drawState.canRedo}>redo</button>
-    <button class="word" data-key="c" onclick={() => drawState.clear()} disabled={drawState.empty}>clear</button>
-  </span>
-</div>
+      <button
+        class="word"
+        data-key="x"
+        onclick={() => drawState.redo()}
+        disabled={!drawState.canRedo}>redo</button
+      >
+      <button class="word" data-key="c" onclick={() => drawState.clear()} disabled={drawState.empty}
+        >clear</button
+      >
+    </span>
+  </div>
 {/if}
 
 <style>

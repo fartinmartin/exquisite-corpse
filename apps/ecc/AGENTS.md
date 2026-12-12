@@ -12,6 +12,7 @@ All config is passed to the `sveltekit()` plugin in `vite.config.ts`; there is n
 TypeScript stays on 6 (SvelteKit 3's peer range).
 
 Two experimental flags are enabled:
+
 - `compilerOptions.experimental.async` — `await` in components and `$derived`
 - `experimental.remoteFunctions` — `.remote.ts` files (`query`, `command` from `$app/server`)
 

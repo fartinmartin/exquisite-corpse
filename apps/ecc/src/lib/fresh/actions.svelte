@@ -25,7 +25,16 @@
     children?: Snippet;
   };
 
-  let { collection, id, uri, likes: publicLikes, drawings, filename, href, children }: Props = $props();
+  let {
+    collection,
+    id,
+    uri,
+    likes: publicLikes,
+    drawings,
+    filename,
+    href,
+    children,
+  }: Props = $props();
 
   /** This visitor's state for `id`; `null` until fetched after hydration. */
   let own = $state<(LikeState & { id: string }) | null>(null);
@@ -48,7 +57,7 @@
       (state) => {
         if (call === token) own = { ...state, id };
       },
-      () => {} // best-effort: the public count stays on screen
+      () => {}, // best-effort: the public count stays on screen
     );
   });
 
@@ -122,7 +131,9 @@
         />
       </svg>
       {#key burst}
-        {#if liked && burst > 0}<span class="burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>{/if}
+        {#if liked && burst > 0}<span class="burst" aria-hidden="true"
+            ><i></i><i></i><i></i><i></i><i></i></span
+          >{/if}
       {/key}
     </span>
     <span class="count">{likes}</span>
@@ -136,7 +147,11 @@
 {#if askSignIn && !viewer.user}
   <div class="ask mono">
     <p>sign in to like.</p>
-    <SignIn returnTo={`${location.pathname}${location.search}`} oncancel={() => (askSignIn = false)} autofocus />
+    <SignIn
+      returnTo={`${location.pathname}${location.search}`}
+      oncancel={() => (askSignIn = false)}
+      autofocus
+    />
   </div>
 {/if}
 

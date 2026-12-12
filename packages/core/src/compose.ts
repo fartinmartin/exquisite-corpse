@@ -24,11 +24,14 @@ export interface OgImage {
  */
 export function stack<T extends Source>(
   sources: T[],
-  { width, createCanvas }: { width: number; createCanvas: CanvasFactory }
+  { width, createCanvas }: { width: number; createCanvas: CanvasFactory },
 ): HTMLCanvasElement {
   const heights = sources.map((source) => Math.round((source.height * width) / source.width));
 
-  const canvas = createCanvas(width, heights.reduce((sum, height) => sum + height, 0));
+  const canvas = createCanvas(
+    width,
+    heights.reduce((sum, height) => sum + height, 0),
+  );
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -44,7 +47,9 @@ export function stack<T extends Source>(
 }
 
 /** One section of a corpse for image rendering: a drawing, or a tombstone. */
-export type Panel = { readonly kind: "drawing"; readonly drawing: import("@ecc/lexicons").DrawingData } | { readonly kind: "tombstone" };
+export type Panel =
+  | { readonly kind: "drawing"; readonly drawing: import("@ecc/lexicons").DrawingData }
+  | { readonly kind: "tombstone" };
 
 /** A panel's height at thumb width: the site's 3:1 section. */
 export const PANEL_HEIGHT = Math.round(THUMB_WIDTH / 3);

@@ -15,32 +15,129 @@
  */
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const devalue = await import(createRequire(require.resolve("@sveltejs/kit/package.json")).resolve("devalue"));
+const devalue = await import(
+  createRequire(require.resolve("@sveltejs/kit/package.json")).resolve("devalue")
+);
 import { fixtureDrawing } from "@ecc/loom";
 const PDS = process.env.VIVARIUM_URL ?? "http://localhost:2583";
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
-const ADMIN_DID = process.env.SMOKE_ADMIN_DID, ADMIN_HANDLE = process.env.SMOKE_ADMIN_HANDLE;
-if (!ADMIN_DID || !ADMIN_HANDLE) throw new Error("set SMOKE_ADMIN_DID and SMOKE_ADMIN_HANDLE (the account in ECC_ADMIN_DIDS)");
-const created = await (await fetch(PDS + "/xrpc/localhost.vivarium.createAccount", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ handle: "smoke" + Date.now().toString(36).slice(-5) + ".vivarium.test" }) })).json();
-const OTHER_DID = created.did, OTHER_HANDLE = created.handle;
+const ADMIN_DID = process.env.SMOKE_ADMIN_DID,
+  ADMIN_HANDLE = process.env.SMOKE_ADMIN_HANDLE;
+if (!ADMIN_DID || !ADMIN_HANDLE)
+  throw new Error("set SMOKE_ADMIN_DID and SMOKE_ADMIN_HANDLE (the account in ECC_ADMIN_DIDS)");
+const created = await (
+  await fetch(PDS + "/xrpc/localhost.vivarium.createAccount", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      handle: "smoke" + Date.now().toString(36).slice(-5) + ".vivarium.test",
+    }),
+  })
+).json();
+const OTHER_DID = created.did,
+  OTHER_HANDLE = created.handle;
 let failures = 0;
-const check = (name, ok, extra="") => { console.log((ok ? "PASS" : "FAIL") + " " + name + (extra ? "  " + extra : "")); if (!ok) failures++; };
+const check = (name, ok, extra = "") => {
+  console.log((ok ? "PASS" : "FAIL") + " " + name + (extra ? "  " + extra : ""));
+  if (!ok) failures++;
+};
 
-class Jar { constructor(){ this.c = new Map(); }
-  take(res){ for (const line of res.headers.getSetCookie()) { const [kv] = line.split(";"); const i = kv.indexOf("="); const k = kv.slice(0,i), v = kv.slice(i+1); if (/Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(line) || v === "") this.c.delete(k); else this.c.set(k, v); } }
-  get header(){ return [...this.c].map(([k,v]) => k+"="+v).join("; "); } }
+class Jar {
+  constructor() {
+    this.c = new Map();
+  }
+  take(res) {
+    for (const line of res.headers.getSetCookie()) {
+      const [kv] = line.split(";");
+      const i = kv.indexOf("=");
+      const k = kv.slice(0, i),
+        v = kv.slice(i + 1);
+      if (/Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(line) || v === "") this.c.delete(k);
+      else this.c.set(k, v);
+    }
+  }
+  get header() {
+    return [...this.c].map(([k, v]) => k + "=" + v).join("; ");
+  }
+}
 
 const b64 = (s) => Buffer.from(s).toString("base64url");
-async function http(jar, path, init = {}) { const res = await fetch(path.startsWith("http") ? path : BASE + path, { redirect: "manual", ...init, headers: { cookie: jar.header, ...(init.headers||{}) } }); jar.take(res); return res; }
+async function http(jar, path, init = {}) {
+  const res = await fetch(path.startsWith("http") ? path : BASE + path, {
+    redirect: "manual",
+    ...init,
+    headers: { cookie: jar.header, ...init.headers },
+  });
+  jar.take(res);
+  return res;
+}
 async function remote(jar, id, arg, kind) {
-  if (kind === "query") { const res = await http(jar, "/_app/remote/" + id + (arg === undefined ? "" : "?payload=" + b64(devalue.stringify(arg)))); return unwrap(res); }
-  const res = await http(jar, "/_app/remote/" + id, { method: "POST", headers: { "content-type": "application/json", origin: BASE }, body: JSON.stringify({ payload: arg === undefined ? "" : b64(devalue.stringify(arg)), refreshes: [] }) });
+  if (kind === "query") {
+    const res = await http(
+      jar,
+      "/_app/remote/" + id + (arg === undefined ? "" : "?payload=" + b64(devalue.stringify(arg))),
+    );
+    return unwrap(res);
+  }
+  const res = await http(jar, "/_app/remote/" + id, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE },
+    body: JSON.stringify({
+      payload: arg === undefined ? "" : b64(devalue.stringify(arg)),
+      refreshes: [],
+    }),
+  });
   return unwrap(res);
 }
-async function unwrap(res) { const text = await res.text(); let j; try { j = JSON.parse(text); } catch { return { status: res.status, error: text.slice(0,200) }; } if (j.type === "result") { const d = devalue.parse(j.result ?? j.data); if (d && typeof d === "object" && "q" in d && d._ == null) { const first = Object.values(d.q)[0]; return { status: res.status, data: first?.v, raw: first }; } return { status: res.status, data: d && "_" in d ? d._ : d }; } return { status: j.error?.status ?? res.status, ...j }; }
+async function unwrap(res) {
+  const text = await res.text();
+  let j;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    return { status: res.status, error: text.slice(0, 200) };
+  }
+  if (j.type === "result") {
+    const d = devalue.parse(j.result ?? j.data);
+    if (d && typeof d === "object" && "q" in d && d._ == null) {
+      const first = Object.values(d.q)[0];
+      return { status: res.status, data: first?.v, raw: first };
+    }
+    return { status: res.status, data: d && "_" in d ? d._ : d };
+  }
+  return { status: j.error?.status ?? res.status, ...j };
+}
 
-const form = (html, part) => { for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) { const a = /\baction="([^"]*)"/i.exec(m[1])?.[1]; if (!a || !a.includes(part)) continue; const f = new URLSearchParams(); for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) { const n = /\bname="([^"]*)"/i.exec(i[0])?.[1]; if (n) f.set(n, (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'")); } return { action: a.replace(/&amp;/g,"&"), fields: f }; } throw new Error("no form " + part); };
-const post = (f, extra) => { const b = new URLSearchParams(f.fields); for (const [k,v] of Object.entries(extra)) b.set(k,v); return fetch(f.action, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: b, redirect: "manual" }); };
+const form = (html, part) => {
+  for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const a = /\baction="([^"]*)"/i.exec(m[1])?.[1];
+    if (!a || !a.includes(part)) continue;
+    const f = new URLSearchParams();
+    for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) {
+      const n = /\bname="([^"]*)"/i.exec(i[0])?.[1];
+      if (n)
+        f.set(
+          n,
+          (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "")
+            .replace(/&amp;/g, "&")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'"),
+        );
+    }
+    return { action: a.replace(/&amp;/g, "&"), fields: f };
+  }
+  throw new Error("no form " + part);
+};
+const post = (f, extra) => {
+  const b = new URLSearchParams(f.fields);
+  for (const [k, v] of Object.entries(extra)) b.set(k, v);
+  return fetch(f.action, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: b,
+    redirect: "manual",
+  });
+};
 
 // Remote forms: the action URL carries a build-specific hash, so read it off the rendered page
 // (/admin renders both the sign-in and the sign-out form, depending on who is looking).
@@ -51,12 +148,33 @@ async function submitRemote(jar, pagePath, hasField, overrides) {
     if (!action || !action.includes("?/remote=")) continue;
     // field names carry the form id (`handle/<hash>/login`); overrides are given by the bare name
     const fields = new FormData();
-    for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) { const n = /\bname="([^"]*)"/i.exec(i[0])?.[1]; if (n) fields.set(n, (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'")); }
+    for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) {
+      const n = /\bname="([^"]*)"/i.exec(i[0])?.[1];
+      if (n)
+        fields.set(
+          n,
+          (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "")
+            .replace(/&amp;/g, "&")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'"),
+        );
+    }
     const names = [...fields.keys()];
     const bare = (n) => n.split("/")[0];
-    if (hasField ? !names.some((k) => bare(k) === hasField) : names.some((k) => bare(k) === "handle")) continue;
-    for (const [k, v] of Object.entries(overrides)) fields.set(names.find((n) => bare(n) === k), v);
-    return http(jar, new URL(action.replace(/&amp;/g, "&"), BASE + pagePath).href, { method: "POST", headers: { origin: BASE, accept: "text/html" }, body: fields });
+    if (
+      hasField ? !names.some((k) => bare(k) === hasField) : names.some((k) => bare(k) === "handle")
+    )
+      continue;
+    for (const [k, v] of Object.entries(overrides))
+      fields.set(
+        names.find((n) => bare(n) === k),
+        v,
+      );
+    return http(jar, new URL(action.replace(/&amp;/g, "&"), BASE + pagePath).href, {
+      method: "POST",
+      headers: { origin: BASE, accept: "text/html" },
+      body: fields,
+    });
   }
   throw new Error("no remote form on " + pagePath + (hasField ? " with field " + hasField : ""));
 }
@@ -64,18 +182,37 @@ const logoutVia = (jar, page, ret) => submitRemote(jar, page, null, { return: re
 
 async function signIn(jar, who, handle, ret = "/") {
   const start = await submitRemote(jar, "/admin", "handle", { handle: who, return: ret });
-  if (start.status !== 303) throw new Error("login answered " + start.status + " " + (await start.text()).slice(0,200));
+  if (start.status !== 303)
+    throw new Error("login answered " + start.status + " " + (await start.text()).slice(0, 200));
   const auth = start.headers.get("location");
   const page = await (await fetch(auth)).text();
-  const consent = await (await post(form(page, "/oauth/authorize/sign-in"), { account: handle })).text();
+  const consent = await (
+    await post(form(page, "/oauth/authorize/sign-in"), { account: handle })
+  ).text();
   const decided = await post(form(consent, "/oauth/authorize/decide"), { decision: "allow" });
   const cb = decided.headers.get("location");
   const back = await http(jar, cb);
-  return { status: back.status, location: back.headers.get("location"), cookie: jar.c.has("ecc_session") };
+  return {
+    status: back.status,
+    location: back.headers.get("location"),
+    cookie: jar.c.has("ecc_session"),
+  };
 }
 
-const hash = async (file, name) => { const t = await (await fetch(BASE + "/src/" + file)).text(); return new RegExp("export const " + name + " = __remote\\.\\w+\\('([^']+)'").exec(t)[1]; };
-const ids = { viewer: await hash("lib/viewer.remote.ts","getViewer"), like: await hash("lib/likes.remote.ts","toggleLike"), likeState: await hash("lib/likes.remote.ts","getLikeState"), save: await hash("routes/draw/draw.remote.ts","saveDrawing"), gallery: await hash("lib/gallery.remote.ts","listGallery"), summaries: await hash("routes/admin/admin.remote.ts","summaries"), recent: await hash("routes/admin/admin.remote.ts","recentActions"), setHidden: await hash("routes/admin/admin.remote.ts","setHidden") };
+const hash = async (file, name) => {
+  const t = await (await fetch(BASE + "/src/" + file)).text();
+  return new RegExp("export const " + name + " = __remote\\.\\w+\\('([^']+)'").exec(t)[1];
+};
+const ids = {
+  viewer: await hash("lib/viewer.remote.ts", "getViewer"),
+  like: await hash("lib/likes.remote.ts", "toggleLike"),
+  likeState: await hash("lib/likes.remote.ts", "getLikeState"),
+  save: await hash("routes/draw/draw.remote.ts", "saveDrawing"),
+  gallery: await hash("lib/gallery.remote.ts", "listGallery"),
+  summaries: await hash("routes/admin/admin.remote.ts", "summaries"),
+  recent: await hash("routes/admin/admin.remote.ts", "recentActions"),
+  setHidden: await hash("routes/admin/admin.remote.ts", "setHidden"),
+};
 
 const guest = new Jar();
 const g = await remote(guest, ids.viewer, undefined, "query");
@@ -84,81 +221,218 @@ check("guest has no viewer", g.data === null, JSON.stringify(g));
 const gal = await remote(guest, ids.gallery, { filter: "mid", sort: "date", page: 0 }, "query");
 const target = gal.data.items[0];
 const gl = await remote(guest, ids.like, { collection: "sections", uri: target.uri }, "command");
-check("guest like is refused (401)", gl.status === 401, JSON.stringify(gl).slice(0,160));
-const ga = await http(guest, "/admin"); const gah = await ga.text();
-check("guest /admin shows the door, not the dashboard", ga.status === 200 && gah.includes("admin sign-in"));
+check("guest like is refused (401)", gl.status === 401, JSON.stringify(gl).slice(0, 160));
+const ga = await http(guest, "/admin");
+const gah = await ga.text();
+check(
+  "guest /admin shows the door, not the dashboard",
+  ga.status === 200 && gah.includes("admin sign-in"),
+);
 const gs = await remote(guest, ids.summaries, undefined, "query");
-check("guest admin remote is refused", gs.status === 401 || gs.status === 403, "status " + gs.status);
+check(
+  "guest admin remote is refused",
+  gs.status === 401 || gs.status === 403,
+  "status " + gs.status,
+);
 
 // other account (not on the allowlist)
 const other = new Jar();
 // the other account signs in by DID, the admin by handle (L13: handles verify against the box)
 const so = await signIn(other, OTHER_DID, OTHER_HANDLE, "/");
-check("other signs in (callback sets session cookie, redirects back)", so.status === 303 && so.cookie && so.location === "/", JSON.stringify(so));
+check(
+  "other signs in (callback sets session cookie, redirects back)",
+  so.status === 303 && so.cookie && so.location === "/",
+  JSON.stringify(so),
+);
 const ov = await remote(other, ids.viewer, undefined, "query");
 check("viewer is the other account", ov.data?.did === OTHER_DID, JSON.stringify(ov.data));
 
-const saved = await remote(other, ids.save, { type: "mid", title: "other middle", artist: "ignored typed name", drawing: fixtureDrawing("mid", 7), siblings: {} }, "command");
-check("signed-in draw saved", saved.status === 200 && saved.data?.sectionUri?.includes(OTHER_DID), JSON.stringify(saved).slice(0,300));
+const saved = await remote(
+  other,
+  ids.save,
+  {
+    type: "mid",
+    title: "other middle",
+    artist: "ignored typed name",
+    drawing: fixtureDrawing("mid", 7),
+    siblings: {},
+  },
+  "command",
+);
+check(
+  "signed-in draw saved",
+  saved.status === 200 && saved.data?.sectionUri?.includes(OTHER_DID),
+  JSON.stringify(saved).slice(0, 300),
+);
 if (saved.data) {
-  const rec = await (await fetch(PDS + "/xrpc/com.atproto.repo.listRecords?repo=" + OTHER_DID + "&collection=club.exquisitecorpse.section")).json();
-  check("section record is in the artist's own PDS repo", rec.records.some(r => r.uri === saved.data.sectionUri));
-  const pageHtml = await (await http(guest, new URL(saved.data.sectionUri.replace("at://", "/@").replace("/club.exquisitecorpse.section", ""), BASE).pathname)).text();
-  check("section page shows 'by @…' as a link to the artist", /href="\/@[^"]+"[^>]*>@/.test(pageHtml));
+  const rec = await (
+    await fetch(
+      PDS +
+        "/xrpc/com.atproto.repo.listRecords?repo=" +
+        OTHER_DID +
+        "&collection=club.exquisitecorpse.section",
+    )
+  ).json();
+  check(
+    "section record is in the artist's own PDS repo",
+    rec.records.some((r) => r.uri === saved.data.sectionUri),
+  );
+  const pageHtml = await (
+    await http(
+      guest,
+      new URL(
+        saved.data.sectionUri.replace("at://", "/@").replace("/club.exquisitecorpse.section", ""),
+        BASE,
+      ).pathname,
+    )
+  ).text();
+  check(
+    "section page shows 'by @…' as a link to the artist",
+    /href="\/@[^"]+"[^>]*>@/.test(pageHtml),
+  );
 
-  const like = await remote(other, ids.like, { collection: "sections", uri: saved.data.sectionUri }, "command");
-  check("like: liked, count 1", like.data?.liked === true && like.data?.likes === 1, JSON.stringify(like.data));
-  const lrec = await (await fetch(PDS + "/xrpc/com.atproto.repo.listRecords?repo=" + OTHER_DID + "&collection=club.exquisitecorpse.like")).json();
+  const like = await remote(
+    other,
+    ids.like,
+    { collection: "sections", uri: saved.data.sectionUri },
+    "command",
+  );
+  check(
+    "like: liked, count 1",
+    like.data?.liked === true && like.data?.likes === 1,
+    JSON.stringify(like.data),
+  );
+  const lrec = await (
+    await fetch(
+      PDS +
+        "/xrpc/com.atproto.repo.listRecords?repo=" +
+        OTHER_DID +
+        "&collection=club.exquisitecorpse.like",
+    )
+  ).json();
   check("like record is in the liker's repo", lrec.records.length === 1);
-  const st = await remote(other, ids.likeState, { collection: "sections", uri: saved.data.sectionUri }, "query");
+  const st = await remote(
+    other,
+    ids.likeState,
+    { collection: "sections", uri: saved.data.sectionUri },
+    "query",
+  );
   check("like state for the liker", st.data?.liked === true, JSON.stringify(st.data));
-  const gst = await remote(guest, ids.likeState, { collection: "sections", uri: saved.data.sectionUri }, "query");
-  check("guest sees the count but not liked", gst.data?.liked === false && gst.data?.likes === 1, JSON.stringify(gst.data));
-  const unlike = await remote(other, ids.like, { collection: "sections", uri: saved.data.sectionUri }, "command");
-  check("unlike: not liked, count 0", unlike.data?.liked === false && unlike.data?.likes === 0, JSON.stringify(unlike.data));
-  const lrec2 = await (await fetch(PDS + "/xrpc/com.atproto.repo.listRecords?repo=" + OTHER_DID + "&collection=club.exquisitecorpse.like")).json();
+  const gst = await remote(
+    guest,
+    ids.likeState,
+    { collection: "sections", uri: saved.data.sectionUri },
+    "query",
+  );
+  check(
+    "guest sees the count but not liked",
+    gst.data?.liked === false && gst.data?.likes === 1,
+    JSON.stringify(gst.data),
+  );
+  const unlike = await remote(
+    other,
+    ids.like,
+    { collection: "sections", uri: saved.data.sectionUri },
+    "command",
+  );
+  check(
+    "unlike: not liked, count 0",
+    unlike.data?.liked === false && unlike.data?.likes === 0,
+    JSON.stringify(unlike.data),
+  );
+  const lrec2 = await (
+    await fetch(
+      PDS +
+        "/xrpc/com.atproto.repo.listRecords?repo=" +
+        OTHER_DID +
+        "&collection=club.exquisitecorpse.like",
+    )
+  ).json();
   check("like record is gone", lrec2.records.length === 0);
 }
 
 // admin
-const oa = await http(other, "/admin"); const oah = await oa.text();
-check("non-allowlisted account is refused at /admin", oah.includes("isn&#39;t on the admin list") || oah.includes("isn't on the admin list"));
+const oa = await http(other, "/admin");
+const oah = await oa.text();
+check(
+  "non-allowlisted account is refused at /admin",
+  oah.includes("isn&#39;t on the admin list") || oah.includes("isn't on the admin list"),
+);
 const os = await remote(other, ids.summaries, undefined, "query");
-check("non-allowlisted account is refused by admin remotes", os.status === 401 || os.status === 403, "status " + os.status);
+check(
+  "non-allowlisted account is refused by admin remotes",
+  os.status === 401 || os.status === 403,
+  "status " + os.status,
+);
 
 const admin = new Jar();
 const sa = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
-check("admin signs in and returns to /admin", sa.status === 303 && sa.location === "/admin", JSON.stringify(sa));
-const aa = await http(admin, "/admin"); const aah = await aa.text();
+check(
+  "admin signs in and returns to /admin",
+  sa.status === 303 && sa.location === "/admin",
+  JSON.stringify(sa),
+);
+const aa = await http(admin, "/admin");
+const aah = await aa.text();
 check("allowlisted account gets the dashboard", aa.status === 200 && aah.includes("data check"));
 const as = await remote(admin, ids.summaries, undefined, "query");
-check("allowlisted account can call admin remotes", as.status === 200 && as.data?.sections?.length > 0, "status " + as.status);
+check(
+  "allowlisted account can call admin remotes",
+  as.status === 200 && as.data?.sections?.length > 0,
+  "status " + as.status,
+);
 if (saved.data) {
-  const hid = await remote(admin, ids.setHidden, { collection: "sections", ids: [saved.data.sectionId], hidden: true }, "command");
-  check("admin hide works", hid.status === 200, JSON.stringify(hid).slice(0,200));
+  const hid = await remote(
+    admin,
+    ids.setHidden,
+    { collection: "sections", ids: [saved.data.sectionId], hidden: true },
+    "command",
+  );
+  check("admin hide works", hid.status === 200, JSON.stringify(hid).slice(0, 200));
   const act = await remote(admin, ids.recent, undefined, "query");
-  check("audit row records the admin's DID", act.data?.some?.(a => JSON.stringify(a).includes(ADMIN_DID)), JSON.stringify(act.data?.[0]).slice(0,300));
+  check(
+    "audit row records the admin's DID",
+    act.data?.some?.((a) => JSON.stringify(a).includes(ADMIN_DID)),
+    JSON.stringify(act.data?.[0]).slice(0, 300),
+  );
 }
 
 // sign out, then in again, then /admin (the earlier unexplained refusal)
 {
   const out1 = await logoutVia(admin, "/admin", "/admin");
   check("admin signs out", out1.status === 303);
-  const gone = await http(admin, "/admin"); const goneHtml = await gone.text();
+  const gone = await http(admin, "/admin");
+  const goneHtml = await gone.text();
   check("signed-out admin sees the door", goneHtml.includes("admin sign-in"));
   const again = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
-  check("admin signs in again", again.status === 303 && again.location === "/admin", JSON.stringify(again));
-  const back = await http(admin, "/admin"); const backHtml = await back.text();
-  check("/admin lets the same account in after sign-out and sign-in", back.status === 200 && backHtml.includes("data check"));
+  check(
+    "admin signs in again",
+    again.status === 303 && again.location === "/admin",
+    JSON.stringify(again),
+  );
+  const back = await http(admin, "/admin");
+  const backHtml = await back.text();
+  check(
+    "/admin lets the same account in after sign-out and sign-in",
+    back.status === 200 && backHtml.includes("data check"),
+  );
   const sum2 = await remote(admin, ids.summaries, undefined, "query");
-  check("admin remotes work after sign-out and sign-in", sum2.status === 200, "status " + sum2.status);
+  check(
+    "admin remotes work after sign-out and sign-in",
+    sum2.status === 200,
+    "status " + sum2.status,
+  );
 
   // a second device: signing in again must not log the first one out
   const second = new Jar();
   const sec = await signIn(second, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
   check("a second browser signs in as admin", sec.status === 303, JSON.stringify(sec));
   const first = await remote(admin, ids.viewer, undefined, "query");
-  check("the first browser is still signed in after a second sign-in", first.data?.did === ADMIN_DID, JSON.stringify(first.data));
+  check(
+    "the first browser is still signed in after a second sign-in",
+    first.data?.did === ADMIN_DID,
+    JSON.stringify(first.data),
+  );
 }
 
 // sign out revokes
@@ -166,8 +440,10 @@ const out = await logoutVia(other, "/admin", "/");
 check("logout redirects", out.status === 303);
 const ov2 = await remote(other, ids.viewer, undefined, "query");
 check("after logout the viewer is gone", ov2.data === null);
-const stale = new Jar(); stale.c.set("ecc_session", "forged-token-123");
+const stale = new Jar();
+stale.c.set("ecc_session", "forged-token-123");
 const sv = await remote(stale, ids.viewer, undefined, "query");
 check("a forged session cookie is anonymous", sv.data === null);
 
-console.log(failures ? failures + " FAILED" : "ALL PASSED"); process.exit(failures ? 1 : 0);
+console.log(failures ? failures + " FAILED" : "ALL PASSED");
+process.exit(failures ? 1 : 0);

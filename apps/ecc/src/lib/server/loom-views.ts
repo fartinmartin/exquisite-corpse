@@ -1,5 +1,11 @@
 import type { CorpseIndex, CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
-import type { Corpse, CorpseWithSections, Section, SectionWithDrawing, SectionType } from "#lib/types.ts";
+import type {
+  Corpse,
+  CorpseWithSections,
+  Section,
+  SectionWithDrawing,
+  SectionType,
+} from "#lib/types.ts";
 import { TYPES } from "#lib/corpse/types.ts";
 import { APP_DID, handleForDid } from "#lib/server/loom.ts";
 
@@ -89,5 +95,5 @@ export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections
 }
 
 function panelRkey(panel: CorpseWithPanels["panels"][SectionType]): string {
-  return panel.state === "missing" ? "" : panel.section?.rkey ?? rkeyOf(panel.ref.uri);
+  return panel.state === "missing" ? "" : (panel.section?.rkey ?? rkeyOf(panel.ref.uri));
 }

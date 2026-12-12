@@ -28,21 +28,17 @@ function serviceAccountFromEnv(): ServiceAccount | null {
     const json = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
     parsed = JSON.parse(json) as Record<string, unknown>;
   } catch {
-    throw new Error(
-      "FIREBASE_SERVICE_ACCOUNT is not valid JSON or base64-encoded JSON"
-    );
+    throw new Error("FIREBASE_SERVICE_ACCOUNT is not valid JSON or base64-encoded JSON");
   }
 
   const projectId = typeof parsed.project_id === "string" ? parsed.project_id : undefined;
   const clientEmail = typeof parsed.client_email === "string" ? parsed.client_email : undefined;
   const privateKey =
-    typeof parsed.private_key === "string"
-      ? parsed.private_key.replace(/\\n/g, "\n")
-      : undefined;
+    typeof parsed.private_key === "string" ? parsed.private_key.replace(/\\n/g, "\n") : undefined;
 
   if (!projectId || !clientEmail || !privateKey) {
     throw new Error(
-      "FIREBASE_SERVICE_ACCOUNT must contain project_id, client_email and private_key"
+      "FIREBASE_SERVICE_ACCOUNT must contain project_id, client_email and private_key",
     );
   }
 
@@ -61,7 +57,7 @@ function serviceAccountFromParts(): ServiceAccount | null {
   if (!clientEmail || !privateKey) return null;
   if (!projectId) {
     throw new Error(
-      "Missing FIREBASE_PROJECT_ID (or GCLOUD_PROJECT) alongside FIREBASE_CLIENT_EMAIL/FIREBASE_PRIVATE_KEY"
+      "Missing FIREBASE_PROJECT_ID (or GCLOUD_PROJECT) alongside FIREBASE_CLIENT_EMAIL/FIREBASE_PRIVATE_KEY",
     );
   }
 
@@ -92,7 +88,7 @@ function projectId(): string {
 
   if (!id) {
     throw new Error(
-      "Missing Firebase credentials — set FIREBASE_SERVICE_ACCOUNT (JSON or base64) or FIREBASE_PROJECT_ID/FIREBASE_CLIENT_EMAIL/FIREBASE_PRIVATE_KEY"
+      "Missing Firebase credentials — set FIREBASE_SERVICE_ACCOUNT (JSON or base64) or FIREBASE_PROJECT_ID/FIREBASE_CLIENT_EMAIL/FIREBASE_PRIVATE_KEY",
     );
   }
 
@@ -108,7 +104,7 @@ export function db(): Firestore {
     initializeApp(
       isEmulator()
         ? { projectId: projectId() }
-        : { credential: credentials(), projectId: projectId() }
+        : { credential: credentials(), projectId: projectId() },
     );
 
   // `FIRESTORE_DATABASE_ID` points scripts (or a local app) at a named database,

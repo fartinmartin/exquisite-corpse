@@ -84,7 +84,8 @@ export function swipe(options: Options): Attachment<HTMLElement> {
       const dx = event.clientX - start.x;
       const dy = event.clientY - start.y;
       // decide once, after a few pixels: a swipe, or a scroll
-      if (horizontal === null && Math.hypot(dx, dy) > 8) horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+      if (horizontal === null && Math.hypot(dx, dy) > 8)
+        horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
       if (!horizontal) return;
       // damped, and more so toward a side with nowhere to go
       const possible = dx < 0 ? options.left : options.right;
@@ -93,7 +94,8 @@ export function swipe(options: Options): Attachment<HTMLElement> {
         node.style.translate = `${dx * damp}px 0`;
         node.style.rotate = `${dx * damp * 0.025}deg`;
       }
-      if (options.fade && possible) node.style.opacity = String(1 - Math.min(0.7, Math.abs(dx) / 260));
+      if (options.fade && possible)
+        node.style.opacity = String(1 - Math.min(0.7, Math.abs(dx) / 260));
     };
 
     const up = (event: PointerEvent) => {
@@ -101,7 +103,8 @@ export function swipe(options: Options): Attachment<HTMLElement> {
       const dx = event.clientX - start.x;
       const speed = Math.abs(dx) / Math.max(1, performance.now() - start.t);
       const counts =
-        horizontal === true && (Math.abs(dx) > DISTANCE || (speed > FLICK_SPEED && Math.abs(dx) > FLICK_DISTANCE));
+        horizontal === true &&
+        (Math.abs(dx) > DISTANCE || (speed > FLICK_SPEED && Math.abs(dx) > FLICK_DISTANCE));
       const action = dx < 0 ? options.left : options.right;
       start = null;
 

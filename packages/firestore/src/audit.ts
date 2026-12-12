@@ -63,7 +63,9 @@ export async function record(entry: NewEntry): Promise<string | FirestoreError> 
 
   try {
     // Firestore rejects `undefined`; the client is set to ignore it.
-    const ref = await db().collection(COLLECTION).add({ ...entry, at: Timestamp.now() });
+    const ref = await db()
+      .collection(COLLECTION)
+      .add({ ...entry, at: Timestamp.now() });
     return ref.id;
   } catch (cause) {
     return new FirestoreError({ cause });
@@ -87,7 +89,8 @@ function toEntry(id: string, data: FirebaseFirestore.DocumentData): Entry {
 }
 
 export async function get(id: string): Promise<Entry | null | FirestoreError> {
-  if (Fixtures.enabled()) return Fixtures.recentActions(Infinity).find((entry) => entry.id === id) ?? null;
+  if (Fixtures.enabled())
+    return Fixtures.recentActions(Infinity).find((entry) => entry.id === id) ?? null;
 
   try {
     const snap = await db().collection(COLLECTION).doc(id).get();

@@ -18,7 +18,9 @@
   cqw, so the parent must be a size container (container-type: inline-size).
 -->
 <div class="printed">
-  <p class="stamp-line">exquisite corpse club · no. {(no.split("_").at(-1) ?? no).slice(0, 6).toLowerCase()}</p>
+  <p class="stamp-line">
+    exquisite corpse club · no. {(no.split("_").at(-1) ?? no).slice(0, 6).toLowerCase()}
+  </p>
   <p class="name">{title}</p>
   <div class="lines">{@render children()}</div>
   <p class="stamp-line">{date}</p>

@@ -1,4 +1,9 @@
-import { approve as walk, attachVivarium, vivariumUrl, type AttachedVivarium } from "@loom-sdk/atproto/testing";
+import {
+  approve as walk,
+  attachVivarium,
+  vivariumUrl,
+  type AttachedVivarium,
+} from "@loom-sdk/atproto/testing";
 
 /**
  * A running Vivarium (`pnpm run dev:pds` in the loom checkout) that OAuth tests
@@ -12,7 +17,8 @@ export interface Account {
 }
 
 /** Loom's shipped helpers (`@loom-sdk/atproto/testing`): account creation, the consent walk and the plc.directory reroute. */
-const box: AttachedVivarium | undefined = VIVARIUM_URL === undefined ? undefined : await attachVivarium(VIVARIUM_URL);
+const box: AttachedVivarium | undefined =
+  VIVARIUM_URL === undefined ? undefined : await attachVivarium(VIVARIUM_URL);
 
 export async function createAccount(handle: string): Promise<Account> {
   return box!.createAccount(handle);
@@ -24,10 +30,14 @@ export async function createAccount(handle: string): Promise<Account> {
  * as "no record", the well-known file from `resolveHandle`. plc.directory and
  * everything else go through the shipped `box.fetch`.
  */
-export const vivariumFetch: typeof fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+export const vivariumFetch: typeof fetch = (async (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => {
   const request = new Request(input, init);
   const url = new URL(request.url);
-  if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") return Response.json({ Status: 3, Answer: [] });
+  if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google")
+    return Response.json({ Status: 3, Answer: [] });
   if (url.pathname === "/.well-known/atproto-did" && url.hostname.endsWith(".vivarium.test")) {
     const lookup = new URL("/xrpc/com.atproto.identity.resolveHandle", VIVARIUM_URL);
     lookup.searchParams.set("handle", url.hostname);
@@ -55,10 +65,18 @@ export async function sessionToken(account: Account): Promise<string> {
   return ((await response.json()) as { accessJwt: string }).accessJwt;
 }
 
-export async function xrpc(method: string, nsid: string, token: string | undefined, body?: unknown): Promise<Response> {
+export async function xrpc(
+  method: string,
+  nsid: string,
+  token: string | undefined,
+  body?: unknown,
+): Promise<Response> {
   return fetch(`${VIVARIUM_URL}/xrpc/${nsid}`, {
     method,
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }

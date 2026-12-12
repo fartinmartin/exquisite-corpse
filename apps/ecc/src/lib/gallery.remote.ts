@@ -17,10 +17,25 @@ export const listGallery = query(GalleryInput, async (input) => {
 
   if (input.filter === "corpses") {
     const result = await client.Corpses.list({ offset, limit: pageSize, sort: input.sort });
-    return { kind: "corpses" as const, items: result.items.map(corpseView), page: result.page, hasMore: result.hasMore };
+    return {
+      kind: "corpses" as const,
+      items: result.items.map(corpseView),
+      page: result.page,
+      hasMore: result.hasMore,
+    };
   }
 
-  const result = await client.Sections.list({ type: input.filter, offset, limit: pageSize, sort: input.sort });
+  const result = await client.Sections.list({
+    type: input.filter,
+    offset,
+    limit: pageSize,
+    sort: input.sort,
+  });
   await warmHandles(result.items.map((item) => item.did));
-  return { kind: "sections" as const, items: result.items.map(sectionView), page: result.page, hasMore: result.hasMore };
+  return {
+    kind: "sections" as const,
+    items: result.items.map(sectionView),
+    page: result.page,
+    hasMore: result.hasMore,
+  };
 });

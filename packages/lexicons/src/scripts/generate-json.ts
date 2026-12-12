@@ -53,39 +53,49 @@ const section = lexicon("club.exquisitecorpse.section", "A drawn section of an e
     type: "object",
     required: ["type", "title", "drawing", "createdAt"],
     properties: {
-      type: { type: "string", enum: ["top", "mid", "bot"], description: "Which section of the corpse." },
+      type: {
+        type: "string",
+        enum: ["top", "mid", "bot"],
+        description: "Which section of the corpse.",
+      },
       title: { ...label, description: "The drawing's title." },
       artist: {
         ...label,
-        description: "Free-text name for a guest drawing; omitted when the repo owner is the artist.",
+        description:
+          "Free-text name for a guest drawing; omitted when the repo owner is the artist.",
       },
       drawing: {
         type: "blob",
         accept: ["application/json"],
         maxSize: MAX_DRAWING_BYTES,
-        description: "canvas-paint drawing JSON, published as a blob so the record stays small and float-free.",
+        description:
+          "canvas-paint drawing JSON, published as a blob so the record stays small and float-free.",
       },
       createdAt,
     },
   },
 });
 
-const corpse = lexicon("club.exquisitecorpse.corpse", "Three sections assembled into a complete corpse.", {
-  type: "record",
-  key: "any",
-  description: "A corpse pinned to the exact version of each section that was assembled.",
-  record: {
-    type: "object",
-    required: ["top", "mid", "bot", "title", "createdAt"],
-    properties: {
-      top: strongRef,
-      mid: strongRef,
-      bot: strongRef,
-      title: { ...label, description: "The corpse's title." },
-      createdAt,
+const corpse = lexicon(
+  "club.exquisitecorpse.corpse",
+  "Three sections assembled into a complete corpse.",
+  {
+    type: "record",
+    key: "any",
+    description: "A corpse pinned to the exact version of each section that was assembled.",
+    record: {
+      type: "object",
+      required: ["top", "mid", "bot", "title", "createdAt"],
+      properties: {
+        top: strongRef,
+        mid: strongRef,
+        bot: strongRef,
+        title: { ...label, description: "The corpse's title." },
+        createdAt,
+      },
     },
   },
-});
+);
 
 const like = lexicon("club.exquisitecorpse.like", "A like on a section or corpse.", {
   type: "record",

@@ -62,7 +62,9 @@ export const DEFAULT_APP_DID = "did:plc:appexquisitecorpse000000";
  *
  * @throws Error unless `ECC_FIXTURES=1`
  */
-export function assertMemoryBackendAllowed(env: Readonly<Record<string, string | undefined>>): void {
+export function assertMemoryBackendAllowed(
+  env: Readonly<Record<string, string | undefined>>,
+): void {
   if (env.ECC_FIXTURES === "1") return;
   throw new Error(
     "there is no persistent loom backend yet (Phase 7), so this server would lose every drawing: set ECC_FIXTURES=1 to run on sample data",

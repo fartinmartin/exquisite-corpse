@@ -6,7 +6,6 @@
 
   // Loaded only when asked for: it reads every document's summary.
   let requested = $state(false);
-
 </script>
 
 <section class="paper" id="health">
@@ -18,17 +17,25 @@
     {:else}
       {@const report = await integrityReport()}
       <p class="note">
-        {report.sections} sections ▪ {report.corpses} corpses ▪ checked {new Date(report.checkedAt).toLocaleTimeString()}
+        {report.sections} sections ▪ {report.corpses} corpses ▪ checked {new Date(
+          report.checkedAt,
+        ).toLocaleTimeString()}
         <button class="link" onclick={() => integrityReport().refresh()}>re-run</button>
       </p>
 
       <h2>broken corpse panels: {report.brokenPanels.length}</h2>
       {#if report.brokenPanels.length}
-        <p class="note">corpses whose panel points at a missing or wrong-type section. open one to hide or delete it.</p>
+        <p class="note">
+          corpses whose panel points at a missing or wrong-type section. open one to hide or delete
+          it.
+        </p>
         <ul>
           {#each report.brokenPanels as item (item.corpseId + item.type)}
             <li>
-              <CopyId id={item.corpseId} onopen={() => goto(browseHref("corpses", item.corpseId))} />
+              <CopyId
+                id={item.corpseId}
+                onopen={() => goto(browseHref("corpses", item.corpseId))}
+              />
               <small>
                 {item.type} →
                 {#if item.sectionId}<CopyId id={item.sectionId} />{/if}
@@ -41,14 +48,15 @@
 
       <h2>sections in no corpse: {report.unused.length}</h2>
       {#if report.unused.length}
-        <p class="note">not an error (left behind when a corpse is deleted). "make corpse" gives them a new one.</p>
+        <p class="note">
+          not an error (left behind when a corpse is deleted). "make corpse" gives them a new one.
+        </p>
         <ul>
           {#each report.unused as id (id)}
             <li><CopyId {id} onopen={() => goto(browseHref("sections", id))} /></li>
           {/each}
         </ul>
       {/if}
-
     {/if}
   </div>
 </section>
@@ -79,7 +87,6 @@
     line-height: 1.55;
     color: var(--ink-soft);
   }
-
 
   ul {
     list-style: none;

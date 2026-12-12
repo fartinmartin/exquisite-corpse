@@ -56,7 +56,7 @@ async function panelsFor(sections: Corpse["sections"]): Promise<CorpseWithSectio
  */
 export async function get(
   id: string,
-  { includeHidden = false }: { includeHidden?: boolean } = {}
+  { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Promise<CorpseWithSections | CorpseError> {
   if (Fixtures.enabled()) {
     const corpse = Fixtures.corpse(id);
@@ -113,7 +113,11 @@ export async function list(options: {
     pageSize: options.pageSize,
   });
 
-  return { items: docs.map(Records.toCorpse).filter(Records.isPresent), page: options.page, hasMore };
+  return {
+    items: docs.map(Records.toCorpse).filter(Records.isPresent),
+    page: options.page,
+    hasMore,
+  };
 }
 
 /**
@@ -137,7 +141,9 @@ export async function rebuildThumb(id: string): Promise<true | CorpseError> {
  * Admin helper: pairs an existing section with random sections of the other
  * two types, the way the old site's "make corpse" button did.
  */
-export async function createFromSection(sectionId: string): Promise<{ corpseId: string } | CorpseError> {
+export async function createFromSection(
+  sectionId: string,
+): Promise<{ corpseId: string } | CorpseError> {
   if (Fixtures.enabled()) {
     const result = Fixtures.makeCorpse(sectionId);
     return result ?? new CorpseNotFoundError({ id: sectionId });
@@ -162,14 +168,12 @@ export async function createFromSection(sectionId: string): Promise<{ corpseId: 
         filter: { field: "type", value: other },
       });
       return [other, doc] as const;
-    })
+    }),
   );
   for (const [other, doc] of others) if (doc) panels[other] = toPanel(doc);
 
   const corpseRef = db().collection("corpses").doc();
-  const title = mashupTitle(
-    SECTION_TYPES.map((type) => panels[type]?.title ?? "untitled")
-  );
+  const title = mashupTitle(SECTION_TYPES.map((type) => panels[type]?.title ?? "untitled"));
 
   const batch = db().batch();
   batch.set(corpseRef, {
@@ -181,8 +185,10 @@ export async function createFromSection(sectionId: string): Promise<{ corpseId: 
     sections: Object.fromEntries(
       SECTION_TYPES.map((type) => [
         type,
-        db().collection("sections").doc(panels[type]?.id ?? sectionId),
-      ])
+        db()
+          .collection("sections")
+          .doc(panels[type]?.id ?? sectionId),
+      ]),
     ),
   });
 

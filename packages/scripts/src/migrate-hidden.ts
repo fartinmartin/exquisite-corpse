@@ -25,7 +25,9 @@ for (const collection of ["sections", "corpses"] as const) {
   const snap = await db.collection(collection).select("hidden").get();
   const missing = snap.docs.filter((doc) => doc.get("hidden") === undefined);
   const hidden = snap.docs.filter((doc) => doc.get("hidden") === true).length;
-  console.log(`${collection}: ${snap.size} docs, ${missing.length} missing \`hidden\`, ${hidden} hidden`);
+  console.log(
+    `${collection}: ${snap.size} docs, ${missing.length} missing \`hidden\`, ${hidden} hidden`,
+  );
   total += missing.length;
 
   if (!write || missing.length === 0) continue;

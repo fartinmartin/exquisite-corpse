@@ -17,7 +17,14 @@
     label?: string;
   };
 
-  let { drawing, replay = false, replayKey = 0, delay = 0, duration = 600, label }: Props = $props();
+  let {
+    drawing,
+    replay = false,
+    replayKey = 0,
+    delay = 0,
+    duration = 600,
+    label,
+  }: Props = $props();
 
   let canvas = $state<HTMLCanvasElement>();
 

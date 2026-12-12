@@ -1,15 +1,41 @@
 import { createHash } from "node:crypto";
 import { ValidationError, asId, nextTid, v, type Ctx } from "@loom-sdk/app";
-import type { CorpseIndex, CorpsePanel, CorpseWithPanels, DrawingData, GalleryPageOf, LikeState, SectionIndex, SectionType } from "@ecc/lexicons";
-import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, SECTION_TYPES, isCollection, isSectionType, type Collection } from "./constants.js";
+import type {
+  CorpseIndex,
+  CorpsePanel,
+  CorpseWithPanels,
+  DrawingData,
+  GalleryPageOf,
+  LikeState,
+  SectionIndex,
+  SectionType,
+} from "@ecc/lexicons";
+import {
+  CORPSE_COLLECTION,
+  LIKE_COLLECTION,
+  SECTION_COLLECTION,
+  SECTION_TYPES,
+  isCollection,
+  isSectionType,
+  type Collection,
+} from "./constants.js";
 import { RECORD_LEXICONS, assertValidEccRecord } from "./records.js";
 import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
-import { app, tables, type AuditRow, type CorpseRow, type LikeRow, type SectionRow } from "./model.js";
+import {
+  app,
+  tables,
+  type AuditRow,
+  type CorpseRow,
+  type LikeRow,
+  type SectionRow,
+} from "./model.js";
 
 export class DrawingTooLargeError extends Error {
   override readonly name = "DrawingTooLargeError";
   constructor(readonly kb: number) {
-    super(`that drawing is too big to save (${kb} kb, limit ${Math.round(MAX_DRAWING_BYTES / 1000)} kb)`);
+    super(
+      `that drawing is too big to save (${kb} kb, limit ${Math.round(MAX_DRAWING_BYTES / 1000)} kb)`,
+    );
   }
 }
 
@@ -21,7 +47,8 @@ export interface FunctionOptions {
 
 type CtxTables = Ctx<typeof tables>;
 
-const iso = (options: FunctionOptions): string => new Date(options.now?.() ?? Date.now()).toISOString();
+const iso = (options: FunctionOptions): string =>
+  new Date(options.now?.() ?? Date.now()).toISOString();
 
 function sectionUri(did: string, rkey: string): string {
   return `at://${did}/${SECTION_COLLECTION}/${rkey}`;
@@ -73,17 +100,30 @@ function panelKey(row: CorpseRow, find: (uri: string) => SectionRow | undefined)
 }
 
 async function toCorpses(ctx: CtxTables, rows: readonly CorpseRow[]): Promise<CorpseIndex[]> {
-  const sections = new Map((await ctx.db.sections.where({}).collect()).map((section) => [section.uri, section]));
-  return rows.map((row) => ({ ...toCorpse(row), panelKey: panelKey(row, (uri) => sections.get(uri)) }));
+  const sections = new Map(
+    (await ctx.db.sections.where({}).collect()).map((section) => [section.uri, section]),
+  );
+  return rows.map((row) => ({
+    ...toCorpse(row),
+    panelKey: panelKey(row, (uri) => sections.get(uri)),
+  }));
 }
 
-function panel(ref: { uri: string; cid: string }, section: SectionRow | undefined, includeHidden: boolean): CorpsePanel {
+function panel(
+  ref: { uri: string; cid: string },
+  section: SectionRow | undefined,
+  includeHidden: boolean,
+): CorpsePanel {
   if (section === undefined || (section.hidden && !includeHidden)) return { ref, state: "missing" };
   if (section.cid !== ref.cid) return { ref, state: "changed", section: toSection(section) };
   return { ref, state: "present", section: toSection(section) };
 }
 
-async function panelRows(ctx: CtxTables, row: CorpseRow, includeHidden: boolean): Promise<CorpseWithPanels> {
+async function panelRows(
+  ctx: CtxTables,
+  row: CorpseRow,
+  includeHidden: boolean,
+): Promise<CorpseWithPanels> {
   const refs = {
     top: { uri: row.topUri, cid: row.topCid },
     mid: { uri: row.midUri, cid: row.midCid },
@@ -102,7 +142,8 @@ async function panelRows(ctx: CtxTables, row: CorpseRow, includeHidden: boolean)
 }
 
 function checkType(value: string): SectionType {
-  if (!isSectionType(value)) throw new ValidationError({ message: `unknown section type: ${value}` });
+  if (!isSectionType(value))
+    throw new ValidationError({ message: `unknown section type: ${value}` });
   return value;
 }
 
@@ -144,7 +185,8 @@ async function ranked<Row extends { uri: string; createdAt: string; legacyLikes:
   const records = await ctx.db.likes.where({}).countBy("subjectUri");
   const total = (row: Row) => row.legacyLikes + (records.get(row.uri) ?? 0);
   const sorted = [...rows].sort(
-    (a, b) => (input.sort === "likes" ? total(b) - total(a) : 0) || b.createdAt.localeCompare(a.createdAt),
+    (a, b) =>
+      (input.sort === "likes" ? total(b) - total(a) : 0) || b.createdAt.localeCompare(a.createdAt),
   );
   return {
     rows: sorted.slice(input.offset, input.offset + input.limit),
@@ -176,7 +218,8 @@ export function createFunctions(options: FunctionOptions) {
       const drawingJson = JSON.stringify(drawing);
       const createdAt = now();
       const bytes = new TextEncoder().encode(drawingJson);
-      if (bytes.byteLength > MAX_DRAWING_BYTES) throw new DrawingTooLargeError(Math.round(bytes.byteLength / 1000));
+      if (bytes.byteLength > MAX_DRAWING_BYTES)
+        throw new DrawingTooLargeError(Math.round(bytes.byteLength / 1000));
       const blob = await ctx.atproto.uploadBlob({
         data: bytes,
         type: "application/json",
@@ -313,8 +356,16 @@ export function createFunctions(options: FunctionOptions) {
         ...(input.artist === "" ? {} : { artist: input.artist }),
         ...(input.includeHidden ? {} : { hidden: false }),
       };
-      const { rows, page, hasMore, total } = await ranked(ctx, await ctx.db.sections.where(where).collect(), input);
-      return { items: rows.map((row) => ({ ...toSection(row), likes: total(row) })), page, hasMore };
+      const { rows, page, hasMore, total } = await ranked(
+        ctx,
+        await ctx.db.sections.where(where).collect(),
+        input,
+      );
+      return {
+        items: rows.map((row) => ({ ...toSection(row), likes: total(row) })),
+        page,
+        hasMore,
+      };
     },
   });
 
@@ -322,9 +373,17 @@ export function createFunctions(options: FunctionOptions) {
     input: { offset: v.number(), limit: v.number(), sort: v.string(), includeHidden: v.boolean() },
     handler: async (ctx, input): Promise<GalleryPageOf<CorpseIndex>> => {
       const where = input.includeHidden ? {} : { hidden: false };
-      const { rows, page, hasMore, total } = await ranked(ctx, await ctx.db.corpses.where(where).collect(), input);
+      const { rows, page, hasMore, total } = await ranked(
+        ctx,
+        await ctx.db.corpses.where(where).collect(),
+        input,
+      );
       const corpses = await toCorpses(ctx, rows);
-      return { items: corpses.map((corpse, index) => ({ ...corpse, likes: total(rows[index]!) })), page, hasMore };
+      return {
+        items: corpses.map((corpse, index) => ({ ...corpse, likes: total(rows[index]!) })),
+        page,
+        hasMore,
+      };
     },
   });
 
@@ -341,7 +400,8 @@ export function createFunctions(options: FunctionOptions) {
         .collect();
       const candidates = rows.filter((row) => row.uri !== input.excludeUri);
       if (candidates.length === 0) return null;
-      const picked = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))]!;
+      const picked =
+        candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))]!;
       return toSection(picked);
     },
   });
@@ -366,11 +426,16 @@ export function createFunctions(options: FunctionOptions) {
     input: { uri: v.string(), includeHidden: v.boolean() },
     handler: async (ctx, input): Promise<CorpseIndex[]> => {
       const rows = await ctx.db.corpses
-        .query({ where: input.includeHidden ? {} : { hidden: false }, orderBy: { by: "createdAt", direction: "desc" } })
+        .query({
+          where: input.includeHidden ? {} : { hidden: false },
+          orderBy: { by: "createdAt", direction: "desc" },
+        })
         .collect();
       return toCorpses(
         ctx,
-        rows.filter((row) => row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri),
+        rows.filter(
+          (row) => row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri,
+        ),
       );
     },
   });
@@ -379,7 +444,9 @@ export function createFunctions(options: FunctionOptions) {
     input: { subjectUri: v.string(), subjectCid: v.string() },
     handler: async (ctx, input): Promise<LikeState> => {
       const actor = await ctx.auth.requireActor();
-      const existing = await ctx.db.likes.where({ did: actor.did, subjectUri: input.subjectUri }).first();
+      const existing = await ctx.db.likes
+        .where({ did: actor.did, subjectUri: input.subjectUri })
+        .first();
       if (existing === undefined) {
         const rkey = nextTid();
         const createdAt = now();
@@ -417,7 +484,9 @@ export function createFunctions(options: FunctionOptions) {
     input: { subjectUri: v.string() },
     handler: async (ctx, input): Promise<LikeState> => {
       const actor = await ctx.auth.requireActor();
-      const rows = await ctx.db.likes.where({ did: actor.did, subjectUri: input.subjectUri }).collect();
+      const rows = await ctx.db.likes
+        .where({ did: actor.did, subjectUri: input.subjectUri })
+        .collect();
       for (const row of rows) {
         await ctx.atproto.publish({
           kind: "repo",
@@ -435,7 +504,8 @@ export function createFunctions(options: FunctionOptions) {
 
   const likeState = app.query({
     input: { subjectUri: v.string(), liker: v.string() },
-    handler: async (ctx, input): Promise<LikeState> => likeStateFor(ctx, input.subjectUri, input.liker),
+    handler: async (ctx, input): Promise<LikeState> =>
+      likeStateFor(ctx, input.subjectUri, input.liker),
   });
 
   /** `changed` is what the cascade touched, not the item itself. */
@@ -447,18 +517,25 @@ export function createFunctions(options: FunctionOptions) {
       if (collection === "corpses") {
         const row = await ctx.db.corpses.where({ uri: input.uri }).first();
         if (row === undefined) return { changed };
-        await ctx.db.corpses.update(row.id, { hidden: input.hidden, hiddenBy: input.hidden ? input.by : "" });
+        await ctx.db.corpses.update(row.id, {
+          hidden: input.hidden,
+          hiddenBy: input.hidden ? input.by : "",
+        });
         return { changed };
       }
 
       const row = await ctx.db.sections.where({ uri: input.uri }).first();
       if (row === undefined) return { changed };
-      await ctx.db.sections.update(row.id, { hidden: input.hidden, hiddenBy: input.hidden ? input.by : "" });
+      await ctx.db.sections.update(row.id, {
+        hidden: input.hidden,
+        hiddenBy: input.hidden ? input.by : "",
+      });
 
       const all = await ctx.db.corpses.query({ where: {} }).collect();
       const cause = `section:${input.uri}`;
       for (const corpse of all) {
-        const uses = corpse.topUri === input.uri || corpse.midUri === input.uri || corpse.botUri === input.uri;
+        const uses =
+          corpse.topUri === input.uri || corpse.midUri === input.uri || corpse.botUri === input.uri;
         if (!uses) continue;
         if (input.hidden) {
           if (corpse.hidden) continue;
@@ -494,7 +571,10 @@ export function createFunctions(options: FunctionOptions) {
       };
 
       /** The record is still in its owner's repo: remember, so a rebuild doesn't bring the row back. */
-      const remember = async (row: { uri: string; did: `did:${string}` }, recordDeleted: boolean) => {
+      const remember = async (
+        row: { uri: string; did: `did:${string}` },
+        recordDeleted: boolean,
+      ) => {
         if (recordDeleted) return;
         const actor = await ctx.auth.requireActor();
         await ctx.db.deletions.insert({
@@ -568,23 +648,29 @@ export function createFunctions(options: FunctionOptions) {
   const recentAudit = app.query({
     input: { limit: v.number() },
     handler: async (ctx, input): Promise<readonly AuditRow[]> =>
-      ctx.db.auditActions.query({ orderBy: { by: "at", direction: "desc" }, limit: input.limit }).collect(),
+      ctx.db.auditActions
+        .query({ orderBy: { by: "at", direction: "desc" }, limit: input.limit })
+        .collect(),
   });
 
   const summaries = app.query({
     input: {},
     handler: async (ctx) => {
       const { sections: allSections, corpses: allCorpses, likes: allLikes } = ctx.db;
-      const [sections, corpses, hiddenSections, hiddenCorpses, likes, sectionRows, corpseRows] = await Promise.all([
-        allSections.where({}).count(),
-        allCorpses.where({}).count(),
-        allSections.where({ hidden: true }).count(),
-        allCorpses.where({ hidden: true }).count(),
-        allLikes.where({}).count(),
-        allSections.where({}).collect(),
-        allCorpses.where({}).collect(),
-      ]);
-      const legacy = [...sectionRows, ...corpseRows].reduce((total, row) => total + row.legacyLikes, 0);
+      const [sections, corpses, hiddenSections, hiddenCorpses, likes, sectionRows, corpseRows] =
+        await Promise.all([
+          allSections.where({}).count(),
+          allCorpses.where({}).count(),
+          allSections.where({ hidden: true }).count(),
+          allCorpses.where({ hidden: true }).count(),
+          allLikes.where({}).count(),
+          allSections.where({}).collect(),
+          allCorpses.where({}).collect(),
+        ]);
+      const legacy = [...sectionRows, ...corpseRows].reduce(
+        (total, row) => total + row.legacyLikes,
+        0,
+      );
       return { sections, corpses, hidden: hiddenSections + hiddenCorpses, likes: legacy + likes };
     },
   });
@@ -700,7 +786,14 @@ export function createFunctions(options: FunctionOptions) {
   });
 
   const ingestLike = app.mutation({
-    input: { did: v.string(), rkey: v.string(), cid: v.string(), subjectUri: v.string(), subjectCid: v.string(), createdAt: v.string() },
+    input: {
+      did: v.string(),
+      rkey: v.string(),
+      cid: v.string(),
+      subjectUri: v.string(),
+      subjectCid: v.string(),
+      createdAt: v.string(),
+    },
     handler: async (ctx, input): Promise<{ ingested: boolean }> => {
       const did = input.did as `did:${string}`;
       const uri = `at://${did}/${LIKE_COLLECTION}/${input.rkey}`;
@@ -709,7 +802,13 @@ export function createFunctions(options: FunctionOptions) {
       if (existing !== undefined) {
         await ctx.db.likes.update(existing.id, fields);
       } else {
-        await ctx.db.likes.insert({ id: asId<"likes">(input.rkey), did, rkey: input.rkey, uri, ...fields });
+        await ctx.db.likes.insert({
+          id: asId<"likes">(input.rkey),
+          did,
+          rkey: input.rkey,
+          uri,
+          ...fields,
+        });
       }
       return { ingested: true };
     },
@@ -726,7 +825,11 @@ export function createFunctions(options: FunctionOptions) {
       const did = input.did as `did:${string}`;
       const seen = new Set(JSON.parse(input.seenJson) as string[]);
       const table =
-        input.collection === SECTION_COLLECTION ? ctx.db.sections : input.collection === CORPSE_COLLECTION ? ctx.db.corpses : ctx.db.likes;
+        input.collection === SECTION_COLLECTION
+          ? ctx.db.sections
+          : input.collection === CORPSE_COLLECTION
+            ? ctx.db.corpses
+            : ctx.db.likes;
       const removed: string[] = [];
       for (const row of await (table as typeof ctx.db.sections).where({ did }).collect()) {
         if (seen.has(row.uri)) continue;
@@ -739,12 +842,14 @@ export function createFunctions(options: FunctionOptions) {
 
   const knownArtists = app.query({
     input: {},
-    handler: async (ctx): Promise<string[]> => (await ctx.db.artists.where({}).collect()).map((row) => row.did),
+    handler: async (ctx): Promise<string[]> =>
+      (await ctx.db.artists.where({}).collect()).map((row) => row.did),
   });
 
   const deletedUris = app.query({
     input: {},
-    handler: async (ctx): Promise<string[]> => (await ctx.db.deletions.where({}).collect()).map((row) => row.uri),
+    handler: async (ctx): Promise<string[]> =>
+      (await ctx.db.deletions.where({}).collect()).map((row) => row.uri),
   });
 
   const integrity = app.query({
@@ -793,10 +898,16 @@ export function createFunctions(options: FunctionOptions) {
   };
 }
 
-async function rememberArtist(ctx: CtxTables, did: string, appDid: string, at: string): Promise<void> {
+async function rememberArtist(
+  ctx: CtxTables,
+  did: string,
+  appDid: string,
+  at: string,
+): Promise<void> {
   if (did === appDid) return;
   const known = did as `did:${string}`;
-  if ((await ctx.db.artists.where({ did: known }).first()) === undefined) await ctx.db.artists.insert({ did: known, seenAt: at });
+  if ((await ctx.db.artists.where({ did: known }).first()) === undefined)
+    await ctx.db.artists.insert({ did: known, seenAt: at });
 }
 
 async function likeStateFor(ctx: CtxTables, subjectUri: string, liker: string): Promise<LikeState> {

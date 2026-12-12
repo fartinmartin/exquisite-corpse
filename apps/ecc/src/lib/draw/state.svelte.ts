@@ -35,9 +35,7 @@ function createDrawState() {
 
   function refresh() {
     empty =
-      !paint ||
-      paint.history.state.length === 0 ||
-      paint.history.state.at(-1)?.mode === "clear";
+      !paint || paint.history.state.length === 0 || paint.history.state.at(-1)?.mode === "clear";
     canUndo = paint?.history.canUndo ?? false;
     canRedo = paint?.history.canRedo ?? false;
   }

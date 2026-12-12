@@ -13,7 +13,9 @@ import { Client } from "@ecc/firestore";
 
 const targetId = process.env.FIRESTORE_DATABASE_ID;
 if (!targetId || targetId === "(default)") {
-  throw new Error("Set FIRESTORE_DATABASE_ID to the database to copy INTO (never the production default).");
+  throw new Error(
+    "Set FIRESTORE_DATABASE_ID to the database to copy INTO (never the production default).",
+  );
 }
 
 const target = Client.db(); // honours FIRESTORE_DATABASE_ID
@@ -32,7 +34,8 @@ function remap(value: unknown, into: Firestore): unknown {
 for (const collection of ["sections", "corpses"]) {
   const snap = await source.collection(collection).get();
   const writer = target.bulkWriter();
-  for (const doc of snap.docs) void writer.set(target.collection(collection).doc(doc.id), remap(doc.data(), target) as object);
+  for (const doc of snap.docs)
+    void writer.set(target.collection(collection).doc(doc.id), remap(doc.data(), target) as object);
   await writer.close();
   console.log(`${collection}: copied ${snap.size}`);
 }

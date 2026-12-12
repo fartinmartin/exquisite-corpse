@@ -10,16 +10,16 @@
   const artist = $derived(await getArtist({ handle }));
 </script>
 
-<Seo
-  title={`@${artist.handle}`}
-  description={`sections drawn by @${artist.handle}.`}
-/>
+<Seo title={`@${artist.handle}`} description={`sections drawn by @${artist.handle}.`} />
 
 <main class="artist">
   <header>
     <p class="mono eyebrow">artist</p>
     <h1>@{artist.handle}</h1>
-    <p class="count mono">{artist.sections.length} {artist.sections.length === 1 ? "section" : "sections"}</p>
+    <p class="count mono">
+      {artist.sections.length}
+      {artist.sections.length === 1 ? "section" : "sections"}
+    </p>
   </header>
 
   {#if artist.sections.length}
@@ -27,7 +27,12 @@
       {#each artist.sections as section (section.id)}
         <li style:--tilt="{tiltFor(section.id, 2)}deg">
           <a href={section.href}>
-            <img src={thumbUrl("sections", section)} alt={section.title} loading="lazy" decoding="async" />
+            <img
+              src={thumbUrl("sections", section)}
+              alt={section.title}
+              loading="lazy"
+              decoding="async"
+            />
             <span class="mono">{section.title} · {LABELS[section.type]}</span>
           </a>
         </li>

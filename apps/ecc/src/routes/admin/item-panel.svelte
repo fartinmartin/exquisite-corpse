@@ -55,7 +55,9 @@
     const hidden = !item.hidden;
     return run(async () => {
       const { cascaded } = await setHidden({ collection, ids: [item.id], hidden });
-      const also = cascaded.length ? ` (and ${cascaded.length} corpse${cascaded.length === 1 ? "" : "s"})` : "";
+      const also = cascaded.length
+        ? ` (and ${cascaded.length} corpse${cascaded.length === 1 ? "" : "s"})`
+        : "";
       return `${hidden ? "hidden" : "visible again"}${also}`;
     });
   }
@@ -115,111 +117,117 @@
     <button class="close" onclick={onclose} aria-label="close">✕</button>
   </header>
 
-    <img
-      class:corpse={collection === "corpses"}
-      src={adminThumb(collection, item)}
-      alt={item.title}
-      width={540}
-      height={collection === "corpses" ? 540 : 180}
-    />
+  <img
+    class:corpse={collection === "corpses"}
+    src={adminThumb(collection, item)}
+    alt={item.title}
+    width={540}
+    height={collection === "corpses" ? 540 : 180}
+  />
 
-    <dl>
-      {#if isSection(item)}
-        <dt>artist</dt>
-        <dd><button class="link" onclick={() => onartist(item.artist)}>{item.artist}</button></dd>
-        <dt>type</dt>
-        <dd>{item.type}</dd>
+  <dl>
+    {#if isSection(item)}
+      <dt>artist</dt>
+      <dd><button class="link" onclick={() => onartist(item.artist)}>{item.artist}</button></dd>
+      <dt>type</dt>
+      <dd>{item.type}</dd>
+    {/if}
+    <dt>id</dt>
+    <dd><CopyId id={item.id} /></dd>
+    <dt>date</dt>
+    <dd>{date}</dd>
+    <dt>likes</dt>
+    <dd>{item.likes}</dd>
+    <dt>status</dt>
+    <dd>
+      {#if !item.hidden}
+        visible
+      {:else if !isSection(item) && item.hiddenBy?.startsWith("section:")}
+        {@const sectionId = item.hiddenBy.slice(8)}
+        hidden with section
+        <CopyId id={sectionId} onopen={() => onopen("sections", sectionId)} />
+      {:else}
+        hidden
       {/if}
-      <dt>id</dt>
-      <dd><CopyId id={item.id} /></dd>
-      <dt>date</dt>
-      <dd>{date}</dd>
-      <dt>likes</dt>
-      <dd>{item.likes}</dd>
-      <dt>status</dt>
-      <dd>
-        {#if !item.hidden}
-          visible
-        {:else if !isSection(item) && item.hiddenBy?.startsWith("section:")}
-          {@const sectionId = item.hiddenBy.slice(8)}
-          hidden with section
-          <CopyId id={sectionId} onopen={() => onopen("sections", sectionId)} />
+    </dd>
+    {#if isSection(item)}
+      <dt>in corpses</dt>
+      <dd class="links">
+        {#each item.featuredIn as id (id)}
+          <CopyId {id} onopen={() => onopen("corpses", id)} />
         {:else}
-          hidden
-        {/if}
+          none
+        {/each}
       </dd>
-      {#if isSection(item)}
-        <dt>in corpses</dt>
-        <dd class="links">
-          {#each item.featuredIn as id (id)}
-            <CopyId {id} onopen={() => onopen("corpses", id)} />
-          {:else}
-            none
-          {/each}
-        </dd>
-      {:else}
-        <dt>sections</dt>
-        <dd class="links">
-          {#each Object.entries(item.sections) as [type, id] (type)}
-            <button class="link" onclick={() => onopen("sections", id)}>{type}</button>
-          {/each}
-        </dd>
-      {/if}
-    </dl>
+    {:else}
+      <dt>sections</dt>
+      <dd class="links">
+        {#each Object.entries(item.sections) as [type, id] (type)}
+          <button class="link" onclick={() => onopen("sections", id)}>{type}</button>
+        {/each}
+      </dd>
+    {/if}
+  </dl>
 
-    <p><a class="squiggle" href={publicHref(item)} target="_blank" rel="noopener">open public page ↗</a></p>
+  <p>
+    <a class="squiggle" href={publicHref(item)} target="_blank" rel="noopener">open public page ↗</a
+    >
+  </p>
 
-    <div class="actions">
-      <button class="stamp" class:good={item.hidden} disabled={busy} onclick={toggleHidden}>
-        {item.hidden ? "unhide" : "hide"}
-      </button>
-      {#if isSection(item)}
-        <button class="stamp" disabled={busy} onclick={corpseFrom}>make corpse</button>
-        <button class="stamp" disabled={busy} onclick={exportPaths}>download paths</button>
-      {:else}
-        <button class="stamp" disabled={busy} onclick={rerender}>re-render thumb</button>
-      {/if}
-      <button class="stamp danger" disabled={busy} onclick={previewDelete}>delete…</button>
-    </div>
+  <div class="actions">
+    <button class="stamp" class:good={item.hidden} disabled={busy} onclick={toggleHidden}>
+      {item.hidden ? "unhide" : "hide"}
+    </button>
+    {#if isSection(item)}
+      <button class="stamp" disabled={busy} onclick={corpseFrom}>make corpse</button>
+      <button class="stamp" disabled={busy} onclick={exportPaths}>download paths</button>
+    {:else}
+      <button class="stamp" disabled={busy} onclick={rerender}>re-render thumb</button>
+    {/if}
+    <button class="stamp danger" disabled={busy} onclick={previewDelete}>delete…</button>
+  </div>
 
-    {#if pendingDelete}
-      {@const count = pendingDelete.corpses.length}
-      <div class="delete-preview">
-        <h2>
-          {#if !pendingDelete.section}
-            deletes this corpse. its sections stay.
-          {:else if count}
-            deletes this section. the {count === 1 ? "corpse" : `${count} corpses`} it's in
-            {count === 1 ? "stays" : "stay"}, with that section left empty.
-          {:else}
-            deletes this section. it isn't in any corpse.
-          {/if}
-          this can't be undone; hiding can.
-        </h2>
-        <div class="preview-grid">
-          {#if pendingDelete.section}
-            <img src={adminThumb("sections", pendingDelete.section)} alt={pendingDelete.section.title} />
-          {/if}
-          {#each pendingDelete.corpses as corpse (corpse.id)}
-            <figure>
-              <img src={adminThumb("corpses", corpse)} alt={corpse.title} />
-              {#if corpse.hidden}<figcaption>already hidden</figcaption>{/if}
-            </figure>
-          {/each}
-        </div>
-        <div class="actions">
-          <button class="stamp danger" disabled={busy} onclick={confirmDelete}>delete</button>
-          <button class="stamp" onclick={() => (pendingDelete = null)}>cancel</button>
-        </div>
+  {#if pendingDelete}
+    {@const count = pendingDelete.corpses.length}
+    <div class="delete-preview">
+      <h2>
+        {#if !pendingDelete.section}
+          deletes this corpse. its sections stay.
+        {:else if count}
+          deletes this section. the {count === 1 ? "corpse" : `${count} corpses`} it's in
+          {count === 1 ? "stays" : "stay"}, with that section left empty.
+        {:else}
+          deletes this section. it isn't in any corpse.
+        {/if}
+        this can't be undone; hiding can.
+      </h2>
+      <div class="preview-grid">
+        {#if pendingDelete.section}
+          <img
+            src={adminThumb("sections", pendingDelete.section)}
+            alt={pendingDelete.section.title}
+          />
+        {/if}
+        {#each pendingDelete.corpses as corpse (corpse.id)}
+          <figure>
+            <img src={adminThumb("corpses", corpse)} alt={corpse.title} />
+            {#if corpse.hidden}<figcaption>already hidden</figcaption>{/if}
+          </figure>
+        {/each}
       </div>
-    {/if}
+      <div class="actions">
+        <button class="stamp danger" disabled={busy} onclick={confirmDelete}>delete</button>
+        <button class="stamp" onclick={() => (pendingDelete = null)}>cancel</button>
+      </div>
+    </div>
+  {/if}
 
-    {#if message}
-      <p class="message mono" role="status">
-        {message.text}
-        {#if message.id}<CopyId id={message.id} />{message.after}{/if}
-      </p>
-    {/if}
+  {#if message}
+    <p class="message mono" role="status">
+      {message.text}
+      {#if message.id}<CopyId id={message.id} />{message.after}{/if}
+    </p>
+  {/if}
 </aside>
 
 <style>

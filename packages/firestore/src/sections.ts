@@ -68,9 +68,7 @@ function pick<T>(list: T[]): T {
 /** One random word from each section title — the live site's corpse naming. */
 function mashupTitle(titles: string[]): string {
   const fallbacks = ["the", "strange", "corpse"];
-  return titles
-    .map((title, index) => pick(words(title, fallbacks[index] ?? "thing")))
-    .join(" ");
+  return titles.map((title, index) => pick(words(title, fallbacks[index] ?? "thing"))).join(" ");
 }
 
 function sortField(sort: "date" | "likes"): string {
@@ -80,7 +78,7 @@ function sortField(sort: "date" | "likes"): string {
 /** A section with its drawing. Hidden sections count as not found unless `includeHidden`. */
 export async function get(
   id: string,
-  { includeHidden = false }: { includeHidden?: boolean } = {}
+  { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Promise<SectionWithDrawing | SectionError> {
   const section = Fixtures.enabled()
     ? Fixtures.section(id)
@@ -139,7 +137,11 @@ export async function list(options: {
     pageSize: options.pageSize,
   });
 
-  return { items: docs.map(Records.toSection).filter(Records.isPresent), page: options.page, hasMore };
+  return {
+    items: docs.map(Records.toSection).filter(Records.isPresent),
+    page: options.page,
+    hasMore,
+  };
 }
 
 /**
@@ -151,7 +153,9 @@ export async function corpsesOf(id: string, limit = 60): Promise<Corpse[] | Sect
   if (section instanceof Error) return section;
   if (Fixtures.enabled()) return Fixtures.corpsesOf(id);
 
-  const corpses = await featuredIn(section, limit).catch((cause: unknown) => new FirestoreError({ cause }));
+  const corpses = await featuredIn(section, limit).catch(
+    (cause: unknown) => new FirestoreError({ cause }),
+  );
   if (corpses instanceof Error) return corpses;
   return corpses.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -171,7 +175,7 @@ async function featuredIn(section: Section, limit: number): Promise<Corpse[]> {
 /** Other sections by the same artist, most liked first. */
 async function moreByArtist(
   artist: string,
-  { excludeId, limit = 6 }: { excludeId?: string; limit?: number }
+  { excludeId, limit = 6 }: { excludeId?: string; limit?: number },
 ): Promise<Section[]> {
   if (Fixtures.enabled()) return Fixtures.moreByArtist(artist, excludeId);
 
@@ -191,7 +195,7 @@ async function moreByArtist(
 
 /** Saves a drawn section and assembles the corpse it was drawn against. */
 export async function save(
-  input: SaveInput
+  input: SaveInput,
 ): Promise<SaveResult | SiblingSectionError | DrawingTooLargeError | FirestoreError> {
   if (Fixtures.enabled()) return Fixtures.saveSection(input);
 
@@ -258,9 +262,15 @@ export async function save(
     likedBy: [],
     hidden: false,
     sections: {
-      top: db().collection("sections").doc(panelIds.top ?? sectionRef.id),
-      mid: db().collection("sections").doc(panelIds.mid ?? sectionRef.id),
-      bot: db().collection("sections").doc(panelIds.bot ?? sectionRef.id),
+      top: db()
+        .collection("sections")
+        .doc(panelIds.top ?? sectionRef.id),
+      mid: db()
+        .collection("sections")
+        .doc(panelIds.mid ?? sectionRef.id),
+      bot: db()
+        .collection("sections")
+        .doc(panelIds.bot ?? sectionRef.id),
     },
   });
 

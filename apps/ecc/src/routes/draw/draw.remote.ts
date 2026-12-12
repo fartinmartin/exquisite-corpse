@@ -28,7 +28,9 @@ export interface Sibling {
 /** Two random sections to draw against, for the section the artist picked. */
 export const getSiblings = query(SectionTypeSchema, async (type) => {
   const { client } = await getLoom();
-  const sections = await Promise.all(SIBLING_TYPES[type].map((sibling) => client.Sections.random(sibling)));
+  const sections = await Promise.all(
+    SIBLING_TYPES[type].map((sibling) => client.Sections.random(sibling)),
+  );
   const siblings: Partial<Record<SectionType, Sibling>> = {};
 
   for (const section of sections) {
@@ -69,7 +71,9 @@ export const saveDrawing = command(SaveInput, async (input) => {
   // Signed in, the section goes into the artist's own repo and carries no typed
   // name (the byline is their handle). A guest draws into the app's repo.
   const actor = await getActor(event.cookies);
-  const artist = actor ? "" : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";
+  const artist = actor
+    ? ""
+    : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";
 
   const { client } = await getLoom();
   let saved;
@@ -93,5 +97,10 @@ export const saveDrawing = command(SaveInput, async (input) => {
     // The draw page reads this one, so it can't be httpOnly (SvelteKit's default).
     event.cookies.set(GUEST_HANDLE_COOKIE, artist, { ...COOKIE_OPTIONS, httpOnly: false });
   }
-  return { corpseId: corpse.rkey, sectionId: section.rkey, sectionUri: section.uri, corpseUri: appUri(CORPSE_COLLECTION, corpse.rkey) };
+  return {
+    corpseId: corpse.rkey,
+    sectionId: section.rkey,
+    sectionUri: section.uri,
+    corpseUri: appUri(CORPSE_COLLECTION, corpse.rkey),
+  };
 });

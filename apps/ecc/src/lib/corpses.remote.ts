@@ -6,8 +6,12 @@ import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseWithSections } from "#lib/server/loom-views.ts";
 
 /** Links to a section's artist go to `/@handle`, so resolve the handles first. */
-async function warmPanels(corpse: Awaited<ReturnType<LoomClient["Corpses"]["detail"]>> & object): Promise<void> {
-  await warmHandles(Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])));
+async function warmPanels(
+  corpse: Awaited<ReturnType<LoomClient["Corpses"]["detail"]>> & object,
+): Promise<void> {
+  await warmHandles(
+    Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])),
+  );
 }
 
 /** Public corpse page data, by rkey (corpses always live in the app repo). */
@@ -35,7 +39,9 @@ export const randomCorpse = query(async () => {
  */
 export const anotherCorpseId = command(v.optional(v.string()), async (current) => {
   const { client, appDid } = await getLoom();
-  const picked = await client.Corpses.random(current ? `at://${appDid}/${CORPSE_COLLECTION}/${current}` : "");
+  const picked = await client.Corpses.random(
+    current ? `at://${appDid}/${CORPSE_COLLECTION}/${current}` : "",
+  );
   if (picked === null) error(404, "no other corpses yet");
   return picked.rkey;
 });

@@ -20,7 +20,10 @@ export const getSection = query(SectionTarget, async ({ handle, rkey }) => {
   const section = await client.Sections.detail(uri);
   if (section === null) error(404, "section not found");
 
-  const [featured, more] = await Promise.all([client.Corpses.forSection(uri), client.Sections.moreBy(section)]);
+  const [featured, more] = await Promise.all([
+    client.Corpses.forSection(uri),
+    client.Sections.moreBy(section),
+  ]);
 
   await warmHandles([section.did, ...more.map((item) => item.did)]);
   return {

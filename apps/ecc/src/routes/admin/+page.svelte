@@ -19,7 +19,9 @@
   const counts = $derived({
     corpses: data.corpses.length,
     sections: data.sections.length,
-    hidden: data.sections.filter((item) => item.hidden).length + data.corpses.filter((item) => item.hidden).length,
+    hidden:
+      data.sections.filter((item) => item.hidden).length +
+      data.corpses.filter((item) => item.hidden).length,
     likes: [...data.sections, ...data.corpses].reduce((total, item) => total + item.likes, 0),
   });
 
@@ -69,7 +71,9 @@
         {#if Date.parse(site.at) === 0}
           default (never changed)
         {:else}
-          {site.reason === "budget" ? "by the budget hook" : "by hand"} ▪ {new Date(site.at).toLocaleString()}
+          {site.reason === "budget" ? "by the budget hook" : "by hand"} ▪ {new Date(
+            site.at,
+          ).toLocaleString()}
         {/if}
       </p>
 
@@ -101,11 +105,15 @@
         <a class="stat" href="/admin/browse?c=corpses"
           ><span class="n">{counts.corpses}</span><span class="k">corpses</span></a
         >
-        <a class="stat" href="/admin/browse"><span class="n">{counts.sections}</span><span class="k">sections</span></a>
+        <a class="stat" href="/admin/browse"
+          ><span class="n">{counts.sections}</span><span class="k">sections</span></a
+        >
         <a class="stat" class:attention={counts.hidden > 0} href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
-        <a class="stat" href="/admin/browse?s=likes"><span class="n">{counts.likes}</span><span class="k">likes</span></a>
+        <a class="stat" href="/admin/browse?s=likes"
+          ><span class="n">{counts.likes}</span><span class="k">likes</span></a
+        >
       </div>
     </div>
   </section>
@@ -151,9 +159,7 @@
 
     <section class="paper card">
       <p class="mono eyebrow">data check</p>
-      <p class="card-note">
-        checks that every corpse has all three sections. read-only.
-      </p>
+      <p class="card-note">checks that every corpse has all three sections. read-only.</p>
       <a class="squiggle more" href="/admin/health">open the check</a>
     </section>
   </div>

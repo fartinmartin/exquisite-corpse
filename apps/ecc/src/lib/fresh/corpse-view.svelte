@@ -108,7 +108,8 @@
       const id = upcoming?.from === corpse.id ? upcoming.id : await anotherCorpseId(corpse.id);
       // Leaving home: pin its history entry to this corpse, so back returns
       // to it rather than dealing a different random one.
-      if (page.route.id === "/") await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
+      if (page.route.id === "/")
+        await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
       toss.next = from;
       await goto(`/corpse/${id}`, { state: { another: from } });
     } catch {
@@ -134,14 +135,27 @@
 
 <main class="corpse middle">
   <!-- swipe the sheet either way to deal another, which follows your finger in -->
-  <div class="swipe-area" {@attach swipe({ left: () => another("right"), right: () => another("left"), follow: true, fade: "out", key: corpse.id })}>
+  <div
+    class="swipe-area"
+    {@attach swipe({
+      left: () => another("right"),
+      right: () => another("left"),
+      follow: true,
+      fade: "out",
+      key: corpse.id,
+    })}
+  >
     <CorpseSheet {corpse} bind:turned {drawn} {replayKey} />
   </div>
 
   <div class="below">
     <h1>{corpse.title}</h1>
     {#if drawn}<p class="mono drew">you drew the {LABELS[drawn]}</p>{/if}
-    <div class="controls" data-waiting={waiting || undefined} data-unsure={(home && !learned.loaded) || undefined}>
+    <div
+      class="controls"
+      data-waiting={waiting || undefined}
+      data-unsure={(home && !learned.loaded) || undefined}
+    >
       <Actions
         collection="corpses"
         id={corpse.id}
@@ -151,10 +165,23 @@
         filename={`${corpse.title}.png`}
         {href}
       >
-        <button class="stamp" style:--r="1.5deg" onclick={replay} disabled={replaying} aria-label="replay: watch it being drawn">
+        <button
+          class="stamp"
+          style:--r="1.5deg"
+          onclick={replay}
+          disabled={replaying}
+          aria-label="replay: watch it being drawn"
+        >
           <Swap labels={["replay", "…"]} active={replaying ? 1 : 0} />
         </button>
-        <button class="stamp" style:--r="-1.5deg" onclick={() => another()} disabled={dealing} aria-label="a random corpse" aria-keyshortcuts="ArrowLeft ArrowRight">
+        <button
+          class="stamp"
+          style:--r="-1.5deg"
+          onclick={() => another()}
+          disabled={dealing}
+          aria-label="a random corpse"
+          aria-keyshortcuts="ArrowLeft ArrowRight"
+        >
           <Swap labels={["random", "…"]} active={dealing ? 1 : 0} />
         </button>
       </Actions>

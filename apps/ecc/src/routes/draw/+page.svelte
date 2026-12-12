@@ -57,7 +57,10 @@
     const place = () => {
       const contentTop = (element.parentElement?.getBoundingClientRect().top ?? 0) + window.scrollY;
       // 64px: the content's bottom padding, matching .middle pages
-      stageTop = Math.max(0, Math.round((innerHeight - contentTop - 64 - element.offsetHeight) / 2));
+      stageTop = Math.max(
+        0,
+        Math.round((innerHeight - contentTop - 64 - element.offsetHeight) / 2),
+      );
     };
     place();
     const observer = new ResizeObserver(place);
@@ -67,9 +70,13 @@
 
   /** The cursor over the drawing previews the brush (canvas-paint draws on a 1080-wide canvas). */
   const cursor = $derived(
-    brushCursor({ mode: drawState.mode, size: drawState.size, color: drawState.color, scale: liveWidth / 1080 })
+    brushCursor({
+      mode: drawState.mode,
+      size: drawState.size,
+      color: drawState.color,
+      scale: liveWidth / 1080,
+    }),
   );
-
 
   let stuck = $state(false);
   /** Saved: leaving now is expected, not a lost drawing. */
@@ -91,8 +98,12 @@
 
   // Phones draw best on their side (the 3:1 strip triples in size). In
   // portrait, suggest it once; seeing landscape while drawing counts as learned.
-  const phonePortrait = new MediaQuery("(pointer: coarse) and (max-width: 719px) and (orientation: portrait)");
-  const phoneLandscape = new MediaQuery("(pointer: coarse) and (max-height: 500px) and (orientation: landscape)");
+  const phonePortrait = new MediaQuery(
+    "(pointer: coarse) and (max-width: 719px) and (orientation: portrait)",
+  );
+  const phoneLandscape = new MediaQuery(
+    "(pointer: coarse) and (max-height: 500px) and (orientation: landscape)",
+  );
   $effect(() => {
     if (step === "draw" && phoneLandscape.current) learned.learn("sideways");
   });
@@ -189,7 +200,10 @@
   function fold(type: SectionType) {
     const here = TYPES.indexOf(section!);
     const there = TYPES.indexOf(type);
-    return { edge: there < here ? ("bottom" as const) : ("top" as const), sliver: Math.abs(there - here) === 1 };
+    return {
+      edge: there < here ? ("bottom" as const) : ("top" as const),
+      sliver: Math.abs(there - here) === 1,
+    };
   }
 </script>
 
@@ -221,11 +235,22 @@
     <div class="paper sheet" data-step={step} bind:this={sheet}>
       {#each TYPES as type (type)}
         {#if type === section}
-          <div class="live" bind:clientWidth={liveWidth} style:--brush={cursor} style:view-transition-name={saving || saved ? "drawn-section" : undefined}><Surface locked={step !== "draw" || loading} /></div>
+          <div
+            class="live"
+            bind:clientWidth={liveWidth}
+            style:--brush={cursor}
+            style:view-transition-name={saving || saved ? "drawn-section" : undefined}
+          >
+            <Surface locked={step !== "draw" || loading} />
+          </div>
         {:else}
           {@const { edge, sliver } = fold(type)}
           <Peek {type} drawing={siblings[type]?.drawing} {edge} {sliver} open={false}>
-            {loading ? "…" : siblings[type] ? `someone's ${LABELS[type]}` : `no ${LABELS[type]} yet`}
+            {loading
+              ? "…"
+              : siblings[type]
+                ? `someone's ${LABELS[type]}`
+                : `no ${LABELS[type]} yet`}
           </Peek>
         {/if}
       {/each}
@@ -241,12 +266,19 @@
 
       <div class="below">
         <button class="squiggle mono-link" onclick={restart}><Arrow back />back</button>
-        <button class="stamp" disabled={drawState.empty} onclick={() => (step = "sign")}>done <Arrow /></button>
+        <button class="stamp" disabled={drawState.empty} onclick={() => (step = "sign")}
+          >done <Arrow /></button
+        >
       </div>
     {:else if step === "sign"}
       <form class="sentence" onsubmit={save}>
         this {LABELS[section]} is called
-        <input bind:value={title} maxlength="40" aria-label="title" size={Math.max(8, title.length)} />
+        <input
+          bind:value={title}
+          maxlength="40"
+          aria-label="title"
+          size={Math.max(8, title.length)}
+        />
         by
         {#if viewer.user}
           <!-- signed in: the section is saved in your own repo, under your handle -->
@@ -260,9 +292,13 @@
             size={Math.max(8, (artist || rememberedArtist).length)}
           />
         {/if}
-        <button class="circled" type="submit" disabled={saving}><Swap labels={["save", "…"]} active={saving ? 1 : 0} /> <Arrow /><Circled /></button>
+        <button class="circled" type="submit" disabled={saving}
+          ><Swap labels={["save", "…"]} active={saving ? 1 : 0} /> <Arrow /><Circled /></button
+        >
       </form>
-      <button class="squiggle mono-link" onclick={() => (step = "draw")}><Arrow back />keep drawing</button>
+      <button class="squiggle mono-link" onclick={() => (step = "draw")}
+        ><Arrow back />keep drawing</button
+      >
     {/if}
   {/if}
 
@@ -298,7 +334,6 @@
     transition: max-width 700ms cubic-bezier(0.77, 0, 0.175, 1);
   }
 
-
   .pick {
     display: flex;
     flex-direction: column;
@@ -312,7 +347,9 @@
     font-size: clamp(1.25rem, 3vw, 1.75rem);
     font-weight: 500;
     color: var(--ink-soft);
-    transition: background-color 150ms, color 150ms;
+    transition:
+      background-color 150ms,
+      color 150ms;
   }
 
   .pick button + button {
@@ -341,19 +378,6 @@
     box-shadow: none;
     transition: box-shadow 400ms;
   }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   .below {
     width: 100%;
@@ -411,7 +435,6 @@
     font-variation-settings: var(--mono-axes);
     font-size: 0.8125rem;
   }
-
 
   /* ---- signing is a sentence ---- */
   .sentence {

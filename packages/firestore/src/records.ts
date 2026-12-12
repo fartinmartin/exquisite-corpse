@@ -36,7 +36,15 @@ export const SECTION_SUMMARY_FIELDS = [
   "hidden",
 ];
 export const SECTION_DRAWING_FIELDS = [...SECTION_SUMMARY_FIELDS, "drawing"];
-export const CORPSE_SUMMARY_FIELDS = ["title", "date", "likes", "sections", "thumbVersion", "hidden", "hiddenBy"];
+export const CORPSE_SUMMARY_FIELDS = [
+  "title",
+  "date",
+  "likes",
+  "sections",
+  "thumbVersion",
+  "hidden",
+  "hiddenBy",
+];
 export const LIKE_FIELDS = ["likes", "likedBy"];
 
 /** Full stored shape. Only fixtures hold whole records in memory. */
@@ -67,9 +75,7 @@ function millis(value: unknown): number {
   if (value instanceof Timestamp) return value.toMillis();
   if (typeof value === "number") return value;
   if (typeof value === "string") return Date.parse(value);
-  const timestamp = value as
-    | { seconds?: number; _seconds?: number }
-    | undefined;
+  const timestamp = value as { seconds?: number; _seconds?: number } | undefined;
   const seconds = timestamp?.seconds ?? timestamp?._seconds;
   if (typeof seconds === "number") return seconds * 1000;
   return 0;
@@ -146,7 +152,7 @@ export function isPresent<T>(value: T | null): value is T {
 export async function loadOne(
   collection: Collection,
   id: string,
-  fields: string[]
+  fields: string[],
 ): Promise<DocumentSnapshot | null> {
   const [snap] = await db().getAll(db().collection(collection).doc(id), { fieldMask: fields });
   return snap?.exists ? snap : null;
@@ -156,7 +162,7 @@ export async function loadOne(
 export async function loadMany(
   collection: Collection,
   ids: string[],
-  fields: string[]
+  fields: string[],
 ): Promise<DocumentSnapshot[]> {
   const unique = [...new Set(ids.filter(Boolean))];
   if (unique.length === 0) return [];
@@ -171,7 +177,7 @@ export async function loadMany(
  */
 export async function randomSnapshot(
   collection: Collection,
-  { fields, filter }: { fields: string[]; filter?: { field: string; value: string } }
+  { fields, filter }: { fields: string[]; filter?: { field: string; value: string } },
 ): Promise<DocumentSnapshot | null> {
   const base = db().collection(collection);
   const randomKey = base.doc().id;
@@ -203,10 +209,13 @@ export function visible(query: Query): Query {
 /** Offset-paged query helper. Requests one extra doc to know if more exist. */
 export async function paginate(
   query: Query,
-  { page, pageSize }: { page: number; pageSize: number }
+  { page, pageSize }: { page: number; pageSize: number },
 ): Promise<{ docs: DocumentSnapshot[]; hasMore: boolean }> {
   const offset = Math.max(0, page) * pageSize;
-  const snap = await query.offset(offset).limit(pageSize + 1).get();
+  const snap = await query
+    .offset(offset)
+    .limit(pageSize + 1)
+    .get();
   return {
     docs: snap.docs.slice(0, pageSize),
     hasMore: snap.docs.length > pageSize,

@@ -11,15 +11,7 @@
   let { label, count, active = false, disabled = false, title, onclick }: Props = $props();
 </script>
 
-<button
-  class="chip"
-  class:active
-  type="button"
-  aria-pressed={active}
-  {disabled}
-  {title}
-  {onclick}
->
+<button class="chip" class:active type="button" aria-pressed={active} {disabled} {title} {onclick}>
   {label}
   {#if count !== undefined}<span class="count">{count}</span>{/if}
 </button>

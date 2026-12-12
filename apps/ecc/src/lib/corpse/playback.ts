@@ -10,7 +10,10 @@ type PanelSection = { drawing: DrawingData; date?: string };
  * first; position order when dates are missing). Longer drawings get a
  * little longer, within limits, so nothing drags.
  */
-export function playbackPlan(panels: Partial<Record<SectionType, PanelSection>>, { gap = 250 } = {}) {
+export function playbackPlan(
+  panels: Partial<Record<SectionType, PanelSection>>,
+  { gap = 250 } = {},
+) {
   const order = TYPES.filter((type) => panels[type]).sort((a, b) => {
     const da = panels[a]!.date ?? "";
     const db = panels[b]!.date ?? "";

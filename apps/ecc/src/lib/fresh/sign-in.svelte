@@ -32,9 +32,12 @@
       required
     />
   </label>
-  {#each login.fields.handle.issues() ?? [] as issue}<p class="issue mono" role="alert">{issue.message}</p>{/each}
+  {#each login.fields.handle.issues() ?? [] as issue}<p class="issue mono" role="alert">
+      {issue.message}
+    </p>{/each}
   <button class="stamp" type="submit">sign in</button>
-  {#if oncancel}<button class="squiggle mono" type="button" onclick={oncancel}>never mind</button>{/if}
+  {#if oncancel}<button class="squiggle mono" type="button" onclick={oncancel}>never mind</button
+    >{/if}
 </form>
 
 <style>

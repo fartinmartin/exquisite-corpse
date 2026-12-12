@@ -47,7 +47,8 @@ const fake = (point?: Point) => ({
   touches: point ? [{ pageX: point.pageX, pageY: point.pageY }] : [],
 });
 
-const find = (list: TouchList, id: number): Touch | undefined => [...list].find((touch) => touch.identifier === id);
+const find = (list: TouchList, id: number): Touch | undefined =>
+  [...list].find((touch) => touch.identifier === id);
 
 export function attachTouchInput(root: HTMLElement, brush: Brush, options: Options): () => void {
   let penSeen = false;
@@ -60,7 +61,11 @@ export function attachTouchInput(root: HTMLElement, brush: Brush, options: Optio
   /** A multi-finger gesture in progress. */
   let gesture: { most: number; t: number; x: number; y: number; moved: number } | null = null;
 
-  const point = (touch: Touch): Point => ({ id: touch.identifier, pageX: touch.pageX, pageY: touch.pageY });
+  const point = (touch: Touch): Point => ({
+    id: touch.identifier,
+    pageX: touch.pageX,
+    pageY: touch.pageY,
+  });
 
   function begin(at: Point) {
     drawing = at.id;
@@ -70,7 +75,14 @@ export function attachTouchInput(root: HTMLElement, brush: Brush, options: Optio
 
   function track(event: TouchEvent) {
     const first = event.touches[0] ?? event.changedTouches[0];
-    if (!gesture) gesture = { most: event.touches.length, t: event.timeStamp, x: first.pageX, y: first.pageY, moved: 0 };
+    if (!gesture)
+      gesture = {
+        most: event.touches.length,
+        t: event.timeStamp,
+        x: first.pageX,
+        y: first.pageY,
+        moved: 0,
+      };
     gesture.most = Math.max(gesture.most, event.touches.length);
   }
 
@@ -83,7 +95,8 @@ export function attachTouchInput(root: HTMLElement, brush: Brush, options: Optio
   function start(event: TouchEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const pen = [...event.changedTouches].find(isPen) ?? (penDown ? event.changedTouches[0] : undefined);
+    const pen =
+      [...event.changedTouches].find(isPen) ?? (penDown ? event.changedTouches[0] : undefined);
     if (pen) penSeen = true;
 
     if (pen) {
@@ -127,7 +140,11 @@ export function attachTouchInput(root: HTMLElement, brush: Brush, options: Optio
 
     if (gesture) {
       const touch = event.touches[0];
-      if (touch) gesture.moved = Math.max(gesture.moved, Math.hypot(touch.pageX - gesture.x, touch.pageY - gesture.y));
+      if (touch)
+        gesture.moved = Math.max(
+          gesture.moved,
+          Math.hypot(touch.pageX - gesture.x, touch.pageY - gesture.y),
+        );
     }
   }
 
@@ -166,14 +183,16 @@ export function attachTouchInput(root: HTMLElement, brush: Brush, options: Optio
   }
 
   const listen = { capture: true, passive: false } as const;
-  for (const type of ["pointerdown", "pointerup", "pointercancel"] as const) root.addEventListener(type, pointer, true);
+  for (const type of ["pointerdown", "pointerup", "pointercancel"] as const)
+    root.addEventListener(type, pointer, true);
   root.addEventListener("touchstart", start, listen);
   root.addEventListener("touchmove", move, listen);
   root.addEventListener("touchend", end, listen);
   root.addEventListener("touchcancel", cancel, listen);
 
   return () => {
-    for (const type of ["pointerdown", "pointerup", "pointercancel"] as const) root.removeEventListener(type, pointer, true);
+    for (const type of ["pointerdown", "pointerup", "pointercancel"] as const)
+      root.removeEventListener(type, pointer, true);
     root.removeEventListener("touchstart", start, listen);
     root.removeEventListener("touchmove", move, listen);
     root.removeEventListener("touchend", end, listen);

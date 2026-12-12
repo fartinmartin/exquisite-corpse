@@ -6,7 +6,14 @@
   import { SvelteSet } from "svelte/reactivity";
   import Sheet from "./ui/sheet.svelte";
   import Chip from "./ui/chip.svelte";
-  import { adminThumb, filterItems, isSection, type Item, type Sort, type Visibility } from "./admin-items.ts";
+  import {
+    adminThumb,
+    filterItems,
+    isSection,
+    type Item,
+    type Sort,
+    type Visibility,
+  } from "./admin-items.ts";
   import { setHidden, summaries } from "./admin.remote";
   import ItemPanel from "./item-panel.svelte";
 
@@ -27,7 +34,9 @@
   const params = $derived(page.url.searchParams);
 
   function oneOf<T extends string>(value: string | null, allowed: readonly T[], fallback: T): T {
-    return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+    return value !== null && (allowed as readonly string[]).includes(value)
+      ? (value as T)
+      : fallback;
   }
 
   // The URL is the filter state: views are linkable, reloadable and can be
@@ -64,7 +73,9 @@
 
   const data = $derived(await summaries());
   const source = $derived<Item[]>(collection === "sections" ? data.sections : data.corpses);
-  const items = $derived(filterItems(source, { collection, visibility, type, sort, search: searchText }));
+  const items = $derived(
+    filterItems(source, { collection, visibility, type, sort, search: searchText }),
+  );
   const shown = $derived(items.slice(0, limit));
 
   const hiddenIn = (list: Item[]) => list.filter((item) => item.hidden).length;
@@ -81,7 +92,9 @@
   });
 
   const activeFilters = $derived(
-    [params.has("c"), params.has("v"), params.has("t"), params.has("s"), params.has("q")].filter(Boolean).length
+    [params.has("c"), params.has("v"), params.has("t"), params.has("s"), params.has("q")].filter(
+      Boolean,
+    ).length,
   );
 
   /** The open item, looked up fresh so it updates after hide/unhide. */
@@ -162,7 +175,11 @@
     try {
       let cascaded = 0;
       for (let start = 0; start < ids.length; start += BATCH) {
-        const result = await setHidden({ collection, ids: ids.slice(start, start + BATCH), hidden });
+        const result = await setHidden({
+          collection,
+          ids: ids.slice(start, start + BATCH),
+          hidden,
+        });
         cascaded += result.cascaded.length;
       }
       const noun = ids.length === 1 ? collection.slice(0, -1) : collection;
@@ -181,7 +198,10 @@
     if (selected.size > 0) {
       const chosen = source.filter((item) => selected.has(item.id));
       const hide = chosen.some((item) => !item.hidden);
-      return hideMany(chosen.map((item) => item.id), hide);
+      return hideMany(
+        chosen.map((item) => item.id),
+        hide,
+      );
     }
     const item = shown[focus];
     if (item) return hideMany([item.id], !item.hidden);
@@ -230,7 +250,7 @@
   // A filter change from outside (dashboard links, a pasted URL) starts over.
   // Opening/closing the panel does not count: it only changes `open`.
   const filterKey = $derived(
-    [params.get("c"), params.get("v"), params.get("t"), params.get("s"), params.get("q")].join("|")
+    [params.get("c"), params.get("v"), params.get("t"), params.get("s"), params.get("q")].join("|"),
   );
   let lastFilterKey: string | undefined;
   $effect(() => {
@@ -270,7 +290,11 @@
         {#each VISIBILITIES as option (option)}
           <Chip
             label={option}
-            count={option === "all" ? counts.all : option === "visible" ? counts.visible : counts.currentHidden}
+            count={option === "all"
+              ? counts.all
+              : option === "visible"
+                ? counts.visible
+                : counts.currentHidden}
             active={visibility === option}
             onclick={() => showVisibility(option)}
           />
@@ -347,7 +371,11 @@
       {#each VISIBILITIES as option (option)}
         <Chip
           label={option}
-          count={option === "all" ? counts.all : option === "visible" ? counts.visible : counts.currentHidden}
+          count={option === "all"
+            ? counts.all
+            : option === "visible"
+              ? counts.visible
+              : counts.currentHidden}
           active={visibility === option}
           onclick={() => showVisibility(option)}
         />
@@ -387,8 +415,12 @@
   <section class="paper bulk">
     <div class="row">
       <strong>{selected.size} selected</strong>
-      <button class="stamp" disabled={busy} onclick={() => hideMany([...selected], true)}>hide</button>
-      <button class="stamp good" disabled={busy} onclick={() => hideMany([...selected], false)}>unhide</button>
+      <button class="stamp" disabled={busy} onclick={() => hideMany([...selected], true)}
+        >hide</button
+      >
+      <button class="stamp good" disabled={busy} onclick={() => hideMany([...selected], false)}
+        >unhide</button
+      >
       <button class="stamp" onclick={() => selected.clear()}>clear</button>
     </div>
   </section>
@@ -401,7 +433,12 @@
 <div class="workspace" class:with-panel={openItem}>
   <div class="grid">
     {#each shown as item, index (item.id)}
-      <div class="card" class:focused={index === focus} class:hidden={item.hidden} data-index={index}>
+      <div
+        class="card"
+        class:focused={index === focus}
+        class:hidden={item.hidden}
+        data-index={index}
+      >
         <button
           class="thumb"
           onclick={() => {
@@ -419,7 +456,11 @@
           {#if item.hidden}<span class="badge">hidden</span>{/if}
         </button>
         <label class="caption">
-          <input type="checkbox" checked={selected.has(item.id)} onchange={() => toggleSelect(item.id)} />
+          <input
+            type="checkbox"
+            checked={selected.has(item.id)}
+            onchange={() => toggleSelect(item.id)}
+          />
           <span>
             {item.title}
             {#if isSection(item)}<small>by {item.artist} ▪ {item.type}</small>{/if}
@@ -450,7 +491,9 @@
 
 {#if shown.length < items.length}
   <div class="more">
-    <button class="stamp" onclick={() => (limit += PAGE)}>show more ({items.length - shown.length} left)</button>
+    <button class="stamp" onclick={() => (limit += PAGE)}
+      >show more ({items.length - shown.length} left)</button
+    >
   </div>
 {/if}
 

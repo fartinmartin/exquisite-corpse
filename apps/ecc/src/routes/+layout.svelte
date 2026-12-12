@@ -101,7 +101,7 @@
         mono: clamp(seed.mono + (pointer.x - 0.5) * 0.35, 0, 0.45),
         wght: clamp(seed.wght + (0.5 - pointer.y) * 300 * (1.2 - index * 0.15), 300, 1000),
       };
-    })
+    }),
   );
 
   function track(event: PointerEvent) {
@@ -195,7 +195,11 @@
         <a class="squiggle" href="/gallery" aria-current={looking ? "page" : undefined}>gallery</a>
         <!-- the one call to action, on every page -->
         <!-- no href while you're there: it would only ask to leave, then stay -->
-        <a class="circled cta" href={drawing ? undefined : "/draw"} aria-current={drawing ? "page" : undefined}>draw<Circled pencil /></a>
+        <a
+          class="circled cta"
+          href={drawing ? undefined : "/draw"}
+          aria-current={drawing ? "page" : undefined}>draw<Circled pencil /></a
+        >
         <!-- quiet on purpose: signing in is optional, and "draw" is the one call to action -->
         {#if viewer.user}
           <a class="squiggle who" href={`/@${viewer.user.handle}`}>@{viewer.user.handle}</a>
@@ -204,17 +208,25 @@
             <button class="squiggle" type="submit">sign out</button>
           </form>
         {:else if viewer.loaded}
-          <button class="squiggle" type="button" aria-expanded={signingIn} onclick={() => (signingIn = !signingIn)}>sign in</button>
+          <button
+            class="squiggle"
+            type="button"
+            aria-expanded={signingIn}
+            onclick={() => (signingIn = !signingIn)}>sign in</button
+          >
         {/if}
       </nav>
     </header>
 
     {#if signingIn && !viewer.user}
       <div class="sign-in-row">
-        <SignIn returnTo={page.url.pathname + page.url.search} oncancel={() => (signingIn = false)} autofocus />
+        <SignIn
+          returnTo={page.url.pathname + page.url.search}
+          oncancel={() => (signingIn = false)}
+          autofocus
+        />
       </div>
     {/if}
-
 
     <div class="content">
       {@render children()}
@@ -474,7 +486,9 @@
   .word {
     display: inline-block;
     white-space: nowrap;
-    font-variation-settings: "CASL" var(--rest-casl, 0), "MONO" var(--rest-mono, 0);
+    font-variation-settings:
+      "CASL" var(--rest-casl, 0),
+      "MONO" var(--rest-mono, 0);
     font-weight: var(--rest-wght, 600);
     transition:
       font-variation-settings 240ms cubic-bezier(0.2, 0.9, 0.25, 1),
@@ -487,7 +501,9 @@
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .mark:hover .word,
     .mark:focus-visible .word {
-      font-variation-settings: "CASL" var(--h-casl, 0), "MONO" var(--h-mono, 0);
+      font-variation-settings:
+        "CASL" var(--h-casl, 0),
+        "MONO" var(--h-mono, 0);
       font-weight: var(--h-wght, 600);
     }
   }

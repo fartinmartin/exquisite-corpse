@@ -27,7 +27,9 @@ export async function renderSource(
   const uri = `at://${did}/${collection === "sections" ? SECTION_COLLECTION : CORPSE_COLLECTION}/${rkey}`;
 
   if (collection === "sections") {
-    const section = (await client.Sections.detail(uri)) ?? (admin ? await client.Sections.detail(uri, true) : null);
+    const section =
+      (await client.Sections.detail(uri)) ??
+      (admin ? await client.Sections.detail(uri, true) : null);
     if (section === null) return null;
     return {
       panels: [{ kind: "drawing", drawing: section.drawing }],
@@ -36,7 +38,8 @@ export async function renderSource(
     };
   }
 
-  const corpse = (await client.Corpses.detail(uri)) ?? (admin ? await client.Corpses.detail(uri, true) : null);
+  const corpse =
+    (await client.Corpses.detail(uri)) ?? (admin ? await client.Corpses.detail(uri, true) : null);
   if (corpse === null) return null;
   return {
     panels: (["top", "mid", "bot"] as const).map((type) => {

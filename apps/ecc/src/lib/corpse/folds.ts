@@ -92,7 +92,7 @@ export function showsBack(plan: FoldPlan): boolean {
  * you draw).
  */
 export function randomFold(
-  options: { rand?: () => number; base?: SectionType; side?: Side; face?: "back" | "any" } = {}
+  options: { rand?: () => number; base?: SectionType; side?: Side; face?: "back" | "any" } = {},
 ): FoldPlan {
   const rand = options.rand ?? Math.random;
   if (options.face === "any") return anyFold({ ...options, rand });
@@ -125,8 +125,20 @@ function anyFold(options: { rand: () => number; base?: SectionType; side?: Side 
         base,
         tilt,
         hinges: [
-          { panel: "top", parent: "mid", edge: "top", side: topSide, lift: outer === "top" ? THICK * 2 : THICK },
-          { panel: "bot", parent: "mid", edge: "bottom", side: botSide, lift: outer === "bot" ? THICK * 2 : THICK },
+          {
+            panel: "top",
+            parent: "mid",
+            edge: "top",
+            side: topSide,
+            lift: outer === "top" ? THICK * 2 : THICK,
+          },
+          {
+            panel: "bot",
+            parent: "mid",
+            edge: "bottom",
+            side: botSide,
+            lift: outer === "bot" ? THICK * 2 : THICK,
+          },
         ],
         order: [outer, inner],
       };

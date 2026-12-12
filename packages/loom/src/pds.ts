@@ -5,12 +5,25 @@ import sectionLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.section
 /** The app's self-renewing app-password credential, from loom (L15). */
 export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
 import type { LoomClient } from "./client.js";
-import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION, isSectionType } from "./constants.js";
+import {
+  CORPSE_COLLECTION,
+  LIKE_COLLECTION,
+  SECTION_COLLECTION,
+  isSectionType,
+} from "./constants.js";
 import { assertValidEccRecord } from "./records.js";
 
 /** The app's repo on a PDS, written with the server's credential. */
-export function appPdsRepo(options: { service: string; token: () => Promise<string>; fetch?: typeof fetch }): Atproto {
-  return pdsRepo({ service: options.service, token: options.token, ...(options.fetch === undefined ? {} : { fetch: options.fetch }) });
+export function appPdsRepo(options: {
+  service: string;
+  token: () => Promise<string>;
+  fetch?: typeof fetch;
+}): Atproto {
+  return pdsRepo({
+    service: options.service,
+    token: options.token,
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+  });
 }
 
 export const LEXICON_DOCUMENTS = [sectionLexicon, corpseLexicon, likeLexicon] as const;
@@ -20,7 +33,10 @@ export const LEXICON_DOCUMENTS = [sectionLexicon, corpseLexicon, likeLexicon] as
  * app repo (the rkey is the lexicon id). The `_lexicon` DNS record that makes
  * them resolvable on the real network is the owner's. Idempotent: a put.
  */
-export async function publishLexicons(repo: Atproto, appDid: string): Promise<{ uri: string; cid?: string }[]> {
+export async function publishLexicons(
+  repo: Atproto,
+  appDid: string,
+): Promise<{ uri: string; cid?: string }[]> {
   const published: { uri: string; cid?: string }[] = [];
   for (const document of LEXICON_DOCUMENTS) {
     const doc = assertValidLexiconDoc(document);
@@ -91,7 +107,9 @@ function blobLink(blob: BlobRef): string | undefined {
 export async function rebuildIndex(options: RebuildOptions): Promise<RebuildReport> {
   const request = options.fetch ?? fetch;
   const { client } = options;
-  const dids = [...new Set([options.appDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])])];
+  const dids = [
+    ...new Set([options.appDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])]),
+  ];
   const report = { sections: 0, corpses: 0, likes: 0 };
   const skipped: RebuildReport["skipped"] = [];
   const removed: string[] = [];
@@ -99,7 +117,9 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
 
   for (const did of dids) {
     const repo: Pick<Atproto, "list"> =
-      did === options.appDid ? options.appRepo : pdsRepo({ service: await options.pdsFor(did), fetch: request });
+      did === options.appDid
+        ? options.appRepo
+        : pdsRepo({ service: await options.pdsFor(did), fetch: request });
     const seen: Record<string, string[]> = {
       [SECTION_COLLECTION]: [],
       [CORPSE_COLLECTION]: [],
@@ -109,20 +129,44 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
       for (const collection of Object.keys(seen)) {
         let cursor: string | undefined;
         do {
-          const page = await repo.list({ repo: did as Did, collection, limit: 100, ...(cursor === undefined ? {} : { cursor }) });
+          const page = await repo.list({
+            repo: did as Did,
+            collection,
+            limit: 100,
+            ...(cursor === undefined ? {} : { cursor }),
+          });
           for (const entry of page.records) {
             const rkey = entry.uri.split("/").pop() ?? "";
             const cid = entry.cid ?? "";
             seen[collection]!.push(entry.uri);
             try {
               assertValidEccRecord(collection, entry.value);
-              if (await ingest(options, request, did, rkey, cid, collection, entry.value as Record<string, unknown>)) {
-                report[collection === SECTION_COLLECTION ? "sections" : collection === CORPSE_COLLECTION ? "corpses" : "likes"] += 1;
+              if (
+                await ingest(
+                  options,
+                  request,
+                  did,
+                  rkey,
+                  cid,
+                  collection,
+                  entry.value as Record<string, unknown>,
+                )
+              ) {
+                report[
+                  collection === SECTION_COLLECTION
+                    ? "sections"
+                    : collection === CORPSE_COLLECTION
+                      ? "corpses"
+                      : "likes"
+                ] += 1;
               } else {
                 skipped.push({ uri: entry.uri, reason: "deleted by an admin" });
               }
             } catch (error) {
-              skipped.push({ uri: entry.uri, reason: error instanceof Error ? error.message : String(error) });
+              skipped.push({
+                uri: entry.uri,
+                reason: error instanceof Error ? error.message : String(error),
+              });
             }
           }
           cursor = page.cursor;
@@ -161,7 +205,10 @@ async function ingest(
     const response = await request(url);
     if (!response.ok) throw new Error(`the drawing blob could not be fetched: ${response.status}`);
     return Admin.ingestSection({
-      did, rkey, cid, type,
+      did,
+      rkey,
+      cid,
+      type,
       title: String(record.title),
       artist: typeof record.artist === "string" ? record.artist : "",
       drawingJson: await response.text(),
@@ -171,15 +218,27 @@ async function ingest(
   if (collection === CORPSE_COLLECTION) {
     const ref = (key: string) => record[key] as { uri: string; cid: string };
     return Admin.ingestCorpse({
-      did, rkey, cid,
+      did,
+      rkey,
+      cid,
       title: String(record.title),
       createdAt: String(record.createdAt),
-      topUri: ref("top").uri, topCid: ref("top").cid,
-      midUri: ref("mid").uri, midCid: ref("mid").cid,
-      botUri: ref("bot").uri, botCid: ref("bot").cid,
+      topUri: ref("top").uri,
+      topCid: ref("top").cid,
+      midUri: ref("mid").uri,
+      midCid: ref("mid").cid,
+      botUri: ref("bot").uri,
+      botCid: ref("bot").cid,
     });
   }
   const subject = record.subject as { uri: string; cid: string };
-  await Admin.ingestLike({ did, rkey, cid, subjectUri: subject.uri, subjectCid: subject.cid, createdAt: String(record.createdAt) });
+  await Admin.ingestLike({
+    did,
+    rkey,
+    cid,
+    subjectUri: subject.uri,
+    subjectCid: subject.cid,
+    createdAt: String(record.createdAt),
+  });
   return true;
 }

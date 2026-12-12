@@ -3,7 +3,9 @@ import { error, type Cookies } from "@sveltejs/kit";
 import { getActor } from "#lib/server/session.ts";
 
 /** `ECC_ADMIN_DIDS`: comma-separated DIDs allowed into /admin (D10). */
-export function adminDids(env: Readonly<Record<string, string | undefined>> = process.env): ReadonlySet<string> {
+export function adminDids(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ReadonlySet<string> {
   return new Set(
     (env.ECC_ADMIN_DIDS ?? "")
       .split(",")
@@ -13,7 +15,9 @@ export function adminDids(env: Readonly<Record<string, string | undefined>> = pr
 }
 
 /** The signed-in admin's DID, or undefined for everyone else (guests and signed-in non-admins). */
-export async function adminDid(cookies: Cookies = getRequestEvent().cookies): Promise<string | undefined> {
+export async function adminDid(
+  cookies: Cookies = getRequestEvent().cookies,
+): Promise<string | undefined> {
   const actor = await getActor(cookies);
   return actor && adminDids().has(actor.did) ? actor.did : undefined;
 }
