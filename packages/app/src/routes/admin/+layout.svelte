@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
+  import { logout } from "#lib/auth.remote.ts";
   import Access from "./access.svelte";
   import type { LayoutData } from "./$types";
 
@@ -26,7 +27,8 @@
     <nav class="top" aria-label="site">
       <a class="squiggle" href="/">view site</a>
       {#if data.authed}
-        <form method="POST" action="/logout">
+        <form {...logout}>
+          <input {...logout.fields.return.as("hidden", "/")} />
           <button class="squiggle" type="submit">sign out</button>
         </form>
       {/if}

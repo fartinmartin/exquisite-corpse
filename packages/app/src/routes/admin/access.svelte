@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { logout } from "#lib/auth.remote.ts";
   import SignIn from "#lib/fresh/sign-in.svelte";
 
   type Props = {
@@ -14,7 +15,8 @@
     {#if signedInAs}
       <h1>not an admin</h1>
       <p class="mono">{signedInAs} isn't on the admin list.</p>
-      <form method="POST" action="/logout?return=/admin">
+      <form {...logout}>
+        <input {...logout.fields.return.as("hidden", "/admin")} />
         <button class="stamp" type="submit">sign out</button>
       </form>
     {:else}

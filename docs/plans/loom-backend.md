@@ -147,7 +147,7 @@ Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstr
 | 2026-12-11 | 5 | `oauthRepoResolver` caches a repo handle per DID for 5 minutes, so a sign-out then a sign-in by the same DID signs blob uploads with the revoked grant's DPoP key (401) (I also saw `/admin` refuse the account right after, which I did not isolate). | Phase 5: `personalRepos` passed `ttlMs: 0`. Resolved 2026-12-11 by loom `8ed9186a`; the option is gone. I could not reproduce the `/admin` refusal (see the Phase 6 report). | L12 |
 | 2026-12-11 | 5 | L3 listed only `repo:` scopes, but a granular-scope grant also needs `blob:` to upload the drawing blob. The PDS granted `blob:application/json` alongside the two `repo:` scopes. | Requested and required `blob:application/json` too (`OAUTH_SCOPE` in `@ecc/loom`). Not proven necessary: Vivarium may not enforce it. | none |
 | 2026-12-11 | 5 | `atprotoOAuth({ fetch })` is authoritative, so rewriting `https://plc.directory` to Vivarium (needed for DID resolution inside the OAuth client) replaces loom's SSRF-safe fetch. `development: true` is also required for the loopback client and the local PDS. | `ECC_PLC_URL` sets a rewriting fetch; it is dev-only and unset in production. | none |
-| 2026-12-11 | 5 | `oauth.signOut(sessionId)` exists and revokes the grant and every session for the account (better than clearing the cookie, which the plan said). | `POST /logout` calls it, then deletes the cookie. | none |
+| 2026-12-11 | 5 | `oauth.signOut(sessionId)` exists and revokes the grant and every session for the account (better than clearing the cookie, which the plan said). | the `logout` remote form calls it, then deletes the cookie. | none |
 | 2026-12-11 | 6 | `repoIndex` projects into rows it owns (`_loomIndex`) and wants app-only columns in separate tables, but ECC keeps `hidden`, `hiddenBy` and `legacyLikes` on the same rows as the record columns. | The rebuild is `rebuildIndex` in `@ecc/loom`: it pages `listRecords` itself, ingests through mutations that update in place (keeping app-only columns) and prunes rows whose record is gone, only for a repo whose walk finished. It does not get `reconcile`'s empty/disjoint guards. Moving the app-only columns to their own table is the alternative (see the Phase 6 report). | L4 |
 | 2026-12-11 | 6 | The OAuth stores cannot list the DIDs that have signed in, so a rebuild cannot know which artist repos to read. | An `artists` table written on a signed-in draw or like; `extraDids` re-seeds it after a total loss. | L14 |
 | 2026-12-11 | 6 | A service repo needs a credential that renews itself; `pdsRepo({ token })` takes only a function. | `appCredential`, since replaced by loom's `appPasswordSession` (`0.1.0-alpha.1`). | L15 |
@@ -377,6 +377,22 @@ Needs L10. The agent writes the script and the runbook, and runs only the steps 
 - **Before Phase 5:** a throwaway atproto test account for OAuth. Vivarium (`pnpm run dev:pds` in loom) covers local development until then.
 - **Before Phase 7:** a Netlify DB for a deploy preview, the npm org for L7, the app account's handle and credentials (decide whether the app handle is `exquisitecorpse.club`), and `_lexicon` DNS TXT access for that domain; then the go-ahead to push `loom`.
 - **Before Phase 8:** production Netlify DB, the real app credentials, and the admin DIDs for `ECC_ADMIN_DIDS`.
+
+## Remote functions vs endpoints (convention, 2026-12-11)
+
+Mutations are remote `form`s (`command` when there is no form); reads are `query`; `+server.ts` is only for raw HTTP: external callers, images, JSON or redirects another service consumes. Remote forms give origin checks, validation, field issues and no-JS fallback for free. Reach for `+server.ts` only when the caller isn't our own page.
+
+| File | Kind | Decision |
+|---|---|---|
+| `lib/auth.remote.ts` `logout` | remote `form` | Replaces `POST /logout`; revokes through loom, clears `ecc_session`, redirects to `safeReturn(return)`. `/logout` deleted (nothing external linked to it). |
+| `lib/auth.remote.ts` `login` | remote `form` | Replaces `GET /login`; sets the binding cookie, redirects to the PDS. Failures are field issues on the handle input. `/login` deleted. |
+| `oauth/callback/+server.ts` | endpoint | Stays: the PDS redirects the browser here. |
+| `oauth-client-metadata.json/+server.ts` | endpoint | Stays: fetched by authorization servers. |
+| `og/*`, `thumbs/*/+server.ts` | endpoint | Stay: images for crawlers and `<img>`. |
+| `api/budget/+server.ts` | endpoint | Stays: external webhook. |
+| `admin/+layout.server.ts` | server load | Stays: the guard (who is looking) must resolve before render. |
+| `draw/+page.server.ts` | server load | Stays: SSR site state from `platform`; the page must not flash a closed site. |
+| `gallery/corpse/+page.server.ts`, `gallery/corpse/[id]`, `gallery/section`, `gallery/section/[id]` | server load | Stay: redirects for old URLs. |
 
 ## Resume here
 

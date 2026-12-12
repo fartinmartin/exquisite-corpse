@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onNavigate } from "$app/navigation";
   import { page } from "$app/state";
+  import { logout } from "#lib/auth.remote.ts";
   import DoodleField from "#lib/fresh/doodle-field.svelte";
   import { doodles as doodleState } from "#lib/fresh/doodle-settings.svelte.ts";
   import { doodles } from "#lib/fresh/doodles.remote.ts";
@@ -198,7 +199,8 @@
         <!-- quiet on purpose: signing in is optional, and "draw" is the one call to action -->
         {#if viewer.user}
           <a class="squiggle who" href={`/@${viewer.user.handle}`}>@{viewer.user.handle}</a>
-          <form method="POST" action={`/logout?return=${encodeURIComponent(page.url.pathname)}`}>
+          <form {...logout}>
+            <input {...logout.fields.return.as("hidden", page.url.pathname)} />
             <button class="squiggle" type="submit">sign out</button>
           </form>
         {:else if viewer.loaded}

@@ -36,8 +36,28 @@ async function unwrap(res) { const text = await res.text(); let j; try { j = JSO
 const form = (html, part) => { for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) { const a = /\baction="([^"]*)"/i.exec(m[1])?.[1]; if (!a || !a.includes(part)) continue; const f = new URLSearchParams(); for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) { const n = /\bname="([^"]*)"/i.exec(i[0])?.[1]; if (n) f.set(n, (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'")); } return { action: a.replace(/&amp;/g,"&"), fields: f }; } throw new Error("no form " + part); };
 const post = (f, extra) => { const b = new URLSearchParams(f.fields); for (const [k,v] of Object.entries(extra)) b.set(k,v); return fetch(f.action, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: b, redirect: "manual" }); };
 
+// Remote forms: the action URL carries a build-specific hash, so read it off the rendered page
+// (/admin renders both the sign-in and the sign-out form, depending on who is looking).
+async function submitRemote(jar, pagePath, hasField, overrides) {
+  const html = await (await http(jar, pagePath)).text();
+  for (const m of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
+    const action = /\baction="([^"]*)"/i.exec(m[1])?.[1];
+    if (!action || !action.includes("?/remote=")) continue;
+    // field names carry the form id (`handle/<hash>/login`); overrides are given by the bare name
+    const fields = new FormData();
+    for (const i of m[2].matchAll(/<input\b[^>]*>/gi)) { const n = /\bname="([^"]*)"/i.exec(i[0])?.[1]; if (n) fields.set(n, (/\bvalue="([^"]*)"/i.exec(i[0])?.[1] ?? "").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'")); }
+    const names = [...fields.keys()];
+    const bare = (n) => n.split("/")[0];
+    if (hasField ? !names.some((k) => bare(k) === hasField) : names.some((k) => bare(k) === "handle")) continue;
+    for (const [k, v] of Object.entries(overrides)) fields.set(names.find((n) => bare(n) === k), v);
+    return http(jar, new URL(action.replace(/&amp;/g, "&"), BASE + pagePath).href, { method: "POST", headers: { origin: BASE, accept: "text/html" }, body: fields });
+  }
+  throw new Error("no remote form on " + pagePath + (hasField ? " with field " + hasField : ""));
+}
+const logoutVia = (jar, page, ret) => submitRemote(jar, page, null, { return: ret });
+
 async function signIn(jar, who, handle, ret = "/") {
-  const start = await http(jar, "/login?handle=" + encodeURIComponent(who) + "&return=" + encodeURIComponent(ret));
+  const start = await submitRemote(jar, "/admin", "handle", { handle: who, return: ret });
   if (start.status !== 303) throw new Error("login answered " + start.status + " " + (await start.text()).slice(0,200));
   const auth = start.headers.get("location");
   const page = await (await fetch(auth)).text();

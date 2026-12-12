@@ -15,6 +15,10 @@ Two experimental flags are enabled:
 - `compilerOptions.experimental.async` — `await` in components and `$derived`
 - `experimental.remoteFunctions` — `.remote.ts` files (`query`, `command` from `$app/server`)
 
+## Remote functions vs endpoints
+
+Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+server.ts` is for raw HTTP only (external callers, images, redirects other services follow). Sign-in and sign-out are the `login` and `logout` forms in `lib/auth.remote.ts`; spread them onto a `<form>`, give `return` a hidden input, and redirect through `safeReturn`. Kept as `+server.ts`: `oauth/callback`, `oauth-client-metadata.json`, `og/*`, `thumbs/*`, `api/budget`. Kept as `+page/+layout.server.ts`: `admin` (guard), `draw` (site state from `platform`), and the `gallery/*` old-URL redirects. Smoke scripts find a remote form's action by reading it off the rendered page (`?/remote=<hash>/<name>`; send `Accept: text/html`, or SvelteKit answers as JSON).
+
 ## Data flow
 
 - **Reads** — `query` in a `*.remote.ts`: page-local ones sit next to the route
@@ -45,9 +49,9 @@ Two experimental flags are enabled:
   CDN-cacheable; per-visitor state (like counts) comes from `getLikeState` after
   hydration.
 - **Sign-in** — atproto OAuth through loom (`atprotoOAuth`, built in `@ecc/loom`'s
-  `oauth.ts`, wired in `lib/server/loom.ts`). `/login?handle=` starts it,
+  `oauth.ts`, wired in `lib/server/loom.ts`). the `login` remote form (`lib/auth.remote.ts`) starts it,
   `/oauth/callback` sets the `ecc_session` cookie (httpOnly; the browser never
-  sees an atproto token), `POST /logout` revokes the grant,
+  sees an atproto token), the `logout` remote form revokes the grant,
   `/oauth-client-metadata.json` serves the client metadata. Locally the client is
   atproto's loopback one on `http://127.0.0.1:$PORT`; set `ECC_OAUTH_CLIENT_ID`
   and `ECC_OAUTH_REDIRECT_URI` for previews and production. Remote functions read
