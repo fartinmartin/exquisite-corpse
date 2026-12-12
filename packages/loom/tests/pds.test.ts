@@ -55,7 +55,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("publishing and rebuilding on Vivari
     const account = await createAccount(`${label}${unique()}`);
     const url = await oauth.authorize(account.handle, { binding: BINDING });
     if (url instanceof Error) throw url;
-    const signedIn = await oauth.callback(await approve(url, account), { binding: BINDING });
+    const signedIn = await oauth.callback((await approve(url, account)).callback.searchParams, { binding: BINDING });
     if (signedIn instanceof Error) throw signedIn;
     return { account, sessionId: signedIn.sessionId };
   }

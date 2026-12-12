@@ -1,67 +1,47 @@
-import { vivariumTransport } from "../../src/oauth.js";
+import { approve as walk, attachVivarium, vivariumUrl, type AttachedVivarium } from "@loom-sdk/atproto/testing";
 
 /**
  * A running Vivarium (`pnpm run dev:pds` in the loom checkout) that OAuth tests
  * sign in against. Set `VIVARIUM_URL`; the tests skip without it.
  */
-export const VIVARIUM_URL = process.env.VIVARIUM_URL?.replace(/\/+$/, "");
+export const VIVARIUM_URL = vivariumUrl()?.replace(/\/+$/, "");
 
 export interface Account {
   did: string;
   handle: string;
 }
 
+/** Loom's shipped helpers (`@loom-sdk/atproto/testing`): account creation, the consent walk and the plc.directory reroute. */
+const box: AttachedVivarium | undefined = VIVARIUM_URL === undefined ? undefined : await attachVivarium(VIVARIUM_URL);
+
 export async function createAccount(handle: string): Promise<Account> {
-  const response = await fetch(`${VIVARIUM_URL}/xrpc/localhost.vivarium.createAccount`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ handle: `${handle}.vivarium.test` }),
-  });
-  if (!response.ok) throw new Error(`createAccount ${response.status}: ${await response.text()}`);
-  return (await response.json()) as Account;
+  return box!.createAccount(handle);
 }
 
-/** DID, DNS and well-known lookups are answered from the box (L13); see `vivariumTransport`. */
-export const vivariumFetch: typeof fetch = vivariumTransport(VIVARIUM_URL ?? "http://localhost:2583");
-
-const decode = (value: string) =>
-  value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-
-const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`, "i").exec(tag)?.[1];
-
-function form(html: string, actionPart: string): { action: string; fields: URLSearchParams } {
-  for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-    const action = attr(match[1] ?? "", "action");
-    if (action === undefined || !action.includes(actionPart)) continue;
-    const fields = new URLSearchParams();
-    for (const input of (match[2] ?? "").matchAll(/<input\b[^>]*>/gi)) {
-      const name = attr(input[0], "name");
-      if (name !== undefined) fields.set(name, decode(attr(input[0], "value") ?? ""));
-    }
-    return { action: decode(action), fields };
+/**
+ * ECC-L13, not shipped: a box handle has no DNS record and the box serves no
+ * `/.well-known/atproto-did`, so handle verification is answered here: DNS-over-HTTPS
+ * as "no record", the well-known file from `resolveHandle`. plc.directory and
+ * everything else go through the shipped `box.fetch`.
+ */
+export const vivariumFetch: typeof fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const request = new Request(input, init);
+  const url = new URL(request.url);
+  if (url.hostname === "cloudflare-dns.com" || url.hostname === "dns.google") return Response.json({ Status: 3, Answer: [] });
+  if (url.pathname === "/.well-known/atproto-did" && url.hostname.endsWith(".vivarium.test")) {
+    const lookup = new URL("/xrpc/com.atproto.identity.resolveHandle", VIVARIUM_URL);
+    lookup.searchParams.set("handle", url.hostname);
+    const answer = await box!.fetch(lookup);
+    if (!answer.ok) return new Response("not found", { status: 404 });
+    const { did } = (await answer.json()) as { did: string };
+    return new Response(did, { headers: { "content-type": "text/plain" } });
   }
-  throw new Error(`no form posting to ${actionPart}`);
-}
+  return box!.fetch(request);
+}) as typeof fetch;
 
-async function post(target: { action: string; fields: URLSearchParams }, extra: Record<string, string>): Promise<Response> {
-  const body = new URLSearchParams(target.fields);
-  for (const [key, value] of Object.entries(extra)) body.set(key, value);
-  return fetch(target.action, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body,
-    redirect: "manual",
-  });
-}
-
-/** Walks the PDS's sign-in and consent pages and returns the callback's query. */
-export async function approve(authorizationUrl: URL, account: Account): Promise<URLSearchParams> {
-  const signInPage = await (await fetch(authorizationUrl)).text();
-  const consentPage = await (await post(form(signInPage, "/oauth/authorize/sign-in"), { account: account.handle })).text();
-  const decided = await post(form(consentPage, "/oauth/authorize/decide"), { decision: "allow" });
-  const location = decided.headers.get("location");
-  if (decided.status !== 303 || !location) throw new Error(`consent answered ${decided.status}`);
-  return new URL(location).searchParams;
+/** Walks the PDS's sign-in and consent pages (shipped helper): the callback URL and what the consent page asked for. */
+export async function approve(authorizationUrl: URL, account: Account) {
+  return walk(authorizationUrl, { account: account.handle });
 }
 
 /** An access token for an account on the box (the box accepts any password). */

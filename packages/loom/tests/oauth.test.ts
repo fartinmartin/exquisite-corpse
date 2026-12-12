@@ -33,7 +33,11 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     const account = await createAccount(`${handle}${Date.now().toString(36).slice(-5)}`);
     const url = await oauth.authorize(account.did, { binding: BINDING });
     if (url instanceof Error) throw url;
-    const signedIn = await oauth.callback(await approve(url, account), { binding: BINDING });
+    const { callback, consent } = await approve(url, account);
+    // the consent page asks for what the app needs and nothing wider
+    expect(consent.scopes).toEqual(expect.arrayContaining(["atproto"]));
+    expect(consent.scopes.every((scope) => scope === "atproto" || /^(repo|blob):/.test(scope))).toBe(true);
+    const signedIn = await oauth.callback(callback.searchParams, { binding: BINDING });
     if (signedIn instanceof Error) throw signedIn;
     expect(signedIn.did).toBe(account.did);
     return { account, sessionId: signedIn.sessionId };
@@ -107,7 +111,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
 
     const url = await oauth.authorize(account.handle, { binding: BINDING });
     if (url instanceof Error) throw url;
-    const signedIn = await oauth.callback(await approve(url, account), { binding: BINDING });
+    const signedIn = await oauth.callback((await approve(url, account)).callback.searchParams, { binding: BINDING });
     if (signedIn instanceof Error) throw signedIn;
     expect(signedIn.did).toBe(account.did);
   });
@@ -118,7 +122,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     const login = async () => {
       const url = await oauth.authorize(account.did, { binding: BINDING });
       if (url instanceof Error) throw url;
-      const signedIn = await oauth.callback(await approve(url, account), { binding: BINDING });
+      const signedIn = await oauth.callback((await approve(url, account)).callback.searchParams, { binding: BINDING });
       if (signedIn instanceof Error) throw signedIn;
       return signedIn.sessionId;
     };

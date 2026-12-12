@@ -19,10 +19,11 @@
   },
   "dependencies": {
     "@ecc/lexicons": "workspace:*",
-    "@loom-sdk/app": "0.1.0-alpha.1",
+    "@loom-sdk/app": "0.1.0-alpha.2",
     "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@loom-sdk/atproto": "0.1.0-alpha.2",
     "@types/node": "^24.0.0",
     "typescript": "^6.0.3",
     "vitest": "^4.0.0"
