@@ -45,7 +45,7 @@ async function signIn(jar, who, handle, ret = "/") {
   const decided = await post(form(consent, "/oauth/authorize/decide"), { decision: "allow" });
   const cb = decided.headers.get("location");
   const back = await http(jar, cb);
-  return { status: back.status, location: back.headers.get("location"), cookie: jar.c.has("loom_session") };
+  return { status: back.status, location: back.headers.get("location"), cookie: jar.c.has("ecc_session") };
 }
 
 

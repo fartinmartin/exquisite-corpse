@@ -46,7 +46,7 @@ Two experimental flags are enabled:
   hydration.
 - **Sign-in** — atproto OAuth through loom (`atprotoOAuth`, built in `@ecc/loom`'s
   `oauth.ts`, wired in `lib/server/loom.ts`). `/login?handle=` starts it,
-  `/oauth/callback` sets the `loom_session` cookie (httpOnly; the browser never
+  `/oauth/callback` sets the `ecc_session` cookie (httpOnly; the browser never
   sees an atproto token), `POST /logout` revokes the grant,
   `/oauth-client-metadata.json` serves the client metadata. Locally the client is
   atproto's loopback one on `http://127.0.0.1:$PORT`; set `ECC_OAUTH_CLIENT_ID`

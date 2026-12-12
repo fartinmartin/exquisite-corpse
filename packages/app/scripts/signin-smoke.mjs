@@ -51,7 +51,7 @@ async function signIn(jar, who, handle, ret = "/") {
   const decided = await post(form(consent, "/oauth/authorize/decide"), { decision: "allow" });
   const cb = decided.headers.get("location");
   const back = await http(jar, cb);
-  return { status: back.status, location: back.headers.get("location"), cookie: jar.c.has("loom_session") };
+  return { status: back.status, location: back.headers.get("location"), cookie: jar.c.has("ecc_session") };
 }
 
 const hash = async (file, name) => { const t = await (await fetch(BASE + "/src/" + file)).text(); return new RegExp("export const " + name + " = __remote\\.\\w+\\('([^']+)'").exec(t)[1]; };
@@ -146,7 +146,7 @@ const out = await http(other, "/logout?return=/", { method: "POST", headers: { o
 check("logout redirects", out.status === 303);
 const ov2 = await remote(other, ids.viewer, undefined, "query");
 check("after logout the viewer is gone", ov2.data === null);
-const stale = new Jar(); stale.c.set("loom_session", "forged-token-123");
+const stale = new Jar(); stale.c.set("ecc_session", "forged-token-123");
 const sv = await remote(stale, ids.viewer, undefined, "query");
 check("a forged session cookie is anonymous", sv.data === null);
 

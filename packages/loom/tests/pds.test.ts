@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CORPSE_COLLECTION,
   LIKE_COLLECTION,
-  LOOM_SESSION_COOKIE,
+  ECC_SESSION_COOKIE,
   SECTION_COLLECTION,
   RepoRequestError,
   appPasswordSession,
@@ -109,7 +109,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("publishing and rebuilding on Vivari
 
     // 3. a signed-in draw: the section is in the artist's repo, the corpse in the app's
     const { account, sessionId } = await signIn(oauth, "artist");
-    const actor = await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${sessionId}`);
+    const actor = await actorFromCookies(env.backend, `${ECC_SESSION_COOKIE}=${sessionId}`, ECC_SESSION_COOKIE);
     expect(actor?.did).toBe(account.did);
     const own = await client.Sections.draw(account.did, { type: "mid", title: "own middle", artist: "", drawingJson: draw("mid", 2) });
     expect(own.section.did).toBe(account.did);

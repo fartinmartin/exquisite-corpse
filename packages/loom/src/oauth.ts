@@ -1,8 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import {
-  LOOM_OAUTH_BINDING_COOKIE,
-  LOOM_SESSION_COOKIE,
   actorFromCookies,
   atprotoIdentity,
   atprotoOAuth,
@@ -18,7 +16,15 @@ import {
 } from "@loom-sdk/app";
 import { LIKE_COLLECTION, SECTION_COLLECTION } from "./constants.js";
 
-export { LOOM_OAUTH_BINDING_COOKIE, LOOM_SESSION_COOKIE, actorFromCookies, createOAuthBinding, clearSessionCookie };
+/**
+ * ECC's own cookie names. Loom defaults to `loom_*`, and browsers do not isolate
+ * cookies by port, so two loom apps on one host would share a session cookie.
+ * Pass these to every loom call that reads or writes the cookies.
+ */
+export const ECC_SESSION_COOKIE = "ecc_session";
+export const ECC_OAUTH_BINDING_COOKIE = "ecc_oauth_binding";
+
+export { actorFromCookies, createOAuthBinding, clearSessionCookie };
 export type { AtprotoOAuth };
 
 /**

@@ -1,5 +1,5 @@
 import type { Cookies } from "@sveltejs/kit";
-import { LOOM_OAUTH_BINDING_COOKIE, LOOM_SESSION_COOKIE } from "@ecc/loom";
+import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE } from "@ecc/loom";
 
 /** A sign-in flow is only valid for this long, in this browser. */
 export const BINDING_MAX_AGE = 10 * 60;
@@ -9,7 +9,7 @@ export const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
 const secure = (url: URL) => url.protocol === "https:";
 
 export function setBinding(cookies: Cookies, url: URL, binding: string): void {
-  cookies.set(LOOM_OAUTH_BINDING_COOKIE, binding, {
+  cookies.set(ECC_OAUTH_BINDING_COOKIE, binding, {
     path: "/",
     httpOnly: true,
     sameSite: "lax",
@@ -19,7 +19,7 @@ export function setBinding(cookies: Cookies, url: URL, binding: string): void {
 }
 
 export function setSession(cookies: Cookies, url: URL, sessionId: string): void {
-  cookies.set(LOOM_SESSION_COOKIE, sessionId, {
+  cookies.set(ECC_SESSION_COOKIE, sessionId, {
     path: "/",
     httpOnly: true,
     sameSite: "lax",

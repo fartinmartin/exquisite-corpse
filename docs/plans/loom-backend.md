@@ -154,6 +154,7 @@ Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstr
 | 2026-12-11 | 6 | `pdsRepo(...).list` returns a blob as the decoded data model (`ref` is a CID object), while `getRecord` over HTTP gives `{ $link }`. | `blobLink` accepts both. | none |
 | 2026-12-11 | 6 | A raw `repo` publish target (not `ctx.atproto.publish`) requires an `actor`, so `publishLexicons` passes the app's. | Pass `actor`. | none |
 | 2026-12-11 | 6 | Vivarium's `createSession` accepts any password, so the `appCredential` flow cannot be tested against a wrong password locally. | None; the real account is the owner's gate. | none |
+| 2026-12-11 | 5 | Cookie names default to `loom_*`, so two apps on one host share a session cookie (ports do not isolate cookies); ECC and movieclub on 127.0.0.1 overwrote each other's session. | The app sets its own names: `ECC_SESSION_COOKIE = ecc_session`, `ECC_OAUTH_BINDING_COOKIE = ecc_oauth_binding` in `@ecc/loom`, passed to every loom cookie call. Candidate loom doc item: say that apps sharing a host must set `name`. | none |
 
 ## Phases
 

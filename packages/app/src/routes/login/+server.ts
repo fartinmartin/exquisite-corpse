@@ -1,5 +1,5 @@
 import { error, redirect } from "@sveltejs/kit";
-import { LOOM_OAUTH_BINDING_COOKIE, createOAuthBinding } from "@ecc/loom";
+import { ECC_OAUTH_BINDING_COOKIE, createOAuthBinding } from "@ecc/loom";
 import { getLoom } from "#lib/server/loom.ts";
 import { safeReturn, setBinding } from "#lib/server/cookies.ts";
 import type { RequestHandler } from "./$types";
@@ -16,7 +16,7 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
   const authorization = await oauth.authorize(handle, { binding, state: safeReturn(url.searchParams.get("return")) });
   if (authorization instanceof Error) {
-    cookies.delete(LOOM_OAUTH_BINDING_COOKIE, { path: "/" });
+    cookies.delete(ECC_OAUTH_BINDING_COOKIE, { path: "/" });
     error(400, `couldn't start sign-in for ${handle}`);
   }
   redirect(303, authorization.toString(), { external: true });

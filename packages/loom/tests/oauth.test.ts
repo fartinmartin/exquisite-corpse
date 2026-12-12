@@ -1,7 +1,7 @@
 import { actorFromCookies } from "@loom-sdk/app";
 import { describe, expect, it } from "vitest";
 import {
-  LOOM_SESSION_COOKIE,
+  ECC_SESSION_COOKIE,
   createIdentity,
   createMemoryBackend,
   createOAuth,
@@ -43,7 +43,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     const { oauth, env, client } = await setup();
     const { account, sessionId } = await signIn(oauth, "draw");
 
-    const actor = await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${sessionId}`);
+    const actor = await actorFromCookies(env.backend, `${ECC_SESSION_COOKIE}=${sessionId}`, ECC_SESSION_COOKIE);
     expect(actor?.did).toBe(account.did);
 
     const { section, corpse } = await client.Sections.draw(actor!.did, {
@@ -92,10 +92,10 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
   it("a signed-out session stops authenticating and the grant is revoked", async () => {
     const { oauth, env } = await setup();
     const { sessionId } = await signIn(oauth, "out");
-    const cookie = `${LOOM_SESSION_COOKIE}=${sessionId}`;
-    expect(await actorFromCookies(env.backend, cookie)).toBeDefined();
+    const cookie = `${ECC_SESSION_COOKIE}=${sessionId}`;
+    expect(await actorFromCookies(env.backend, cookie, ECC_SESSION_COOKIE)).toBeDefined();
     await oauth.signOut(sessionId);
-    expect(await actorFromCookies(env.backend, cookie)).toBeUndefined();
+    expect(await actorFromCookies(env.backend, cookie, ECC_SESSION_COOKIE)).toBeUndefined();
   });
 
   it("names a DID by its verified handle, and signs in by handle (L13)", async () => {
@@ -123,7 +123,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
       return signedIn.sessionId;
     };
     const draw = async (sessionId: string) => {
-      const actor = await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${sessionId}`);
+      const actor = await actorFromCookies(env.backend, `${ECC_SESSION_COOKIE}=${sessionId}`, ECC_SESSION_COOKIE);
       return client.Sections.draw(actor!.did, {
         type: "top", title: "again", artist: "", drawingJson: JSON.stringify(fixtureDrawing("top", 5)),
       });
@@ -131,16 +131,24 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     const first = await login();
     await draw(first);
     await oauth.signOut(first);
-    expect(await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${first}`)).toBeUndefined();
+    expect(await actorFromCookies(env.backend, `${ECC_SESSION_COOKIE}=${first}`, ECC_SESSION_COOKIE)).toBeUndefined();
     const second = await login();
     // the default repo TTL is enough: loom drops the cached repo on sign-out and sign-in (L12)
-    expect((await actorFromCookies(env.backend, `${LOOM_SESSION_COOKIE}=${second}`))?.did).toBe(account.did);
+    expect((await actorFromCookies(env.backend, `${ECC_SESSION_COOKIE}=${second}`, ECC_SESSION_COOKIE))?.did).toBe(account.did);
     expect((await draw(second)).section.did).toBe(account.did);
+  });
+
+  it("a valid session under loom's default cookie name does not sign anyone in", async () => {
+    const { oauth, env } = await setup();
+    const { account, sessionId } = await signIn(oauth, "oldname");
+    expect(ECC_SESSION_COOKIE).toBe("ecc_session");
+    expect(await actorFromCookies(env.backend, `loom_session=${sessionId}`, ECC_SESSION_COOKIE)).toBeUndefined();
+    expect((await actorFromCookies(env.backend, `ecc_session=${sessionId}`, ECC_SESSION_COOKIE))?.did).toBe(account.did);
   });
 
   it("anonymous requests have no actor", async () => {
     const { env } = await setup();
-    expect(await actorFromCookies(env.backend, "")).toBeUndefined();
+    expect(await actorFromCookies(env.backend, "", ECC_SESSION_COOKIE)).toBeUndefined();
   });
 });
 
