@@ -1,10 +1,14 @@
 import type { Cookies } from "@sveltejs/kit";
-import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE } from "@ecc/loom";
+import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE, sessionLifetimeMsFromEnv } from "@ecc/loom";
 
 /** A sign-in flow is only valid for this long, in this browser. */
 export const BINDING_MAX_AGE = 10 * 60;
-/** Matches the store's default 30-day Loom session. */
-export const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
+/**
+ * The session cookie lives as long as the loom session behind it: 180 days with
+ * a confidential client (`ECC_OAUTH_PRIVATE_KEY`), 14 days (the public-client
+ * cap) without. The store TTL uses the same function.
+ */
+export const SESSION_MAX_AGE = sessionLifetimeMsFromEnv(process.env) / 1000;
 
 const secure = (url: URL) => url.protocol === "https:";
 

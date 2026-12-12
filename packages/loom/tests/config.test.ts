@@ -1,6 +1,14 @@
+import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 import {
+  CONFIDENTIAL_SESSION_MS,
   OAUTH_SCOPE,
+  OAuthKeyConfigError,
+  PUBLIC_SESSION_MS,
+  clientMetadata,
+  oauthKeysetFromEnv,
+  sessionLifetimeMs,
+  sessionLifetimeMsFromEnv,
   assertMemoryBackendAllowed,
   chooseStore,
   createOAuth,
@@ -97,5 +105,83 @@ describe("/oauth-client-metadata.json in production mode", () => {
         }),
       ),
     ).toThrow();
+  });
+});
+
+const KID = "ecc-test-key";
+function privateJwk(extra: Record<string, unknown> = {}): string {
+  const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({
+    format: "jwk",
+  });
+  return JSON.stringify({ ...jwk, kid: KID, alg: "ES256", use: "sig", ...extra });
+}
+
+describe("the served client metadata", () => {
+  it("declares refresh_token as a public client, with no keys", () => {
+    const served = clientMetadata(createOAuth(oauthConfigFromEnv(PRODUCTION)));
+    expect(served.grant_types).toEqual(["authorization_code", "refresh_token"]);
+    expect(served.token_endpoint_auth_method).toBe("none");
+    expect(served).not.toHaveProperty("jwks");
+    expect(served).not.toHaveProperty("token_endpoint_auth_signing_alg");
+  });
+
+  it("is a private_key_jwt client publishing one public key when a key is set", async () => {
+    const env = { ...PRODUCTION, ECC_OAUTH_PRIVATE_KEY: privateJwk() };
+    const keyset = await oauthKeysetFromEnv(env);
+    const oauth = createOAuth({ ...oauthConfigFromEnv(env), ...(keyset ? { keyset } : {}) });
+    const served = clientMetadata(oauth) as ReturnType<typeof clientMetadata> & {
+      jwks: { keys: Record<string, unknown>[] };
+    };
+    expect(served.token_endpoint_auth_method).toBe("private_key_jwt");
+    expect(served.token_endpoint_auth_signing_alg).toBe("ES256");
+    expect(served.grant_types).toEqual(["authorization_code", "refresh_token"]);
+    expect(served.jwks.keys).toHaveLength(1);
+    expect(served.jwks.keys[0]).toMatchObject({ kid: KID, kty: "EC", crv: "P-256" });
+    expect(served.jwks.keys[0]).not.toHaveProperty("d");
+    expect(JSON.stringify(served)).not.toContain(JSON.parse(env.ECC_OAUTH_PRIVATE_KEY).d);
+    expect(served.client_id).toBe(PRODUCTION.ECC_OAUTH_CLIENT_ID);
+    expect(served.redirect_uris).toEqual([PRODUCTION.ECC_OAUTH_REDIRECT_URI]);
+    expect(served.scope).toBe(OAUTH_SCOPE);
+  });
+});
+
+describe("ECC_OAUTH_PRIVATE_KEY", () => {
+  it("is optional: unset or blank means a public client", async () => {
+    expect(await oauthKeysetFromEnv({})).toBeUndefined();
+    expect(await oauthKeysetFromEnv({ ECC_OAUTH_PRIVATE_KEY: "  " })).toBeUndefined();
+  });
+
+  it("fails at boot with a tagged error that never quotes the value", async () => {
+    const secret = "s3cr3t-do-not-print";
+    const bad = [
+      `not json ${secret}`,
+      JSON.stringify([secret]),
+      JSON.stringify({ kty: "RSA", d: secret, kid: KID }),
+      privateJwk({ d: undefined }),
+      privateJwk({ kid: undefined }),
+      JSON.stringify({ kty: "EC", crv: "P-384", x: "AA", y: "AA", d: secret, kid: KID }),
+    ];
+    for (const value of bad) {
+      const failure = await oauthKeysetFromEnv({ ECC_OAUTH_PRIVATE_KEY: value }).catch(
+        (error: unknown) => error,
+      );
+      expect(failure).toBeInstanceOf(OAuthKeyConfigError);
+      const error = failure as OAuthKeyConfigError;
+      expect(error._tag).toBe("OAuthKeyConfigError");
+      expect(error.message).toContain("ECC_OAUTH_PRIVATE_KEY");
+      expect(error.message).not.toContain(secret);
+      expect(error.cause).toBeUndefined();
+    }
+  });
+});
+
+describe("session lifetime", () => {
+  it("is 14 days public and 180 days confidential", () => {
+    expect(PUBLIC_SESSION_MS).toBe(14 * 24 * 60 * 60 * 1000);
+    expect(CONFIDENTIAL_SESSION_MS).toBe(180 * 24 * 60 * 60 * 1000);
+    expect(sessionLifetimeMs(false)).toBe(PUBLIC_SESSION_MS);
+    expect(sessionLifetimeMs(true)).toBe(CONFIDENTIAL_SESSION_MS);
+    expect(sessionLifetimeMsFromEnv({})).toBe(PUBLIC_SESSION_MS);
+    expect(sessionLifetimeMsFromEnv({ ECC_OAUTH_PRIVATE_KEY: "{}" })).toBe(CONFIDENTIAL_SESSION_MS);
   });
 });

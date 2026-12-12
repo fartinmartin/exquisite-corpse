@@ -13,6 +13,7 @@ import {
   createPostgresBackend,
   chooseStore,
   oauthConfigFromEnv,
+  oauthKeysetFromEnv,
   pdsOf,
   personalRepos,
   publishLexicons,
@@ -75,7 +76,12 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
       })
     : undefined;
 
-  const oauth = createOAuth({ ...oauthConfigFromEnv(process.env), ...(db ? { db } : {}) });
+  const keyset = await oauthKeysetFromEnv(process.env);
+  const oauth = createOAuth({
+    ...oauthConfigFromEnv(process.env),
+    ...(keyset ? { keyset } : {}),
+    ...(db ? { db } : {}),
+  });
   const backend =
     db && appRepo
       ? await createPostgresBackend({

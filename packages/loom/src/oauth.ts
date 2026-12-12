@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { JoseKey } from "@atproto/oauth-client-node";
 import {
   actorFromCookies,
   atprotoIdentity,
@@ -25,6 +26,75 @@ import { LIKE_COLLECTION, SECTION_COLLECTION } from "./constants.js";
  */
 export const ECC_SESSION_COOKIE = "ecc_session";
 export const ECC_OAUTH_BINDING_COOKIE = "ecc_oauth_binding";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How long a signed-in session lasts. An atproto public client's session is
+ * capped at 2 weeks; a confidential client (`private_key_jwt`) may refresh for
+ * up to 180 days (the refresh-token lifetime). The loom session store TTL and
+ * the session cookie both use this, so neither outlives the grant behind it.
+ */
+export const PUBLIC_SESSION_MS = 14 * DAY_MS;
+export const CONFIDENTIAL_SESSION_MS = 180 * DAY_MS;
+
+/** Session lifetime in ms: long with a signing key (confidential client), short without. */
+export function sessionLifetimeMs(confidential: boolean): number {
+  return confidential ? CONFIDENTIAL_SESSION_MS : PUBLIC_SESSION_MS;
+}
+
+/** The session lifetime for this environment: confidential exactly when `ECC_OAUTH_PRIVATE_KEY` is set. */
+export function sessionLifetimeMsFromEnv(
+  env: Readonly<Record<string, string | undefined>>,
+): number {
+  return sessionLifetimeMs(Boolean(env.ECC_OAUTH_PRIVATE_KEY?.trim()));
+}
+
+/**
+ * `ECC_OAUTH_PRIVATE_KEY` is set but is not a usable ES256 private JWK. The
+ * message never contains the value, and the parser's own error is dropped
+ * because it can quote the input.
+ */
+export class OAuthKeyConfigError extends Error {
+  override readonly name = "OAuthKeyConfigError";
+  readonly _tag = "OAuthKeyConfigError";
+  constructor(readonly reason: string) {
+    super(`ECC_OAUTH_PRIVATE_KEY is not usable: ${reason}`);
+  }
+}
+
+/**
+ * The confidential client's signing keys from `ECC_OAUTH_PRIVATE_KEY`: a JSON
+ * ES256 private JWK with a `kid`. Unset or blank is a public client
+ * (`undefined`). Rotation is additive: put the new key first and publish the old
+ * public key until old grants expire (loom's identity guide).
+ */
+export async function oauthKeysetFromEnv(
+  env: Readonly<Record<string, string | undefined>>,
+): Promise<JoseKey[] | undefined> {
+  const raw = env.ECC_OAUTH_PRIVATE_KEY?.trim();
+  if (!raw) return undefined;
+  let jwk: unknown;
+  try {
+    jwk = JSON.parse(raw);
+  } catch {
+    throw new OAuthKeyConfigError("it is not valid JSON");
+  }
+  if (typeof jwk !== "object" || jwk === null || Array.isArray(jwk))
+    throw new OAuthKeyConfigError("it is not a JSON object");
+  const key = jwk as Record<string, unknown>;
+  if (key.kty !== "EC" || key.crv !== "P-256")
+    throw new OAuthKeyConfigError('it must be an ES256 key (kty "EC", crv "P-256")');
+  if (typeof key.d !== "string" || key.d === "")
+    throw new OAuthKeyConfigError("it has no private part (`d`)");
+  if (typeof key.kid !== "string" || key.kid === "")
+    throw new OAuthKeyConfigError("it has no `kid`");
+  try {
+    return [await JoseKey.fromImportable({ ...key, alg: "ES256", use: "sig" } as never)];
+  } catch {
+    throw new OAuthKeyConfigError("the key could not be imported");
+  }
+}
 
 export { actorFromCookies, createOAuthBinding, clearSessionCookie };
 export type { AtprotoOAuth };
@@ -54,6 +124,11 @@ export interface OAuthConfig {
    * `createPoolDatabase(pool)` wrapper the backend uses. Wins over `dbPath`.
    */
   readonly db?: PostgresOAuthDatabase;
+  /**
+   * Signing keys for a confidential client (`private_key_jwt`); see
+   * `oauthKeysetFromEnv`. Absent: a public client.
+   */
+  readonly keyset?: readonly JoseKey[];
   /** Allows loopback and `http:` endpoints. Local development only. */
   readonly development?: boolean;
   /** Transport for DID, PAR and token requests; a test or Vivarium rewrites plc.directory here. */
@@ -97,7 +172,20 @@ export function oauthConfigFromEnv(env: Readonly<Record<string, string | undefin
   };
 }
 
+/**
+ * The client metadata to serve. Loom's `oauth.metadata` omits `grant_types`, so
+ * a server reads the default (`authorization_code` only) and refuses refresh
+ * ("refresh_token" grant type is not allowed for this client). Declare it here
+ * until loom does (ask L16); remove this override then. Loom's own client does
+ * not need it: refreshing is gated by the stored refresh token, not by the
+ * local metadata.
+ */
+export function clientMetadata(oauth: AtprotoOAuth) {
+  return { ...oauth.metadata, grant_types: ["authorization_code", "refresh_token"] };
+}
+
 export function createOAuth(config: OAuthConfig): AtprotoOAuth {
+  const sessionTtlMs = sessionLifetimeMs(config.keyset !== undefined);
   let stores:
     | ReturnType<typeof memoryOAuthStores>
     | ReturnType<typeof sqliteOAuthStores>
@@ -105,14 +193,14 @@ export function createOAuth(config: OAuthConfig): AtprotoOAuth {
   if (config.db !== undefined) {
     if (!config.secret)
       throw new Error("ECC_OAUTH_SECRET is required to keep OAuth grants in Postgres");
-    stores = postgresOAuthStores({ db: config.db, secret: config.secret });
+    stores = postgresOAuthStores({ db: config.db, secret: config.secret, sessionTtlMs });
   } else if (config.dbPath === undefined) {
     stores = memoryOAuthStores();
   } else {
     if (!config.secret)
       throw new Error("ECC_OAUTH_SECRET is required to keep OAuth grants on disk");
     mkdirSync(dirname(config.dbPath), { recursive: true });
-    stores = sqliteOAuthStores({ path: config.dbPath, secret: config.secret });
+    stores = sqliteOAuthStores({ path: config.dbPath, secret: config.secret, sessionTtlMs });
   }
   const lock = "lock" in stores ? stores.lock : undefined;
   return atprotoOAuth({
@@ -124,6 +212,7 @@ export function createOAuth(config: OAuthConfig): AtprotoOAuth {
     sessionStore: stores.sessionStore,
     sessions: stores.sessions,
     ...(lock === undefined ? {} : { requestLock: lock }),
+    ...(config.keyset === undefined ? {} : { keyset: [...config.keyset] }),
     ...(config.development ? { development: true } : {}),
     ...(config.fetch === undefined ? {} : { fetch: config.fetch }),
   });
