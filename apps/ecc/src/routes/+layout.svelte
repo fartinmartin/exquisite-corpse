@@ -29,10 +29,19 @@
 
   /** The signed-in account menu in the nav. */
   let accountOpen = $state(false);
+  let badge = $state<HTMLButtonElement>();
+
+  /** The handle to show: confirmed by `getViewer()`, or the UI hint cookie until it answers. */
+  const account = $derived(viewer.user?.handle ?? viewer.hint);
+
+  function closeAccount(refocus = false) {
+    accountOpen = false;
+    if (refocus) badge?.focus();
+  }
 
   // Close it on navigation, on Escape, and on a click anywhere else.
   afterNavigate(() => {
-    accountOpen = false;
+    closeAccount(!!document.activeElement?.closest(".menu"));
     // Belt and braces: never leave the authorization server's callback query in the address bar.
     if (hasOAuthCallback(page.url)) replaceState(stripOAuthParams(page.url.href), page.state);
   });
@@ -43,9 +52,9 @@
   function dismissAccount(event: Event) {
     if (!accountOpen) return;
     if (event instanceof KeyboardEvent) {
-      if (event.key === "Escape") accountOpen = false;
+      if (event.key === "Escape") closeAccount(true);
     } else if (!(event.target as Element | null)?.closest(".account")) {
-      accountOpen = false;
+      closeAccount();
     }
   }
 
@@ -225,43 +234,50 @@
           href={drawing ? undefined : "/draw"}
           aria-current={drawing ? "page" : undefined}>draw<Circled pencil /></a
         >
-        <!-- quiet on purpose: signing in is optional, and "draw" is the one call to action -->
-        {#if viewer.user}
-          <!-- one fixed-size trigger, so a long handle can't push the nav off a narrow screen -->
-          <div class="account" data-open={accountOpen || undefined}>
+        <!--
+          quiet on purpose: signing in is optional, and "draw" is the one call to action.
+          The slot is as wide as the wider of its two states and the server always renders
+          the anonymous one, so the swap to the badge never moves the rest of the nav.
+        -->
+        <div class="slot">
+          {#if account}
+            <!-- one fixed-size trigger, so a long handle can't push the nav off a narrow screen -->
+            <div class="account" data-open={accountOpen || undefined}>
+              <button
+                class="badge"
+                type="button"
+                bind:this={badge}
+                aria-label={`account menu for @${account}`}
+                aria-expanded={accountOpen}
+                aria-controls="account-menu"
+                onclick={() => (accountOpen = !accountOpen)}
+              >
+                {account.charAt(0)}
+              </button>
+              {#if accountOpen}
+                <div class="menu" id="account-menu">
+                  <span class="mono who">@{account}</span>
+                  <a class="squiggle" href={`/@${account}`}>your page</a>
+                  <form {...logout}>
+                    <input {...logout.fields.return.as("hidden", page.url.pathname)} />
+                    <button class="squiggle" type="submit">sign out</button>
+                  </form>
+                </div>
+              {/if}
+            </div>
+          {:else}
             <button
-              class="badge"
+              class="squiggle"
               type="button"
-              aria-label={`account menu for @${viewer.user.handle}`}
-              aria-expanded={accountOpen}
-              aria-controls="account-menu"
-              onclick={() => (accountOpen = !accountOpen)}
+              aria-expanded={signingIn}
+              onclick={() => (signingIn = !signingIn)}>sign in</button
             >
-              {viewer.user.handle.charAt(0)}
-            </button>
-            {#if accountOpen}
-              <div class="menu" id="account-menu">
-                <span class="mono who">@{viewer.user.handle}</span>
-                <a class="squiggle" href={`/@${viewer.user.handle}`}>your page</a>
-                <form {...logout}>
-                  <input {...logout.fields.return.as("hidden", page.url.pathname)} />
-                  <button class="squiggle" type="submit">sign out</button>
-                </form>
-              </div>
-            {/if}
-          </div>
-        {:else if viewer.loaded}
-          <button
-            class="squiggle"
-            type="button"
-            aria-expanded={signingIn}
-            onclick={() => (signingIn = !signingIn)}>sign in</button
-          >
-        {/if}
+          {/if}
+        </div>
       </nav>
     </header>
 
-    {#if signingIn && !viewer.user}
+    {#if signingIn && !account}
       <div class="sign-in-row">
         <SignIn {returnTo} oncancel={() => (signingIn = false)} autofocus />
       </div>
@@ -557,12 +573,20 @@
     padding: 0 var(--gutter) 12px;
   }
 
+  /* wide enough for "sign in" (7 mono characters), so the badge swaps in without moving the nav */
+  .slot {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    min-width: 7.5ch;
+  }
+
   .account {
     position: relative;
     align-self: center;
   }
 
-  /* an initial in a hand-drawn ring: the account, at one fixed size */
+  /* an initial on a small tilted stamp: the account, at one fixed size */
   .badge {
     display: grid;
     place-items: center;
@@ -578,10 +602,16 @@
     color: var(--blue);
     background: var(--paper);
     border: 1.5px solid rgba(0, 100, 255, 0.55);
-    border-radius: 50%;
-    transition:
-      background-color 150ms,
-      scale 120ms ease;
+    border-radius: 3px;
+    rotate: var(--r, -2deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .badge {
+      transition:
+        background-color 150ms,
+        scale 120ms ease;
+    }
   }
 
   .badge:hover,

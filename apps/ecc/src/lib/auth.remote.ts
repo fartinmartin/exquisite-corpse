@@ -3,7 +3,7 @@ import { invalid, redirect } from "@sveltejs/kit";
 import { form, getRequestEvent } from "$app/server";
 import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE, createOAuthBinding } from "@ecc/loom";
 import { getLoom } from "#lib/server/loom.ts";
-import { safeReturn, setBinding } from "#lib/server/cookies.ts";
+import { clearViewerHint, safeReturn, setBinding } from "#lib/server/cookies.ts";
 
 /**
  * Sign out: revoke the grant and every loom session for the account, clear the
@@ -19,6 +19,7 @@ export const logout = form(v.object({ return: v.optional(v.string()) }), async (
     await oauth.signOut(session).catch(() => {});
   }
   cookies.delete(ECC_SESSION_COOKIE, { path: "/" });
+  clearViewerHint(cookies);
   redirect(303, safeReturn(data.return));
 });
 

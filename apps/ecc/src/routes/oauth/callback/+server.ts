@@ -1,7 +1,7 @@
 import { error, redirect } from "@sveltejs/kit";
 import { ECC_OAUTH_BINDING_COOKIE } from "@ecc/loom";
-import { getLoom } from "#lib/server/loom.ts";
-import { safeReturn, setSession } from "#lib/server/cookies.ts";
+import { getLoom, handleForDid, warmHandles } from "#lib/server/loom.ts";
+import { safeReturn, setSession, setViewerHint } from "#lib/server/cookies.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
@@ -18,5 +18,9 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
   // The browser only ever holds a loom session token, never an atproto token.
   setSession(cookies, url, signedIn.sessionId);
+  // A UI hint so the header can show the account on first paint (see `setViewerHint`).
+  await warmHandles([signedIn.did]).catch(() => {});
+  const handle = handleForDid(signedIn.did);
+  if (handle !== signedIn.did) setViewerHint(cookies, url, handle);
   redirect(303, safeReturn(signedIn.state));
 };
