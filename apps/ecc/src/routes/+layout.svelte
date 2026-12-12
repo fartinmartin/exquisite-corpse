@@ -565,9 +565,10 @@
     }
   }
 
+  /* above the page (like the header), so the typeahead list opens over the sheet */
   .sign-in-row {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     justify-content: flex-end;
     padding: 0 var(--gutter) 12px;
