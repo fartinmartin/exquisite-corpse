@@ -163,7 +163,7 @@
       // Straight to the corpse page: this section zooms into its slot there
       // (view transition `drawn-section`), then the corpse unfolds around it.
       try {
-        await goto(`/c/${result.corpseId}`, { state: { drawn: section } });
+        await goto(`/corpse/${result.corpseId}`, { state: { drawn: section } });
       } catch {
         stuck = true; // offer the link instead
       }
@@ -269,7 +269,7 @@
   {#if !paused && corpseId && stuck}
     <div class="below">
       <button class="squiggle mono-link" onclick={restart}>draw another</button>
-      <a class="circled done" href={`/c/${corpseId}`}>see it <Arrow /><Circled /></a>
+      <a class="circled done" href={`/corpse/${corpseId}`}>see it <Arrow /><Circled /></a>
     </div>
   {/if}
 </main>

@@ -26,13 +26,13 @@
   let signingIn = $state(false);
 
   /*
-   * Corpse to corpse (home, /c/[rkey], "random", back/forward):
+   * Corpse to corpse (home, /corpse/[rkey], "random", back/forward):
    * the sheet is tossed aside and the next one lands, still folded, then
    * unfolds. A dealt corpse says which side it comes in from; back sends it
    * out that way again. Only between corpse views: other navigations just
    * swap. Browsers without view transitions swap too.
    */
-  const CORPSE_ROUTES = new Set(["/", "/c/[rkey]"]);
+  const CORPSE_ROUTES = new Set(["/", "/corpse/[rkey]"]);
 
   const opposite = (side: Side): Side => (side === "left" ? "right" : "left");
 
@@ -44,7 +44,7 @@
     const from = navigation.from?.route.id ?? "";
     const to = navigation.to?.route.id ?? "";
     // reveal: the drawn section zooms into the corpse page (no toss)
-    const settle = from === "/draw" && to === "/c/[rkey]";
+    const settle = from === "/draw" && to === "/corpse/[rkey]";
     if (!settle && (!CORPSE_ROUTES.has(from) || !CORPSE_ROUTES.has(to))) return;
     if (navigation.from?.url.href === navigation.to?.url.href) return;
 

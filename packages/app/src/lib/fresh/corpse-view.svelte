@@ -88,7 +88,7 @@
         if (corpse.id !== current) return;
         const next = { from: current, id, corpse: getCorpse(id) };
         upcoming = next;
-        await Promise.all([next.corpse, preloadCode("/c/[rkey]")]);
+        await Promise.all([next.corpse, preloadCode("/corpse/[rkey]")]);
       } catch {
         upcoming = null; // "another" falls back to asking when pressed
       }
@@ -110,7 +110,7 @@
       // to it rather than dealing a different random one.
       if (page.route.id === "/") await goto(href, { state: { pinned: corpse.id }, shallow: true, replace: true });
       toss.next = from;
-      await goto(`/c/${id}`, { state: { another: from } });
+      await goto(`/corpse/${id}`, { state: { another: from } });
     } catch {
       failed = true;
     } finally {

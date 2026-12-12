@@ -8,7 +8,7 @@ import { getSiteState } from "#lib/server/site-mode.ts";
 import { closedPage } from "#lib/server/closed-page.ts";
 
 /** Pages whose HTML is the same for every visitor. */
-const PUBLIC_ROUTES = new Set(["/gallery", "/@[handle]/[rkey]", "/@[handle]", "/c/[rkey]"]);
+const PUBLIC_ROUTES = new Set(["/gallery", "/@[handle]/[rkey]", "/@[handle]", "/corpse/[rkey]"]);
 
 /** Remote queries (`/_app/remote/<hash>/<name>`) whose results are the same for every visitor. */
 const PUBLIC_QUERIES = new Set(["listGallery", "getSection", "getCorpse", "getArtist"]);

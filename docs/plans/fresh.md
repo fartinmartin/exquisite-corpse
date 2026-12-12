@@ -97,7 +97,7 @@ Settled details:
 - Look wall: images reserve their aspect ratio (square / 3:1) and show one of
   the quiet paper backs (dots, graph, ruled, scuffs) until they load.
 
-## Corpse view (home and /c/[id])
+## Corpse view (home and /corpse/[rkey])
 
 `lib/fresh/corpse-view.svelte`. The sheet, title, then heart · share · download ·
 replay · **random** (no arrow: it has no direction). Tapping the sheet turns it over (credits) everywhere.

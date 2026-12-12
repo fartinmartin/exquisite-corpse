@@ -75,7 +75,7 @@ backend. This stays until Phase 7 adds Postgres.
 
 ## Routes and shell
 
-- `/` home (a random corpse), `/gallery` (the wall), `/c/[rkey]` (a corpse),
+- `/` home (a random corpse), `/gallery` (the wall), `/corpse/[rkey]` (a corpse),
   `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
   The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
   Handle resolution is app-only until L9.

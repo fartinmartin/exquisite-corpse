@@ -21,7 +21,7 @@ export function isSection(item: Item): item is Section {
 export function searchTerm(raw: string): string {
   const fromUrl = raw
     .trim()
-    .match(/(?:\/c\/|\/@[^/]+\/|\/gallery\/(?:section|corpse)\/)([A-Za-z0-9_-]+)/);
+    .match(/(?:\/corpse\/|\/@[^/]+\/|\/gallery\/(?:section|corpse)\/)([A-Za-z0-9_-]+)/);
   return (fromUrl ? fromUrl[1] : raw.trim()).toLowerCase();
 }
 

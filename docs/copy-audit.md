@@ -72,7 +72,7 @@ Worth noting among the KEEPs:
 - `lib/site-mode.ts:21` we've hit our limit for the month, so drawing is paused. the gallery is still open!: original
 - `lib/site-mode.ts:22` drawing is paused for a bit. the gallery is still open!: original
 
-### home and corpse page (creature-view, creature-sheet, printed, c/[rkey])
+### home and corpse page (creature-view, creature-sheet, printed, corpse/[rkey])
 
 11 strings: 10 KEEP, 1 REWRITE, 0 CUT.
 
@@ -82,7 +82,7 @@ Worth noting among the KEEPs:
 
 Worth noting among the KEEPs:
 
-- `routes/c/[rkey]/+page.svelte:27` an exquisite corpse drawn by {a, b, and c}!: og/meta description
+- `routes/corpse/[rkey]/+page.svelte:27` an exquisite corpse drawn by {a, b, and c}!: og/meta description
 - `lib/fresh/printed.svelte:21` exquisite corpse club · no. {id}: back-of-sheet print, fine as a design detail
 - `lib/corpse/fold.svelte:395` css content "no peeking!": has the owner's voice
 
