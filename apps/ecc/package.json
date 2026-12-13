@@ -8,16 +8,16 @@
   },
   "scripts": {
     "dev": "varlock run -- vp dev",
-    "build": "pnpm --filter @ecc/lexicons build && pnpm --filter @ecc/loom build && pnpm --filter @ecc/core build && vp build",
+    "build": "pnpm --filter @ecc/lexicons build && pnpm --filter @ecc/core build && vp build",
     "test": "vp test run",
     "preview": "varlock run -- vp preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },
   "dependencies": {
+    "@ecc/components": "workspace:*",
     "@ecc/core": "workspace:*",
     "@ecc/lexicons": "workspace:*",
-    "@ecc/loom": "workspace:*",
     "@fartinmartin/canvas-paint": "^1.2.0",
     "@napi-rs/canvas": "^1.2.1",
     "@netlify/blobs": "^11.1.11",
@@ -35,7 +35,6 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/pg": "^8.23.1",
     "@varlock/1password-plugin": "^2.0.7",
-    "sass": "^1.108.2",
     "svelte": "^5.60.2",
     "svelte-check": "^4.7.8",
     "typescript": "^6.0.3",

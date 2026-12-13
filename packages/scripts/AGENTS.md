@@ -1,7 +1,7 @@
 # @ecc/scripts — one-off tooling
 
 Run manually, never as part of the app or a deploy. No build step: `tsx` runs the
-TypeScript directly. Everything goes through `@ecc/firestore`, and the
+TypeScript directly. Firestore exports use `@ecc/firestore`; migration and verification use `@ecc/core/server`. The
 package.json scripts wrap `varlock run --path ../../apps/ecc/` so credentials come from
 1Password (except `convert:drawings`, which takes them from the environment).
 
@@ -18,7 +18,7 @@ Run from the repo root with `--filter`:
 | `copy:database`    | `FIRESTORE_DATABASE_ID=ecc-staging … copy:database`                      | Copies every section and corpse from production into a named database. Refuses `(default)` as a target.                                                     |
 | `indexes`          | `pnpm --filter @ecc/scripts indexes`                                     | Creates the composite indexes the public queries need. Additive; safe to re-run.                                                                            |
 
-`migrate:loom` and `verify:import` read the archive and talk to the loom index (Postgres) and the club PDS; they need no Firestore credentials. Their logic lives in `src/import/` (one domain per file: `Convert`, `Plan`, `Run`, `Budget`, `Config`, `Boot`, `Migrate`, `Undo`, `Verify`), the archive format in `src/archive.ts`. `pnpm --filter @ecc/scripts check` type-checks the package and `pnpm --filter @ecc/scripts test` runs its tests (they use the built `@ecc/loom` and `@ecc/firestore`: run `pnpm build` first; the Vivarium test skips without `VIVARIUM_URL`).
+`migrate:loom` and `verify:import` read the archive and talk to the loom index (Postgres) and the club PDS; they need no Firestore credentials. Their logic lives in `src/import/` (one domain per file: `Convert`, `Plan`, `Run`, `Budget`, `Config`, `Boot`, `Migrate`, `Undo`, `Verify`), the archive format in `src/archive.ts`. `pnpm --filter @ecc/scripts check` type-checks the package and `pnpm --filter @ecc/scripts test` runs its tests (they use the built `@ecc/core/server` and `@ecc/firestore`: run `pnpm build` first; the Vivarium test skips without `VIVARIUM_URL`).
 
 Set `FIRESTORE_DATABASE_ID` to target a named database (e.g. `ecc-staging`) on
 any of them. Credentials and the credentials fallback order are described in

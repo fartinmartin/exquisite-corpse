@@ -17,9 +17,9 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@ecc/core": "workspace:*",
     "@ecc/firestore": "workspace:*",
     "@ecc/lexicons": "workspace:*",
-    "@ecc/loom": "workspace:*",
     "@loom-sdk/app": "0.1.0-alpha.3",
     "firebase-admin": "^14.5.1",
     "pg": "^8.23.1",

@@ -17,12 +17,8 @@ export const TYPEAHEAD_URL = "https://typeahead.waow.tech/xrpc/tech.waow.typeahe
 export const MIN_QUERY_LENGTH = 2;
 export const MAX_SUGGESTIONS = 6;
 
-export interface Suggestion {
-  did: string;
-  handle: string;
-  displayName?: string;
-  avatar?: string;
-}
+import type { Suggestion } from "@ecc/components/combobox";
+export type { Suggestion };
 
 /** A trimmed query without its leading `@`, or null while it is too short to ask about. */
 export function normalizeQuery(raw: string): string | null {

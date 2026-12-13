@@ -1,5 +1,9 @@
 import type { Cookies } from "@sveltejs/kit";
-import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE, sessionLifetimeMsFromEnv } from "@ecc/loom";
+import {
+  ECC_OAUTH_BINDING_COOKIE,
+  ECC_SESSION_COOKIE,
+  sessionLifetimeMsFromEnv,
+} from "@ecc/core/server";
 
 /** A sign-in flow is only valid for this long, in this browser. */
 export const BINDING_MAX_AGE = 10 * 60;

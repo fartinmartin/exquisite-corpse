@@ -1,14 +1,9 @@
 import type { CanvasFactory } from "@fartinmartin/canvas-paint/render";
+import { THUMB_WIDTH, SECTION_ASPECT } from "./shapes.js";
+export { THUMB_WIDTH, OG_WIDTH, OG_HEIGHT } from "./shapes.js";
 
 /** Anything with a size that `drawImage` accepts: a browser canvas or a server (napi) canvas. */
 type Source = { width: number; height: number };
-
-/** Gallery/link-preview thumbnails are rendered this wide; the Image CDN serves smaller sizes. */
-export const THUMB_WIDTH = 1080;
-
-/** Link preview cards: 1200×630 is 1.91:1, the ratio X, Bluesky, Slack and Discord crop to. */
-export const OG_WIDTH = 1200;
-export const OG_HEIGHT = 630;
 
 /** An image plus the size previews need to reserve space for it (`og:image:*`). */
 export interface OgImage {
@@ -52,7 +47,7 @@ export type Panel =
   | { readonly kind: "tombstone" };
 
 /** A panel's height at thumb width: the site's 3:1 section. */
-export const PANEL_HEIGHT = Math.round(THUMB_WIDTH / 3);
+export const PANEL_HEIGHT = Math.round(THUMB_WIDTH / SECTION_ASPECT);
 
 /**
  * The tombstone section for thumbs and OG cards: white paper, a dashed margin and

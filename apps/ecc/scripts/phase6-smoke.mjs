@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const devalue = await import(
   createRequire(require.resolve("@sveltejs/kit/package.json")).resolve("devalue")
 );
-import { fixtureDrawing } from "@ecc/loom";
+import { fixtureDrawing } from "@ecc/core/server";
 const PDS = process.env.VIVARIUM_URL ?? "http://localhost:2583";
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
 const STATE = process.env.PHASE6_STATE ?? "phase6-state.json";
@@ -161,7 +161,6 @@ async function submitRemote(jar, pagePath, hasField, overrides) {
   }
   throw new Error("no remote form on " + pagePath + (hasField ? " with field " + hasField : ""));
 }
-const logoutVia = (jar, page, ret) => submitRemote(jar, page, null, { return: ret });
 
 async function signIn(jar, who, handle, ret = "/") {
   const start = await submitRemote(jar, "/admin", "handle", { handle: who, return: ret });
@@ -177,7 +176,7 @@ async function signIn(jar, who, handle, ret = "/") {
   const back = await http(jar, cb);
   return {
     status: back.status,
-    location: back.headers.get("location"),
+    landed: (await back.text()).includes(`location.replace(${JSON.stringify(ret)});`),
     cookie: jar.c.has("ecc_session"),
   };
 }
@@ -186,7 +185,7 @@ const hash = async (file, name) => {
   const t = await (await fetch(BASE + "/src/" + file)).text();
   return new RegExp("export const " + name + " = __remote\\.\\w+\\('([^']+)'").exec(t)[1];
 };
-const id = await hash("routes/draw/draw.remote.ts", "saveDrawing");
+const id = await hash("routes/(site)/draw/draw.remote.ts", "saveDrawing");
 const save = (jar, type, title, seed) =>
   remote(
     jar,
@@ -228,7 +227,7 @@ if (mode === "seed") {
   );
   const artist = new Jar();
   const s = await signIn(artist, ARTIST_HANDLE, ARTIST_HANDLE, "/");
-  check("artist signs in by handle", s.status === 303 && s.cookie, JSON.stringify(s));
+  check("artist signs in by handle", s.status === 200 && s.cookie && s.landed, JSON.stringify(s));
   const gone = await save(artist, "mid", "soon gone", 3),
     edited = await save(artist, "mid", "to be edited", 4);
   check(
@@ -253,9 +252,9 @@ if (mode === "seed") {
   );
 } else {
   const { gone, edited, ARTIST_DID, APP_DID } = JSON.parse(readFileSync(STATE, "utf8"));
-  for (const [name, item, problem] of [
-    ["deleted", gone, "missing"],
-    ["edited", edited, "changed"],
+  for (const [name, item] of [
+    ["deleted", gone],
+    ["edited", edited],
   ]) {
     const c = await page("/corpse/" + rkey(item.corpseUri));
     check(

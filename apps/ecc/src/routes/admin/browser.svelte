@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ItemCard from "./item-card.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { untrack } from "svelte";
@@ -6,14 +7,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import Sheet from "./ui/sheet.svelte";
   import Chip from "./ui/chip.svelte";
-  import {
-    adminThumb,
-    filterItems,
-    isSection,
-    type Item,
-    type Sort,
-    type Visibility,
-  } from "./admin-items.ts";
+  import { filterItems, type Item, type Sort, type Visibility } from "./admin-items.ts";
   import { setHidden, summaries } from "./admin.remote";
   import ItemPanel from "./item-panel.svelte";
 
@@ -430,44 +424,21 @@
   <p class="paper message" role="status">{message}</p>
 {/if}
 
-<div class="workspace" class:with-panel={openItem}>
+<div class="workspace" data-with-panel={openItem ? "" : undefined}>
   <div class="grid">
     {#each shown as item, index (item.id)}
-      <div
-        class="card"
-        class:focused={index === focus}
-        class:hidden={item.hidden}
-        data-index={index}
-      >
-        <button
-          class="thumb"
-          onclick={() => {
-            focus = index;
-            openAt(index);
-          }}
-        >
-          <img
-            src={adminThumb(collection, item)}
-            alt={item.title}
-            loading="lazy"
-            width={540}
-            height={collection === "corpses" ? 540 : 180}
-          />
-          {#if item.hidden}<span class="badge">hidden</span>{/if}
-        </button>
-        <label class="caption">
-          <input
-            type="checkbox"
-            checked={selected.has(item.id)}
-            onchange={() => toggleSelect(item.id)}
-          />
-          <span>
-            {item.title}
-            {#if isSection(item)}<small>by {item.artist} ▪ {item.type}</small>{/if}
-            <small>{new Date(item.date).toLocaleDateString()} ▪ ♥ {item.likes}</small>
-          </span>
-        </label>
-      </div>
+      <ItemCard
+        {item}
+        {index}
+        {collection}
+        focused={index === focus}
+        selected={selected.has(item.id)}
+        open={() => {
+          focus = index;
+          openAt(index);
+        }}
+        toggle={() => toggleSelect(item.id)}
+      />
     {:else}
       <div class="paper empty">
         <p class="mono">nothing matches</p>
@@ -565,7 +536,7 @@
     font: inherit;
     font-size: 0.9375rem;
     border-bottom: 1.5px dashed var(--sky-line);
-    transition: border-color 150ms;
+    transition: border-color var(--duration-fast);
   }
 
   input[type="search"]:focus {
@@ -669,13 +640,13 @@
     gap: 16px;
   }
 
-  .workspace.with-panel {
+  .workspace[data-with-panel] {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
     align-items: start;
   }
 
   @media (max-width: 860px) {
-    .workspace.with-panel {
+    .workspace[data-with-panel] {
       grid-template-columns: 1fr;
     }
 
@@ -717,77 +688,12 @@
     cursor: pointer;
   }
 
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px;
-    border: 1.5px dashed transparent;
-    border-radius: 2px;
-  }
-
-  .card.focused {
-    border-color: var(--blue);
-  }
-
-  .card.hidden img {
-    opacity: 0.35;
-  }
-
-  .thumb {
-    position: relative;
-    display: block;
-    cursor: pointer;
-  }
-
-  .thumb img {
-    display: block;
-    width: 100%;
-    height: auto;
-    background: var(--paper);
-    border: 2px solid var(--light-blue);
-    box-shadow: 2px 2px 0 0 var(--blue);
-  }
-
-  .badge {
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    padding: 1px 6px;
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    color: #fff;
-    background: var(--red);
-    rotate: -3deg;
-  }
-
-  .caption {
-    display: flex;
-    gap: 6px;
-    align-items: start;
-    font-size: 0.8125rem;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-  }
-
-  .caption input {
-    margin-top: 3px;
-    accent-color: var(--blue);
-  }
-
-  .caption small {
-    display: block;
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    color: var(--ink-soft);
-  }
-
   .more {
     display: flex;
   }
 
   .stamp.good {
-    color: #4f7a00;
+    color: var(--success);
     border-color: rgba(79, 122, 0, 0.45);
   }
 

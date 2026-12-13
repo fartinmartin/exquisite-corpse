@@ -1,6 +1,6 @@
 export * as Config from "./config.js";
 
-import { databaseUrl } from "@ecc/loom";
+import { databaseUrl } from "@ecc/core/server";
 
 /** What the import and its verification need from the environment, and a clear refusal when it is missing. */
 

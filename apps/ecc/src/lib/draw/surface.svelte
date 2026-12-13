@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { drawState } from "./state.svelte.ts";
+  import { getDrawSession } from "./state.svelte.ts";
   import { attachTouchInput } from "./touch-input.ts";
+
+  const drawState = getDrawSession();
 
   type Props = {
     /** Ignore pointer input (while signing or after saving). */
@@ -89,7 +91,7 @@
 <style>
   .surface {
     position: relative;
-    aspect-ratio: 3 / 1;
+    aspect-ratio: var(--section-aspect);
     background: var(--paper);
     touch-action: none;
   }
@@ -116,7 +118,7 @@
     font-size: clamp(1rem, 3vw, 1.75rem);
     pointer-events: none;
     opacity: 0;
-    transition: opacity 200ms var(--ease-out);
+    transition: opacity var(--duration-normal) var(--ease-out);
   }
 
   .surface[data-empty]:not([data-locked]) .hint {

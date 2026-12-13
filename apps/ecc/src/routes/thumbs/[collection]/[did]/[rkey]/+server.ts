@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { Thumb } from "@ecc/core";
+import { Thumb } from "@ecc/core/render";
 import { isAdmin } from "#lib/server/admin.ts";
 import { serverCanvas } from "#lib/server/canvas.ts";
 import { readCached, writeCached } from "#lib/server/thumbs.ts";

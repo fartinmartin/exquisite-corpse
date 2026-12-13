@@ -1,7 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { query } from "$app/server";
 import * as v from "valibot";
-import { SECTION_COLLECTION } from "@ecc/loom";
+import { SECTION_COLLECTION } from "@ecc/core/server";
 import { didForHandle, getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView, sectionWithDrawing } from "#lib/server/loom-views.ts";
 

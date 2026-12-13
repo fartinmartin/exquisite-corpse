@@ -1,7 +1,7 @@
 export * as Convert from "./convert.js";
 
 import { Drawing, type StoredDrawing } from "@ecc/firestore";
-import { DrawingDataSchema, MAX_DRAWING_BYTES } from "@ecc/lexicons";
+import { DrawingDataSchema, LegacyBlob, MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import {
   CORPSE_COLLECTION,
   SECTION_COLLECTION,
@@ -10,7 +10,7 @@ import {
   type ImportAuditInput,
   type ImportItemState,
   type SectionType,
-} from "@ecc/loom";
+} from "@ecc/core/server";
 import * as v from "valibot";
 import type { Archive } from "../archive.js";
 
@@ -133,7 +133,9 @@ export function stateOf(
 }
 
 /** A legacy or canvas-paint drawing as canonical JSON, or why it cannot be. */
-export function drawingJson(raw: unknown): { json: string } | { problem: string } {
+export function drawingJson(
+  raw: unknown,
+): { json: string; compact?: boolean } | { problem: string } {
   if (raw === null || raw === undefined) return { problem: "the section has no drawing" };
   if (typeof raw !== "object" || Array.isArray(raw))
     return { problem: "the drawing is neither a legacy command map nor canvas-paint data" };
@@ -146,7 +148,10 @@ export function drawingJson(raw: unknown): { json: string } | { problem: string 
       const where = (issue.path ?? []).map((part) => String(part.key)).join(".");
       return { problem: `the drawing is not valid canvas-paint data (${where}: ${issue.message})` };
     }
-    return { json: JSON.stringify(data) };
+    const json = JSON.stringify(data);
+    if (!Drawing.isDrawingData(raw) && Buffer.byteLength(json) > MAX_DRAWING_BYTES)
+      return { json: LegacyBlob.encode(data), compact: true };
+    return { json };
   } catch (cause) {
     return { problem: `the drawing cannot be converted: ${(cause as Error).message}` };
   }
@@ -175,7 +180,8 @@ export async function section(
     artist: clean(item.artist, "", "artist", notes),
     createdAt: dateOf(item.date, notes),
   };
-  if (JSON.parse(drawing.json).paths.length === 0) notes.push("blank drawing (no strokes)");
+  if (drawing.compact) notes.push("lossless compact legacy drawing");
+  else if (JSON.parse(drawing.json).paths.length === 0) notes.push("blank drawing (no strokes)");
 
   return {
     kind: "section",

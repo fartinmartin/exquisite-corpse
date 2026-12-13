@@ -1,4 +1,4 @@
-import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/loom";
+import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Migrate } from "../../src/import/migrate.js";
 import { Verify } from "../../src/import/verify.js";

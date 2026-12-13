@@ -56,7 +56,7 @@ export function toDrawingData(stored: StoredDrawing | null | undefined): Drawing
   if (isDrawingData(stored)) return stored;
 
   const legacy: LegacyDrawing = stored ?? {};
-  const { maxX, maxY } = legacyBounds(legacy);
+  const { maxX } = legacyBounds(legacy);
 
   const width = maxX > LEGACY_MOBILE_THRESHOLD ? LEGACY_MOBILE_WIDTH : LEGACY_WIDTH;
   const height = Math.round(width / 3);

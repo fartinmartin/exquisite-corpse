@@ -2,6 +2,7 @@ import type { DrawingData } from "@ecc/lexicons";
 import type { Canvas, SKRSContext2D } from "@napi-rs/canvas";
 import type { CanvasFactory, RenderData } from "@fartinmartin/canvas-paint/render";
 import * as errore from "errore";
+import { palette } from "./shapes.js";
 import {
   OG_HEIGHT,
   OG_WIDTH,
@@ -17,13 +18,12 @@ export class OgRenderError extends errore.createTaggedError({
   message: "Rendering og image $key failed",
 }) {}
 
-/** Brand colors, copied from `:root` in the app's `lib/styles/global.scss`. */
 const COLORS = {
-  paper: "#ffffff",
-  bg: "#deebff",
-  dot: "#bdd6ff",
-  border: "#fcda00",
-  shadow: "#fb9200",
+  paper: palette.paper,
+  bg: palette.sky,
+  dot: palette.dot,
+  border: palette.yellow,
+  shadow: palette.orange,
 };
 
 const JPEG_QUALITY = 88;

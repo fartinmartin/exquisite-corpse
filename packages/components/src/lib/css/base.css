@@ -1,0 +1,169 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  font-variant-ligatures: none;
+}
+
+input {
+  font-size: inherit;
+  font-family: inherit;
+
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"] {
+  user-select: initial;
+}
+
+button {
+  border: none;
+  margin: 0;
+  padding: 0;
+  width: auto;
+  overflow: visible;
+  border-radius: 0;
+
+  background: transparent;
+
+  /* inherit font & color from ancestor */
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  outline: none;
+
+  line-height: normal;
+
+  -webkit-font-smoothing: inherit;
+  -moz-osx-font-smoothing: inherit;
+
+  -webkit-appearance: none;
+
+  &::-moz-focus-inner {
+    border: 0;
+    padding: 0;
+  }
+}
+
+button[disabled] {
+  opacity: 0.5;
+  > * {
+    pointer-events: none;
+  }
+}
+
+html {
+  font-size: 16px;
+  text-transform: lowercase;
+
+  -ms-text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+
+  color: var(--ink);
+
+  background: var(--sky)
+    url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVQImWNgYGD4z0AswK4SAFXuAf8EPy+xAAAAAElFTkSuQmCC)
+    repeat;
+  background-blend-mode: overlay;
+
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: underline;
+
+  &:hover {
+    color: var(--blue);
+  }
+}
+
+h1 {
+  font-size: 1rem;
+}
+
+html:root {
+  --marker: rgba(252, 218, 0, 0.6);
+  /* states get their own color, not a fade: where you are, and not yet */
+  --here: var(--blue);
+
+  /*
+   * Recursive is one family with axes, so sans and mono are the same font
+   * file twice: MONO 1 gives the fixed-width letterforms (Plex Mono's job),
+   * CASL dials how hand-written it looks (0 linear, 1 casual). The axes ride
+   * along with the family as tokens — set both, or the element keeps the
+   * axes it inherited.
+   */
+  --sans: "Recursive", system-ui, sans-serif;
+  --mono: "Recursive", ui-monospace, monospace;
+  --sans-axes: "MONO" 0, "CASL" 0.4;
+  --mono-axes: "MONO" 1, "CASL" 0;
+
+  /* the paper keeps the original signature: light-blue edge, blue hard shadow */
+  --tone-blue-border: var(--light-blue);
+  --tone-blue-shadow: var(--blue);
+  --crease: var(--light-blue);
+
+  /* tokens the shared paper/drawing components (lib/corpse, lib/draw) read */
+  --paper-ink: var(--ink);
+  --fold: var(--sky);
+  --fold-ink: var(--blue);
+  --surface-sunk: var(--sky);
+  --text-muted: var(--ink-soft);
+  --focus: var(--blue);
+  --tone-yellow-border: var(--yellow);
+  --font-ui: var(--mono);
+  --s-2: 8px;
+  --s-3: calc(40px / 3);
+
+  font-family: var(--sans);
+  font-variation-settings: var(--sans-axes);
+  color: var(--ink);
+  word-spacing: 0;
+}
+
+#app {
+  min-height: 100svh;
+}
+
+/* The drawing sheet: one continuous surface the sections sit on, creased by
+   dashed folds rather than split into boxes. Light-blue edge, blue hard shadow. */
+.paper {
+  color: var(--paper-ink);
+  background: var(--paper);
+  border: 2px solid var(--tone-blue-border);
+  box-shadow: 2px 2px 0 0 var(--tone-blue-shadow);
+  overflow: clip;
+}
+
+/* one-sheet pages: centred vertically under the header (no effect once taller than the screen) */
+.middle {
+  margin-block: auto;
+}
+
+/* shared bits for the site */
+.mono {
+  font-family: var(--mono);
+  font-variation-settings: var(--mono-axes);
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}

@@ -1,4 +1,9 @@
-import { RepoRequestError, createClient, createMemoryBackend, type LoomClient } from "@ecc/loom";
+import {
+  RepoRequestError,
+  createClient,
+  createMemoryBackend,
+  type LoomClient,
+} from "@ecc/core/server";
 import {
   cidForBlob,
   cidForRecord,

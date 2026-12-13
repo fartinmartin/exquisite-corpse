@@ -21,10 +21,10 @@ An exquisite corpse is a collaborative drawing made up of three sections. Each s
 apps/
   ecc/         @ecc/app        SvelteKit app
 packages/
-  loom/        @ecc/loom       loom index and backend
+  components/ @ecc/components SvelteKit UI kit and local demo routes
   lexicons/    @ecc/lexicons   Valibot schemas and lexicon JSON
-  core/        @ecc/core       image composition and rendering
-  firestore/   @ecc/firestore  Firestore, for the Phase 8 import
+  core/        @ecc/core       domain, browser, render and loom server entries
+  firestore/   @ecc/firestore  Firestore, retained for the cutover delta
   scripts/     @ecc/scripts    one-off tooling
 ```
 
@@ -39,6 +39,8 @@ ECC_FIXTURES=1 pnpm dev
 ```
 
 Environment variables are documented in `apps/ecc/.env.schema`. `pnpm ready` runs check, tests and build.
+
+Run `pnpm --filter @ecc/components dev` for the UI demos. After changing `packages/core/src/shapes.ts`, build `@ecc/core` and run `pnpm --filter @ecc/components tokens` to refresh the checked-in CSS.
 
 ## Deploy
 

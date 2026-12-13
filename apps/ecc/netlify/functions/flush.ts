@@ -13,7 +13,7 @@
 //
 // This file stays outside `src/` so SvelteKit's adapter does not touch it;
 // Netlify picks it up from `netlify/functions` under the site's base directory.
-import { databaseUrl } from "@ecc/loom";
+import { databaseUrl } from "@ecc/core/server";
 import { openBackend } from "../../src/lib/server/loom-backend.ts";
 
 /** A backend per warm instance, so a busy minute does not reconnect. */

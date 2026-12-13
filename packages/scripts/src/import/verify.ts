@@ -1,7 +1,8 @@
 export * as Verify from "./verify.js";
 
-import { SECTION_TYPES, CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/loom";
-import type { LoomClient } from "@ecc/loom";
+import { LegacyBlob } from "@ecc/lexicons";
+import { SECTION_TYPES, CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
+import type { LoomClient } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Plan } from "./plan.js";
 import { Run } from "./run.js";
@@ -253,7 +254,8 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
           const drawing = await getBlobJson(deps, link);
           if (JSON.stringify(drawing) !== expected.drawingJson)
             problems.push("the drawing blob is not the converted archive drawing");
-          if (row !== null && JSON.stringify(row.drawing) !== JSON.stringify(drawing))
+          const decoded = LegacyBlob.decode(drawing) ?? drawing;
+          if (row !== null && JSON.stringify(row.drawing) !== JSON.stringify(decoded))
             problems.push("the index row's drawing is not the blob's");
         }
         if (row !== null && row.cid !== record.cid)

@@ -9,7 +9,7 @@ import {
   createPoolDatabase,
   createPostgresBackend,
   type LoomClient,
-} from "@ecc/loom";
+} from "@ecc/core/server";
 import { Config } from "./config.js";
 
 export interface Opened {

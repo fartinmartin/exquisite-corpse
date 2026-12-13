@@ -25,7 +25,12 @@
   get to see is a thin sliver of its lines crossing the fold — enough to join
   up with, not enough to know what it is.
 -->
-<div class={["peek", edge]} class:open class:sliver data-type={type}>
+<div
+  class={["peek", edge]}
+  data-open={open || undefined}
+  data-sliver={sliver || undefined}
+  data-type={type}
+>
   <div class="window">
     {#if drawing}
       <div class="sheet"><Drawing {drawing} /></div>
@@ -59,11 +64,11 @@
     transition: padding-top 700ms var(--ease-in-out);
   }
 
-  .sliver .window {
+  [data-sliver] .window {
     padding-top: calc(100% / 3 * var(--sliver));
   }
 
-  .open .window {
+  [data-open] .window {
     padding-top: calc(100% / 3);
   }
 
@@ -81,21 +86,21 @@
     top: 0;
   }
 
-  .sliver:not(.open) .window::after {
+  [data-sliver]:not([data-open]) .window::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
 
-  .bottom.sliver:not(.open) .window::after {
+  .bottom[data-sliver]:not([data-open]) .window::after {
     background: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--surface-sunk) 90%, transparent),
       transparent 70%
     );
   }
-  .top.sliver:not(.open) .window::after {
+  .top[data-sliver]:not([data-open]) .window::after {
     background: linear-gradient(
       to top,
       color-mix(in srgb, var(--surface-sunk) 90%, transparent),
@@ -125,7 +130,7 @@
     border-top: 1px dashed var(--crease);
   }
 
-  .open .flap {
+  [data-open] .flap {
     height: 0;
     opacity: 0;
   }

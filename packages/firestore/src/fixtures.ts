@@ -310,8 +310,6 @@ interface Store {
 
 const store: Store = { sections: [], corpses: [], seeded: false };
 
-const CORPSE_ADJECTIVES = ["odd", "lumpy", "quiet", "bright", "crooked", "soft"];
-
 /**
  * Real corpses copied out of Firestore by `packages/scripts/src/pull-fixtures.ts`
  * (git-ignored). Loaded first, so dev runs exercise real, messy drawings.

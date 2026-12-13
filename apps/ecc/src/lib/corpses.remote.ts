@@ -1,7 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { command, query } from "$app/server";
 import * as v from "valibot";
-import { CORPSE_COLLECTION, type LoomClient } from "@ecc/loom";
+import { CORPSE_COLLECTION, type LoomClient } from "@ecc/core/server";
 import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseWithSections } from "#lib/server/loom-views.ts";
 

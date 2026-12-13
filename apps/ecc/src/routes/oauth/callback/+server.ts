@@ -1,5 +1,6 @@
+import { palette } from "@ecc/core/shapes";
 import { error } from "@sveltejs/kit";
-import { ECC_OAUTH_BINDING_COOKIE } from "@ecc/loom";
+import { ECC_OAUTH_BINDING_COOKIE } from "@ecc/core/server";
 import { getLoom, handleForDid, warmHandles } from "#lib/server/loom.ts";
 import { safeReturn, setSession, setViewerHint } from "#lib/server/cookies.ts";
 import type { RequestHandler } from "./$types";
@@ -47,7 +48,7 @@ function landOn(target: string): Response {
     <meta name="referrer" content="no-referrer" />
     <meta http-equiv="refresh" content="0;url=${attribute}" />
     <title>signing in…</title>
-    <style>html { background: #deebff; }</style>
+    <style>html { background: ${palette.sky}; }</style>
     <script>location.replace(${script});</script>
   </head>
   <body><noscript><a href="${attribute}">continue</a></noscript></body>

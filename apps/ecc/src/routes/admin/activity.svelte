@@ -32,7 +32,7 @@
     <ol>
       {#each entries as entry (entry.id)}
         {@const collection = entry.collection}
-        <li class:undone={entry.undoneBy}>
+        <li data-undone={entry.undoneBy ? "" : undefined}>
           <time datetime={entry.at}>{new Date(entry.at).toLocaleString()}</time>
           <span>
             {entry.undoes ? "undo: " : ""}{ACTION_LABELS[entry.action] ?? entry.action}
@@ -107,7 +107,7 @@
     border-bottom: none;
   }
 
-  li.undone span {
+  li[data-undone] span {
     color: var(--ink-soft);
   }
 

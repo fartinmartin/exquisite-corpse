@@ -1,4 +1,4 @@
-import { didOf, handleOf } from "@ecc/loom";
+import { didOf, handleOf } from "@ecc/core/server";
 import { APP_DID, APP_HANDLE, identity, openBackend, type AppLoom } from "./loom-backend.ts";
 
 export { APP_DID, APP_HANDLE, type AppLoom };

@@ -1,26 +1,19 @@
 import type { Collection } from "#lib/types.ts";
-import type { Compose } from "@ecc/core";
+import type { Compose } from "@ecc/core/render";
+import { CARD_WIDTH, OG_HEIGHT, OG_WIDTH, SECTION_ASPECT, THUMB_WIDTH } from "@ecc/core/shapes";
 
 /** Set at build time from Netlify's `NETLIFY=true` build env (see vite.config.ts). */
 declare const __NETLIFY_IMAGE_CDN__: boolean;
 
-/**
- * The card size lives in `@ecc/core`'s OG renderer. Restated here because this
- * module also runs in the browser, and `@ecc/core`'s index pulls in the
- * server-only admin code (`node:crypto`).
- */
-const OG_WIDTH = 1200;
-const OG_HEIGHT = 630;
-
-const WIDTHS = [360, 720, 1080];
+const WIDTHS = [THUMB_WIDTH / 3, (THUMB_WIDTH * 2) / 3, THUMB_WIDTH];
 
 /** Gallery cells are ~172px wide on desktop and full-width on phones. */
 const SIZES = "(max-width: 571px) 100vw, 172px";
 
 /** Intrinsic aspect ratios, so the browser reserves space before the image loads. */
 const DIMENSIONS: Record<Collection, { width: number; height: number }> = {
-  corpses: { width: 540, height: 540 },
-  sections: { width: 540, height: 180 },
+  corpses: { width: CARD_WIDTH, height: CARD_WIDTH },
+  sections: { width: CARD_WIDTH, height: CARD_WIDTH / SECTION_ASPECT },
 };
 
 /**

@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { invalid, redirect } from "@sveltejs/kit";
 import { form, getRequestEvent } from "$app/server";
-import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE, createOAuthBinding } from "@ecc/loom";
+import { ECC_OAUTH_BINDING_COOKIE, ECC_SESSION_COOKIE, createOAuthBinding } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
 import { clearViewerHint, safeReturn, setBinding } from "#lib/server/cookies.ts";
 

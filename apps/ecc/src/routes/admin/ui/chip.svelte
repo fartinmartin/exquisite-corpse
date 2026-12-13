@@ -11,7 +11,7 @@
   let { label, count, active = false, disabled = false, title, onclick }: Props = $props();
 </script>
 
-<button class="chip" class:active type="button" aria-pressed={active} {disabled} {title} {onclick}>
+<button class="chip" type="button" aria-pressed={active} {disabled} {title} {onclick}>
   {label}
   {#if count !== undefined}<span class="count">{count}</span>{/if}
 </button>
@@ -29,15 +29,15 @@
     cursor: pointer;
     white-space: nowrap;
     transition:
-      color 150ms,
-      border-color 150ms;
+      color var(--duration-fast),
+      border-color var(--duration-fast);
   }
 
   .chip:hover {
     color: var(--ink);
   }
 
-  .chip.active {
+  .chip[aria-pressed="true"] {
     color: var(--blue);
     border-color: var(--blue);
   }
@@ -57,7 +57,7 @@
     color: var(--ink-soft);
   }
 
-  .chip.active .count {
+  .chip[aria-pressed="true"] .count {
     color: var(--blue);
   }
 </style>

@@ -1,8 +1,6 @@
 # @ecc/app — SvelteKit app
 
-The live site's Nuxt/Vue app was replaced by this SvelteKit app, reading and
-writing the **existing Firebase project** (`exquisite-corpse-club`). atproto is
-frozen at tag `archive/atproto`; this branch is the release line.
+This checkout runs the atproto app. Production stays on the `firestore` branch until cutover. The Phase 8 bulk load is complete; keep the scripts for the final delta.
 
 ## SvelteKit 3 config
 
@@ -25,7 +23,7 @@ Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+
 - **Reads** — `query` in a `*.remote.ts`: page-local ones sit next to the route
   (`draw/draw.remote.ts`), shared ones in `lib/` (`lib/corpses.remote.ts`,
   `lib/sections.remote.ts`, `lib/gallery.remote.ts`, `lib/artist.remote.ts`).
-  Public data comes from `@ecc/loom` through the lazy backend in
+  Public data comes from `@ecc/core/server` through the lazy backend in
   `lib/server/loom.ts` (started at boot by the `init` hook, so a server with
   no backend fails at startup); `lib/server/loom-views.ts` maps index shapes to the
   view types in `lib/types.ts`.
@@ -43,13 +41,12 @@ Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+
   only that snippet on the server. Use boundaries only for intentionally
   client-loaded UI.
 - **Auth-less identity** — `hooks.server.ts` sets `ecc_guest_handle` on `/draw`;
-  it is the default artist name. Liking is read-only until Phase 5 adds atproto
-  sign-in (D8): `getLikeState` reports the legacy count and `toggleLike` refuses.
+  it is the default artist name. Signed-in likes are records; legacy counts live in the index.
 - **Caching** — `hooks.server.ts` marks public pages and the public remote
   queries (`listGallery`, `getSection`, `getCorpse`, `getArtist`) as
   CDN-cacheable; per-visitor state (like counts) comes from `getLikeState` after
   hydration.
-- **Sign-in** — atproto OAuth through loom (`atprotoOAuth`, built in `@ecc/loom`'s
+- **Sign-in** — atproto OAuth through loom (`atprotoOAuth`, built in `@ecc/core/server`'s
   `oauth.ts`, wired in `lib/server/loom.ts`). the `login` remote form (`lib/auth.remote.ts`) starts it,
   `/oauth/callback` sets the `ecc_session` cookie (httpOnly; the browser never
   sees an atproto token), the `logout` remote form revokes the grant,
@@ -71,7 +68,7 @@ Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+
 
 ## Data
 
-The whole app reads `@ecc/loom`, through the lazy backend in
+The whole app reads `@ecc/core/server`, through the lazy backend in
 `lib/server/loom.ts`; `@ecc/firestore` is no longer an app dependency (it stays
 in the repo for the Phase 8 import). `lib/server/loom-backend.ts` (`openBackend`,
 no `#lib` or `$app` imports, so the scheduled function can import it) picks the
@@ -79,7 +76,7 @@ store with `chooseStore`: with `NETLIFY_DB_URL` (injected by Netlify Database) o
 `ECC_DATABASE_URL` it is Postgres (`createPostgresBackend` and `postgresOAuthStores`
 on one shared `createPoolDatabase(pg.Pool)`), which needs `ECC_SERVICE_PDS` and
 refuses `ECC_FIXTURES=1`; without one it is the memory store, which the server
-refuses to start on unless `ECC_FIXTURES=1` (seeded from `packages/loom/src/fixtures.ts`).
+refuses to start on unless `ECC_FIXTURES=1` (seeded from `packages/core/src/server/fixtures.ts`).
 A Postgres index is not rebuilt at boot (`ECC_REBUILD_ON_BOOT=1` does it once).
 `netlify/functions/flush.ts` is a scheduled function (every minute) that boots the
 same backend and calls `flush()` and `recoverEffects()`; Netlify runs scheduled
@@ -92,13 +89,8 @@ previews.
   `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
   The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
   Handle resolution is app-only until L9.
-- The site shell — header, doodles, toss transitions, tokens, Recursive font —
-  is `routes/+layout.svelte`. `/admin` has its own layout with a sidebar
-  (overview, browse, activity, data check) in the same brand primitives with no
-  doodles; `lib/styles/global.scss` stays as the base reset + dotted background
-  for both.
-- Page UI lives in `lib/fresh/`; corpse composition and folds in `lib/corpse/`;
-  the drawing surface and touch input in `lib/draw/`.
+- The root layout loads shared styles and Recursive. `routes/(site)` owns the public header and doodles. `/admin` has its own layout and sidebar. Route IDs include `(site)`; URLs do not.
+- Page UI lives beside the route. `lib/corpse` owns composition and playback, `lib/draw` the surface and tools, `lib/auth` the sign-in UI and `lib/site` shared navigation and gestures. `@ecc/components` owns reusable UI, base CSS and controls. Root `boot()` seeds the viewer; the draw page seeds its own `DrawSession`.
 
 ## Drawing (canvas-paint)
 
@@ -119,7 +111,7 @@ Display, replay and download use `@ecc/core/browser` (`renderDrawing`, `replay`,
 Server images come from `@ecc/core` too, but the app supplies the canvas:
 
 ```ts
-import { Thumb, Og } from "@ecc/core";
+import { Thumb, Og } from "@ecc/core/render";
 import { serverCanvas } from "#lib/server/canvas.ts";
 
 await Thumb.renderThumb(drawings, { key, createCanvas: await serverCanvas() });
@@ -137,7 +129,7 @@ pnpm dev                  # varlock injects secrets, then vite
 ECC_FIXTURES=1 pnpm dev   # in-memory sample data, no Firebase credentials needed
 ```
 
-Fixture mode seeds the loom index (`packages/loom/src/fixtures.ts`) when
+Fixture mode seeds the loom index (`packages/core/src/server/fixtures.ts`) when
 `ECC_FIXTURES=1`. Firestore emulator: set `FIRESTORE_EMULATOR_HOST` +
 `GCLOUD_PROJECT` instead of the service-account variables (only the scripts
 package still talks to Firestore).
@@ -145,7 +137,7 @@ package still talks to Firestore).
 ## Deploy
 
 Netlify (SSR functions) via `@sveltejs/adapter-netlify`; `netlify.toml` at the repo
-root sets `base = apps/ecc` and Node 24 (loom's `engines`). `@ecc/loom` installs
+root sets `base = apps/ecc` and Node 24 (loom's `engines`). `@ecc/core` installs
 `@loom-sdk/*` from npm (L7 done), so the build no longer needs a sibling checkout. The `firestore` branch is production. Netlify
 holds `FIREBASE_SERVICE_ACCOUNT` and `ECC_ADMIN_PASSWORD`; Firebase keeps the data
 but no longer serves the app. `netlify/edge-functions/` rate limits saves and likes.

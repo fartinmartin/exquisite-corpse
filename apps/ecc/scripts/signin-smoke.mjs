@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url);
 const devalue = await import(
   createRequire(require.resolve("@sveltejs/kit/package.json")).resolve("devalue")
 );
-import { fixtureDrawing } from "@ecc/loom";
+import { fixtureDrawing } from "@ecc/core/server";
 const PDS = process.env.VIVARIUM_URL ?? "http://localhost:2583";
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
 const ADMIN_DID = process.env.SMOKE_ADMIN_DID,
@@ -192,9 +192,16 @@ async function signIn(jar, who, handle, ret = "/") {
   const decided = await post(form(consent, "/oauth/authorize/decide"), { decision: "allow" });
   const cb = decided.headers.get("location");
   const back = await http(jar, cb);
+  // The callback navigates in HTML so Netlify cannot forward the OAuth query.
+  const html = await back.text();
+  const landed =
+    back.status === 200 &&
+    jar.c.has("ecc_session") &&
+    html.includes(`location.replace(${JSON.stringify(ret)});`) &&
+    html.includes(`http-equiv="refresh" content="0;url=${ret}"`);
   return {
     status: back.status,
-    location: back.headers.get("location"),
+    landed,
     cookie: jar.c.has("ecc_session"),
   };
 }
@@ -207,7 +214,7 @@ const ids = {
   viewer: await hash("lib/viewer.remote.ts", "getViewer"),
   like: await hash("lib/likes.remote.ts", "toggleLike"),
   likeState: await hash("lib/likes.remote.ts", "getLikeState"),
-  save: await hash("routes/draw/draw.remote.ts", "saveDrawing"),
+  save: await hash("routes/(site)/draw/draw.remote.ts", "saveDrawing"),
   gallery: await hash("lib/gallery.remote.ts", "listGallery"),
   summaries: await hash("routes/admin/admin.remote.ts", "summaries"),
   recent: await hash("routes/admin/admin.remote.ts", "recentActions"),
@@ -241,7 +248,7 @@ const other = new Jar();
 const so = await signIn(other, OTHER_DID, OTHER_HANDLE, "/");
 check(
   "other signs in (callback sets session cookie, redirects back)",
-  so.status === 303 && so.cookie && so.location === "/",
+  so.landed,
   JSON.stringify(so),
 );
 const ov = await remote(other, ids.viewer, undefined, "query");
@@ -367,11 +374,7 @@ check(
 
 const admin = new Jar();
 const sa = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
-check(
-  "admin signs in and returns to /admin",
-  sa.status === 303 && sa.location === "/admin",
-  JSON.stringify(sa),
-);
+check("admin signs in and returns to /admin", sa.landed, JSON.stringify(sa));
 const aa = await http(admin, "/admin");
 const aah = await aa.text();
 check("allowlisted account gets the dashboard", aa.status === 200 && aah.includes("data check"));
@@ -405,11 +408,7 @@ if (saved.data) {
   const goneHtml = await gone.text();
   check("signed-out admin sees the door", goneHtml.includes("admin sign-in"));
   const again = await signIn(admin, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
-  check(
-    "admin signs in again",
-    again.status === 303 && again.location === "/admin",
-    JSON.stringify(again),
-  );
+  check("admin signs in again", again.landed, JSON.stringify(again));
   const back = await http(admin, "/admin");
   const backHtml = await back.text();
   check(
@@ -426,7 +425,7 @@ if (saved.data) {
   // a second device: signing in again must not log the first one out
   const second = new Jar();
   const sec = await signIn(second, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
-  check("a second browser signs in as admin", sec.status === 303, JSON.stringify(sec));
+  check("a second browser signs in as admin", sec.landed, JSON.stringify(sec));
   const first = await remote(admin, ids.viewer, undefined, "query");
   check(
     "the first browser is still signed in after a second sign-in",

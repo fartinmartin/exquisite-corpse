@@ -78,7 +78,7 @@
   canvas {
     display: block;
     width: 100%;
-    aspect-ratio: 3 / 1;
+    aspect-ratio: var(--section-aspect);
     background: var(--paper);
   }
 </style>

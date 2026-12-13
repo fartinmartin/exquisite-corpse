@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import type { Compose } from "@ecc/core";
+  import type { Compose } from "@ecc/core/render";
 
   type Props = {
     /** Page-specific part of the title; the site name is added in front. */

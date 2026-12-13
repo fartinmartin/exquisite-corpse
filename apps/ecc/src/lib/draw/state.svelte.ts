@@ -1,110 +1,60 @@
+import { createContext } from "svelte";
+import { swatches } from "@ecc/core/shapes";
 import type { Paint } from "@fartinmartin/canvas-paint";
 
-export const GUEST_TOKEN_COOKIE = "ecc_guest_token";
-export const GUEST_HANDLE_COOKIE = "ecc_guest_handle";
-export const COOKIE_OPTIONS = {
-  path: "/",
-  sameSite: "lax" as const,
-  maxAge: 60 * 60 * 24 * 365,
-};
+/** Shared only by the tools and surface mounted for this draw page. */
+export class DrawSession {
+  mode = $state<"draw" | "erase" | "fill">("draw");
+  #size = $state(5);
+  color = $state<string>(swatches[0]);
+  colors = $state.raw<string[]>([...swatches]);
+  empty = $state(true);
+  canUndo = $state(false);
+  canRedo = $state(false);
+  paint = $state.raw<Paint | null>(null);
 
-const DEFAULT_COLORS = [
-  "#000000",
-  "#F44E3B",
-  "#FE9200",
-  "#FCDC00",
-  "#A4DD00",
-  "#68CCCA",
-  "#AEA1FF",
-  "#FDA1FF",
-];
-
-/**
- * Drawing tools, shared by the canvas stack, toolbar, save modal and cursor.
- * One drawer exists at a time, so a module-level store keeps this simple.
- */
-function createDrawState() {
-  let mode = $state<"draw" | "erase" | "fill">("draw");
-  let size = $state(5);
-  let color = $state("#000000");
-  let colors = $state<string[]>([...DEFAULT_COLORS]);
-  let empty = $state(true);
-  let canUndo = $state(false);
-  let canRedo = $state(false);
-  let paint = $state<Paint | null>(null);
-
-  function refresh() {
-    empty =
-      !paint || paint.history.state.length === 0 || paint.history.state.at(-1)?.mode === "clear";
-    canUndo = paint?.history.canUndo ?? false;
-    canRedo = paint?.history.canRedo ?? false;
+  get size() {
+    return this.#size;
+  }
+  set size(value: number) {
+    this.#size = Math.min(10, Math.max(1, Math.round(value)));
   }
 
-  return {
-    get mode() {
-      return mode;
-    },
-    set mode(value) {
-      mode = value;
-    },
-    get size() {
-      return size;
-    },
-    set size(value) {
-      size = Math.min(10, Math.max(1, Math.round(value)));
-    },
-    get color() {
-      return color;
-    },
-    set color(value) {
-      color = value;
-    },
-    get colors() {
-      return colors;
-    },
-    addColor(value: string) {
-      if (!colors.includes(value)) colors = [...colors, value];
-      color = value;
-    },
-    get empty() {
-      return empty;
-    },
-    get canUndo() {
-      return canUndo;
-    },
-    get canRedo() {
-      return canRedo;
-    },
-    get paint() {
-      return paint;
-    },
-    attach(next: Paint | null) {
-      paint = next;
-      refresh();
-    },
-    refresh,
-    undo() {
-      paint?.undo();
-      refresh();
-    },
-    redo() {
-      paint?.redo();
-      refresh();
-    },
-    clear() {
-      paint?.clear();
-      refresh();
-    },
-    reset() {
-      mode = "draw";
-      size = 5;
-      color = "#000000";
-      empty = true;
-      canUndo = false;
-      canRedo = false;
-      paint = null;
-    },
-  };
+  addColor(value: string) {
+    if (!this.colors.includes(value)) this.colors = [...this.colors, value];
+    this.color = value;
+  }
+
+  attach(paint: Paint | null) {
+    this.paint = paint;
+    this.refresh();
+  }
+
+  refresh() {
+    const history = this.paint?.history;
+    this.empty = !history || history.state.length === 0 || history.state.at(-1)?.mode === "clear";
+    this.canUndo = history?.canUndo ?? false;
+    this.canRedo = history?.canRedo ?? false;
+  }
+
+  undo() {
+    this.paint?.undo();
+    this.refresh();
+  }
+  redo() {
+    this.paint?.redo();
+    this.refresh();
+  }
+  clear() {
+    this.paint?.clear();
+    this.refresh();
+  }
+  reset() {
+    this.mode = "draw";
+    this.size = 5;
+    this.color = swatches[0];
+    this.attach(null);
+  }
 }
 
-export const drawState = createDrawState();
+export const [getDrawSession, setDrawSession] = createContext<DrawSession>();

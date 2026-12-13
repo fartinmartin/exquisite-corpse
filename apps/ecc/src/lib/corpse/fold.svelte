@@ -4,7 +4,7 @@
   import { SvelteSet } from "svelte/reactivity";
   import type { BackId } from "./backs.ts";
   import Drawing from "./drawing.svelte";
-  import { foldedAngle, type FoldPlan, type Hinge } from "./folds.ts";
+  import { creasesFor, foldedAngle, type FoldPlan, type Hinge } from "./folds.ts";
   import { TYPES, type Panels } from "./types.ts";
 
   type Props = {
@@ -72,19 +72,7 @@
   // the sheet is folded — the first to open — not on every panel.
   const marked = $derived(plan.order[0]);
 
-  /**
-   * Each crease remembers which way it was folded: toward the viewer leaves a
-   * valley, behind leaves a mountain. Keyed by the panel below the crease.
-   */
-  const creases = $derived.by(() => {
-    const below: Partial<Record<SectionType, "valley" | "mountain">> = {};
-    for (const hinge of plan.hinges) {
-      const lower =
-        TYPES.indexOf(hinge.panel) > TYPES.indexOf(hinge.parent) ? hinge.panel : hinge.parent;
-      below[lower] = hinge.side === 1 ? "valley" : "mountain";
-    }
-    return below;
-  });
+  const creases = $derived(creasesFor(plan));
 
   function transform(hinge: Hinge): string {
     if (opened.has(hinge.panel)) return "translateZ(0px) rotateX(0deg)";
@@ -118,7 +106,10 @@
     const done = () => (wantOpen ? onunfolded : onfolded)?.();
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      for (const type of pending) wantOpen ? opened.add(type) : opened.delete(type);
+      for (const type of pending) {
+        if (wantOpen) opened.add(type);
+        else opened.delete(type);
+      }
       done();
       return;
     }
@@ -181,7 +172,7 @@
         />
       {/if}
     </div>
-    <div class="face back" class:marked={type === marked}>
+    <div class="face back" data-marked={type === marked ? "" : undefined}>
       {#if back === "bleed" && drawing}
         <!-- the ink seen through the paper: mirrored across the hinge, faint -->
         <div class="bleed"><Drawing {drawing} /></div>
@@ -299,7 +290,7 @@
   .front[data-blank] {
     background: repeating-linear-gradient(
       -45deg,
-      var(--fold, #deebff) 0 6px,
+      var(--fold, var(--sky)) 0 6px,
       var(--paper, #fff) 6px 12px
     );
   }
@@ -433,7 +424,7 @@
   }
 
   /* a crooked ink stamp, once, on the outermost flap */
-  [data-back="stamp"] .back.marked::before {
+  [data-back="stamp"] .back[data-marked]::before {
     content: "no peeking!";
     position: absolute;
     top: 50%;
@@ -457,7 +448,7 @@
   }
 
   /* backs are drawn the right way up for top-over-bottom; a side-to-side flip turns them half a turn */
-  [data-flip="h"][data-back="stamp"] .back.marked::before {
+  [data-flip="h"][data-back="stamp"] .back[data-marked]::before {
     rotate: 171deg;
   }
 

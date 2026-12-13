@@ -19,8 +19,9 @@ shared with the frozen atproto branch, so shapes are named after the records
 - `DrawingDataSchema` — mirrors canvas-paint's `paint.save()` output exactly:
   `width`, `height`, `version`, `paths[]` of `{ mode, points[], cap?, join?,
   tolerance?, scale? }`, optional `bgColor`/`margin`. It is stored in the index
-  and published as the section's `drawing` JSON blob; floats live here, never in
-  a record field.
+  and normally published as the section's `drawing` JSON blob. Oversized 2020
+  drawings use `LegacyBlob` (`ecc-legacy-v1`) on the wire only; import and
+  rebuild expand them back into `DrawingData`. Floats never live in a record field.
 - `SectionRecordSchema` — `club.exquisitecorpse.section`: `type` (top/mid/bot),
   `title`, optional free-text `artist`, the `drawing` blob and `createdAt`.
 - `CorpseRecordSchema` — `club.exquisitecorpse.corpse`: three

@@ -1,23 +1,25 @@
 # ECC refactor pass
 
-**Status:** agreed in outline, not started — updated 2026-12-12
+**Status:** in progress — updated 2026-12-13
 
 ## Resume here
 
-Do not start until the Phase 8 import has run (the export and import scripts still need `@ecc/firestore`) and the owner says go. First action then: Phase 0, the baseline (screenshots at 576 px and desktop of `/`, `/gallery`, `/draw`, `/corpse/<rkey>`, `/@<handle>`, `/admin`, plus `pnpm check`, `pnpm -r test`, `pnpm build` and `signin-smoke.mjs` all green), saved outside git. Every phase ends by repeating that baseline and comparing.
+Only Step 6 remains. Keep Firestore tooling until the owner approves cutover and the [final delta and cutover](phase-8-import-runbook.md) are complete. Before rebuilding the production index, confirm the deployed decoder supports `ecc-legacy-v1`.
+
+The local harness `VIVARIUM_URL=http://localhost:59639 python3 ~/ecc-refactor/check.py <step>` runs checks, tests, build, 14 fixture screenshots, sign-in and drawing interactions. Update the URL and admin fixture after a Vivarium restart. The home pick and pencil loop vary between runs.
 
 ## Steps
 
-- [ ] **0. Baseline and audit.** Screenshots and the checks above. Convention audit (see Context) written into this file as a list of deviations, not fixed yet.
-- [ ] **1. One source for shared values.** Add `shapes` (section aspect 3:1, card sizes, OG 1200x630, palette, a few durations) as the single TS source in `@ecc/core`; `tokens.css` exposes them as custom properties (`--section-aspect`, palette, `--ease-*`) and the 8+ hand-copied `aspect-ratio: 3 / 1` and the hex colours read the tokens. Delete the restated OG constants in `apps/ecc/src/lib/thumbs.ts`.
-- [ ] **2. Split the site and the admin.** Route groups: `routes/(site)/+layout.svelte` for the public shell, `routes/admin/+layout.svelte` for admin. Remove the `{#if admin}` branch from the root layout and the `global.scss` import; admin gets a small base on the new tokens, then delete `lib/styles/global.scss` and the `sass` dependency.
-- [ ] **3. Break up the big files.** `routes/+layout.svelte` (895 lines: 184 script, 127 markup, 584 CSS) into `Header`, `AccountMenu`, `TitleMark` (font axes + `fitTitle`), `toss.ts` (view-transition logic) and CSS moved to `styles/{tokens,base,controls,transitions}.css`. Then `admin/browser.svelte` (797), `fresh/tools.svelte` (787), `draw/+page.svelte` (548), `corpse/fold.svelte` (472), `admin/+page.svelte` (453), `admin/item-panel.svelte` (388): logic into `.svelte.ts` modules or domain files, markup into sub-components.
-- [ ] **4. Dissolve `lib/fresh`.** 23 files, 3,400 lines. Components used by one route move next to it; components used by two or more features go to the `@ecc/components` kit (Step 7); draw tooling (`tools`, `ink`, `brush-cursor`, `hand`, `loops`, `swipe`) to the draw feature; corpse view pieces (`corpse-view`, `corpse-sheet`, `actions`, `artist`, `printed`, `section-player`) to the corpse feature; `*.remote.ts` beside the route that owns it. No `fresh` name survives.
-- [ ] **5. Merge `@ecc/loom` into `@ecc/core`.** One package with subpath exports for concrete resolution reasons only: root (edge-safe domain: types, shapes), `./server` (tables, functions, oauth, pds, backend), `./browser` (canvas), `./render` (node canvas, og, thumbs). Domain-file style with self-exports. Update `apps/ecc` build script order, `netlify.toml` ignore paths, AGENTS.md, the plan docs.
+- [x] **0. Baseline and audit.** Saved 14 screenshots and green logs outside git. Updated the stale smoke assertions for the callback's HTML navigation: verify both `location.replace` and meta refresh, plus session cookie.
+- [x] **1. One source for shared values.** `@ecc/core/shapes` feeds OG, thumbs, paint, SVG cursors, standalone pages and generated CSS. Drift test added. Checks passed; all 12 fixed screenshots identical.
+- [x] **2. Split the site and the admin.** Public shell in `(site)`, shared reset and controls in CSS. Updated route IDs in caching, navigation, preloading and smoke tests. Sass removed. Baseline passed; fixed routes differ only in the randomized pencil loop.
+- [x] **3. Break up the big files.** Extracted header, account menu, title mark, navigation and CSS, plus item cards, item details, dashboard cards, brush size, drawing signature and crease calculation. Fixed a global header style caught by the artist screenshots. Baseline passed.
+- [x] **4. Dissolve `lib/fresh`.** Doodle query beside its layout, shared gestures in `lib/site`, auth, corpse and draw UI by feature. Baseline passed.
+- [x] **5. Merge `@ecc/loom` into `@ecc/core`.** Browser-safe root, `./shapes`, `./server`, `./browser`, `./render`. App build, Netlify and scripts updated. Baseline passed; offline Phase 8 plan still includes 249 sections, 240 corpses and 3 audit entries with zero skips.
 - [ ] **6. Remove `@ecc/firestore`.** Blocked until Phase 8 is finished and cutover has happened: `packages/scripts` (export, import/convert, integrity, pull-fixtures, copy-to-database, migrate-hidden, convert-legacy-drawings) are its only users. Move the legacy drawing converter (`Drawing.toDrawingData`) to `packages/scripts` or `@ecc/lexicons`, delete the scripts that only served the Firestore era, then delete the package and `firebase-admin`.
-- [ ] **7. `packages/components` kit (`@ecc/components`).** The same practice as movieclub, inside ECC only: a SvelteKit app where `lib` is the package and `routes` the demo/styleguide (per `components.md`): one folder per component with its own subpath export (`circled`, `arrow`, `swap`, `stamp`/`squiggle` controls, `menu`, `combobox`, the doodle field, the corpse sheet), data attributes for state, variant props mapping to modifier classes, headless builders where they exist. `@ecc/components/css` holds `tokens.css` and the base/controls CSS from Step 3. Palette, aspect and sizes stay defined once in `@ecc/core/shapes`; `tokens.css` is generated from them by a small script and a test fails if they drift.
-- [ ] **8. State pass (classes + context, where it pays).** `ViewerState` class + context (replaces the module singleton `lib/viewer.svelte.ts`); `DrawSession` class + context for the draw page (replaces `lib/draw/state.svelte.ts` and the props passed through the tools); `AccountMenu` state as a class owned by the header component (replaces `signingIn`/`accountOpen`/`badge` in the root layout). One `createContext` get/set pair per slice, constructed in a single `boot()` called from the root layout. Keep the small global closures (`learned`, `hand`, `toss`, doodle settings) as they are. Then the Phase 0 list of `$effect`s that only call a function once.
-- [ ] **9. Conventions sweep.** Fix whatever else Phase 0 listed.
+- [x] **7. ECC-only kit.** `pnpm --filter @ecc/components dev` serves eight demos. CSS and the token drift test live here. The app supplies auth, handle search, doodle state, fold and credits. Demo browser checks and app baseline passed.
+- [x] **8. State pass.** Viewer per root, drawing session per draw page, account menu local. Guarded stale viewer and sibling requests. Verified draft retention through signing and cancelled navigation, undo/redo and reset on leaving.
+- [x] **9. Conventions sweep.** Updated lifecycle cleanup, control states, package docs and smoke assertions. Fixed the landscape drawing header selector. Verified the fixture baseline, eight demos and all 150 tests with Vivarium.
 
 ## Decisions
 
@@ -29,11 +31,13 @@ Do not start until the Phase 8 import has run (the export and import scripts sti
 - **2026-12-12 (confirmed)** — start after the Phase 8 import.
 - **2026-12-12 (owner clarification)** — "sharing UI with movieclub" meant adopting the same practice, not a cross-repo package. Supersedes the "share behaviour with movieclub" entry above: no published package; ECC gets its own `packages/components` kit built the way movieclub's is (Step 7).
 - **2026-12-12 (proposed)** — state: use `$state` classes + context for slices that are per-subtree, hold several fields that change together, or could be written during server rendering (module-level `$state` is shared by every request on the server); keep small client-only global closures as they are. See Step 8 and Context.
+- **2026-12-13** — the confirmed merge puts the backend at `@ecc/core/server`. Update all consumers, including scripts, in Step 5; no separate `@ecc/loom` package. Keep `@ecc/core/shapes` browser-safe from Step 1 onward.
+- **2026-12-13** — the ECC kit supersedes the proposed permanent `lib/components` home for reusable UI. Components that depend on app context stay in the app even if multiple routes use them.
+- **2026-12-13** — scope context to the owner. The viewer spans routes; a drawing belongs to the draw subtree. The account menu needs no shared context. Keep `learned`, `hand`, `toss` and doodle settings as small client-only closures.
+- **2026-12-13** — use Melt Popover for the menu. Keep the existing free-text combobox navigation: Enter submits a handle when no suggestion is highlighted, and Escape dismisses suggestions before the outer form. Search and caching stay in ECC.
 
 ## Open questions
 
-- Keep the package name `@ecc/loom` for the backend subpath, or fold it entirely under `@ecc/core/server`? (blocking Phase 5)
-- Which headless builder, if any, for `menu` and `combobox` in the kit (movieclub's choice, or hand-rolled in the same shape)? (blocking Step 7 only)
 - Visual regression: keep screenshots by hand (Phase 0), or add golden baselines per `conventions` testing.md? (not blocking)
 
 ## Context
@@ -42,8 +46,14 @@ Measured 2026-12-12 on `loom`: `apps/ecc` has 100 source files and 12,000 lines;
 
 Duplication found: the 3:1 section aspect is hand-written in at least 8 places; the 1200x630 card size lives in `@ecc/core`'s OG renderer and again in `lib/thumbs.ts` (restated because `@ecc/core`'s index pulls in node-only rendering, which is the subpath problem Phase 5 solves); about 12 hex colours repeat between the CSS tokens and TS.
 
-Convention audit seeds (to confirm in Phase 0): 37 `$effect`s, several of which only call a function once on mount (`learned.load()`, `loadViewer()`, `reroll()`; prefer `onMount`, an attachment or a plain call, per `state.md`); module-level `$state` in a few `.svelte.ts` files (fine) and one context use (check "one get/set pair per slice"); no legacy stores, `export let` or `$:` (good); only 8 route-local components against 23 files in `lib/fresh` (the folder is a catch-all). Per `components.md`: reuse headless builders before hand-rolling (the account menu and the handle combobox are hand-rolled), data attributes for state, a variant prop maps to a modifier class.
+Step 0 audit (2026-12-13):
+
+- 33 `$effect` calls in 15 files. Review one-shot `learned.load()`, `loadViewer()` and `reroll()` in the layout and `hand.load()` in tools. Keep reactive canvas work and cleanup separate.
+- The layout owns global CSS and the public shell even on admin routes. Seven literal `aspect-ratio: 3 / 1` rules, duplicated OG dimensions, repeated ink/sky values in cursor, callback and closed page.
+- `lib/fresh` mixes route UI with shared controls and drawing helpers. The account menu and handle combobox are hand-rolled. Viewer state is a module singleton; the draw session is passed through tools.
 
 The Netlify base, ignore paths and `pnpm build` order (`lexicons` then `loom` then `core` then the app) are the fragile part of any package move; check them first.
 
-State (measured 2026-12-12): one module-level `$state` object (`viewer`, client-only today, so safe), four small global closures (`learned`, `hand`, `toss`, doodle settings), a 110-line draw store (`lib/draw/state.svelte.ts`), and six loose `$state`s in the root layout (`signingIn`, `accountOpen`, `badge`, `headerHeight`, `seeds`, `pointer`); `getContext` is used once (a canvas context, not shared state). Classes + context pay off for the viewer, the draw page and the account menu. They are not needed for the tiny global closures, and a blanket conversion would add ceremony for no gain.
+State (measured 2026-12-12): one module-level `$state` object (`viewer`, client-only today), four small global closures, a 110-line draw store and six loose `$state`s in the root layout (`signingIn`, `accountOpen`, `badge`, `headerHeight`, `seeds`, `pointer`). The lone `getContext` call is for canvas, not Svelte state.
+
+Source: Martin's handoff from OpenCode session `ses_d947fb99cffeQINkTYTKsiTVGu` (merge, movieclub clarification, Phase 8 gate and classes + context question).

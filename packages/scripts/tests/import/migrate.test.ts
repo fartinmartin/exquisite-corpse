@@ -1,5 +1,5 @@
 import { Drawing } from "@ecc/firestore";
-import { CORPSE_COLLECTION, SECTION_COLLECTION, rebuildIndex } from "@ecc/loom";
+import { CORPSE_COLLECTION, SECTION_COLLECTION, rebuildIndex } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { Archive } from "../../src/archive.js";
 import { Budget } from "../../src/import/budget.js";

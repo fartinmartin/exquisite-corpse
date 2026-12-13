@@ -1,0 +1,87 @@
+/* ---- toss: one corpse out, the next one in (see onNavigate) ---- */
+html[data-toss]::view-transition-old(root),
+html[data-toss]::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-toss]::view-transition-old(corpse-meta) {
+  animation: 140ms ease-in both toss-fade-out;
+}
+
+html[data-toss]::view-transition-new(corpse-meta) {
+  animation: 220ms ease-out 160ms both toss-fade-in;
+}
+
+/*
+ * reveal: the section you drew zooms out into its slot on the corpse page
+ * (folded, the others behind it), and then the corpse unfolds there.
+ * One picture throughout: the new one is fully there at once and the old
+ * one fades off on top, so the zoom never shows a washed-out double.
+ */
+html[data-toss="settle"]::view-transition-group(drawn-section) {
+  animation-duration: 650ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+}
+html[data-toss="settle"]::view-transition-old(drawn-section) {
+  animation: var(--duration-fast) ease both toss-fade-out;
+}
+html[data-toss="settle"]::view-transition-new(drawn-section) {
+  animation: none;
+}
+html[data-toss="settle"]::view-transition-new(corpse-meta) {
+  animation: 350ms ease-out 900ms both toss-fade-in;
+}
+html[data-toss="settle"]::view-transition-old(root) {
+  animation: 250ms ease both toss-fade-out;
+}
+html[data-toss="settle"]::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-toss="from-right"]::view-transition-old(corpse) {
+  animation: 260ms cubic-bezier(0.55, 0, 0.75, 0.2) both toss-out-left;
+}
+html[data-toss="from-right"]::view-transition-new(corpse) {
+  animation: 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--duration-press) both toss-in-right;
+}
+html[data-toss="from-left"]::view-transition-old(corpse) {
+  animation: 260ms cubic-bezier(0.55, 0, 0.75, 0.2) both toss-out-right;
+}
+html[data-toss="from-left"]::view-transition-new(corpse) {
+  animation: 420ms cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--duration-press) both toss-in-left;
+}
+
+@keyframes toss-out-left {
+  to {
+    transform: translateX(-14vw) rotate(-9deg) scale(0.86);
+    opacity: 0;
+  }
+}
+@keyframes toss-out-right {
+  to {
+    transform: translateX(14vw) rotate(9deg) scale(0.86);
+    opacity: 0;
+  }
+}
+@keyframes toss-in-right {
+  from {
+    transform: translateX(10vw) rotate(7deg) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes toss-in-left {
+  from {
+    transform: translateX(-10vw) rotate(-7deg) scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes toss-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes toss-fade-in {
+  from {
+    opacity: 0;
+  }
+}

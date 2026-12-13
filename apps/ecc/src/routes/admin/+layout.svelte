@@ -145,8 +145,8 @@
     text-decoration: none;
     border-left: 1.5px solid transparent;
     transition:
-      color 150ms,
-      border-color 150ms;
+      color var(--duration-fast),
+      border-color var(--duration-fast);
   }
 
   aside a:hover {

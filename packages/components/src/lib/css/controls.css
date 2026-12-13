@@ -1,0 +1,158 @@
+.squiggle {
+  color: var(--ink);
+  text-decoration: none;
+  padding-bottom: 3px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='4' viewBox='0 0 16 4'%3E%3Cpath d='M0 2 Q 4 0.2 8 2 T 16 2' fill='none' stroke='%236d7690' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x 0 100% / 16px 4px;
+}
+
+.squiggle:hover,
+.squiggle:focus-visible {
+  color: var(--blue);
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='4' viewBox='0 0 16 4'%3E%3Cpath d='M0 2 Q 4 0.2 8 2 T 16 2' fill='none' stroke='%230064ff' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+  animation: squiggle 600ms linear infinite;
+}
+
+@keyframes squiggle {
+  to {
+    background-position-x: 16px;
+  }
+}
+
+.stamp {
+  display: inline-block;
+  padding: 3px 9px;
+  font-family: var(--mono);
+  font-variation-settings: var(--mono-axes);
+  font-size: 0.8125rem;
+  letter-spacing: 0.03em;
+  color: var(--blue);
+  text-decoration: none;
+  border: 1.5px solid rgba(0, 100, 255, 0.55);
+  border-radius: 3px;
+  rotate: var(--r, -2deg);
+  transition:
+    scale var(--duration-press) ease,
+    rotate var(--duration-normal) cubic-bezier(0.34, 1.56, 0.64, 1),
+    color var(--duration-fast),
+    border-color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+
+.stamp:hover {
+  color: var(--blue);
+  background: rgba(0, 100, 255, 0.06);
+}
+
+.stamp:active {
+  scale: 0.9;
+  rotate: calc(var(--r, -2deg) * -1);
+}
+
+.stamp[data-done] {
+  color: var(--red);
+  border-color: rgba(244, 78, 59, 0.6);
+  rotate: -6deg;
+}
+
+.stamp:disabled {
+  color: var(--off);
+  background: none;
+  border-color: var(--sky-line);
+}
+
+.stamp:focus-visible {
+  outline: 2px dashed var(--blue);
+  outline-offset: 3px;
+}
+
+/* a gesture hint: arrives after a beat, gone once you've done the thing (ui/learned) */
+.site .hint {
+  font-size: 0.75rem;
+  animation: hint-in 600ms ease 1.2s backwards;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* the old site fades disabled buttons (lib/styles); here they change color */
+.site button[disabled] {
+  opacity: 1;
+}
+
+/*
+ * Links and buttons, one job each:
+ *   .circled   the one thing to do next: circled by hand (ui/circled.svelte, inside it)
+ *   .squiggle  takes you somewhere: a pencil underline
+ *   .stamp     does something right here: a crooked ink stamp
+ */
+.site .circled {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 3px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: scale var(--duration-press) ease;
+}
+
+.site .circled:hover,
+.site .circled:focus-visible {
+  color: var(--ink);
+  outline: none;
+}
+
+/* keyboard focus: the loop is pressed harder, and stays that way */
+.site .circled:focus-visible .loop path {
+  stroke-width: 3.4;
+}
+
+.site .circled:not(:disabled, [aria-current="page"]):active {
+  scale: 0.96;
+}
+
+.site .circled:disabled {
+  --loop: var(--off);
+  color: var(--off);
+}
+
+.site .arrow {
+  width: 1.1em;
+  height: 0.6em;
+  margin-left: 0.2em;
+  flex: none;
+  overflow: visible;
+  transition: translate var(--duration-normal) cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.site .arrow[data-back] {
+  margin: 0 0.2em 0 0;
+  scale: -1 1;
+}
+
+.site .arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.site :is(a, button):not(:disabled):hover .arrow {
+  translate: 4px 0;
+}
+
+.site :is(a, button):not(:disabled):hover .arrow[data-back] {
+  translate: -4px 0;
+}
+
+.site a:hover {
+  color: var(--blue);
+}

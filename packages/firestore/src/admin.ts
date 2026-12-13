@@ -127,8 +127,8 @@ export async function removeCorpse(id: string): Promise<true | AdminError> {
   }
 }
 
-/** Returns the raw legacy path commands for a section (admin export). */
-export async function sectionDrawing(id: string): Promise<unknown | NotFoundError> {
+/** Raw, unvalidated Firestore drawing for admin export, or NotFoundError for a missing row. */
+export async function sectionDrawing(id: string): Promise<unknown> {
   const snap = await Records.loadOne("sections", id, ["drawing"]);
   if (!snap) return new NotFoundError({ collection: "sections", id });
   return snap.get("drawing");

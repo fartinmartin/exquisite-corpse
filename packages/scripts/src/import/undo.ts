@@ -1,6 +1,6 @@
 export * as Undo from "./undo.js";
 
-import type { LoomClient } from "@ecc/loom";
+import type { LoomClient } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Config } from "./config.js";
 import { Plan } from "./plan.js";

@@ -1,7 +1,12 @@
 export * as Run from "./run.js";
 
-import { expectedCorpseCid } from "@ecc/loom";
-import type { ImportAuditInput, ImportItemState, ImportSnapshot, LoomClient } from "@ecc/loom";
+import { expectedCorpseCid } from "@ecc/core/server";
+import type {
+  ImportAuditInput,
+  ImportItemState,
+  ImportSnapshot,
+  LoomClient,
+} from "@ecc/core/server";
 import { Budget } from "./budget.js";
 import type { Convert } from "./convert.js";
 import { Plan } from "./plan.js";

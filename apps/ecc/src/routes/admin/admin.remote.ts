@@ -1,14 +1,14 @@
 import { command, getRequestEvent, query } from "$app/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
-import type { AuditRow } from "@ecc/loom";
+import type { AuditRow } from "@ecc/core/server";
 import type { AuditAction } from "@ecc/lexicons";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { getSiteState, setSiteState } from "#lib/server/site-mode.ts";
 import { forgetThumbs } from "#lib/server/thumbs.ts";
 import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView } from "#lib/server/loom-views.ts";
-import type { Corpse, Section, SectionType } from "#lib/types.ts";
+import type { Corpse, Section } from "#lib/types.ts";
 
 /**
  * Every admin query and command. Each one first checks that the request's
@@ -16,7 +16,6 @@ import type { Corpse, Section, SectionType } from "#lib/types.ts";
  * that DID.
  */
 
-const TYPES: SectionType[] = ["top", "mid", "bot"];
 const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
 const didOf = (uri: string): string => uri.split("/")[2] ?? "";
 const corpseTarget = (uri: string) => ({
@@ -29,10 +28,6 @@ async function context() {
   const event = getRequestEvent();
   const did = await requireAdmin(event.cookies);
   return { event, did };
-}
-
-function fail(cause: unknown): never {
-  error(500, cause instanceof Error ? cause.message : "request failed");
 }
 
 async function allSections(includeHidden = true): Promise<Section[]> {
@@ -230,7 +225,7 @@ export const setSiteMode = command(v.picklist(["open", "read-only", "closed"]), 
   const { event, did } = await context();
   const state = { mode, reason: "manual" as const, at: new Date().toISOString() };
   await setSiteState(event.platform, state);
-  await siteMode().set(state);
+  siteMode().set(state);
   await record(did, "site-mode", "", [], mode);
   return state;
 });

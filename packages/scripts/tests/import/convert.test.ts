@@ -1,3 +1,5 @@
+import { Drawing } from "@ecc/firestore";
+import { LegacyBlob, MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import { describe, expect, it } from "vite-plus/test";
 import { Convert } from "../../src/import/convert.js";
 import { APP, fid, legacyDrawing } from "../support/archive.js";
@@ -81,9 +83,30 @@ describe("Convert.section", () => {
     expect(await reasons({ id: "a/b" })).toMatch(/cannot be a record key/);
   });
 
-  it("refuses a drawing over the 900 kB limit, with its size", async () => {
+  it("keeps every legacy command when expanded paths exceed the blob budget", async () => {
+    const drawing = {
+      "0": Array.from({ length: 8000 }, (_, i) => ({
+        mode: "draw" as const,
+        x1: i,
+        y1: 2,
+        x2: i + 1,
+        y2: 3,
+        color: "#fedc00",
+        size: 4,
+      })),
+      "1": [{ mode: "clear" as const }, { mode: "fill" as const, x2: 5, y2: 6 }],
+    };
+    const original = JSON.stringify(Drawing.toDrawingData(drawing));
+    expect(Buffer.byteLength(original)).toBeGreaterThan(MAX_DRAWING_BYTES);
+    const result = await Convert.section({ ...base, drawing }, { appDid: APP });
+    if ("reason" in result) throw new Error(result.reason);
+    expect(result.bytes).toBeLessThan(MAX_DRAWING_BYTES);
+    expect(JSON.stringify(LegacyBlob.decode(JSON.parse(result.drawingJson)))).toBe(original);
+  });
+
+  it("refuses a drawing still over the 900 kB limit after compaction, with its size", async () => {
     const big = {
-      "0": Array.from({ length: 12_000 }, () => ({
+      "0": Array.from({ length: 22_000 }, () => ({
         mode: "draw",
         x1: 1,
         y1: 2,

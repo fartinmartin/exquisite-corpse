@@ -209,3 +209,17 @@ export function foldedAngle(hinge: Hinge): number {
   // a panel hanging *above* comes toward the viewer with −θ.
   return hinge.side * 180 * (hinge.edge === "bottom" ? 1 : -1);
 }
+
+/**
+ * Each crease remembers which way it was folded: toward the viewer leaves a
+ * valley, behind leaves a mountain. Keyed by the panel below the crease.
+ */
+export function creasesFor(plan: FoldPlan) {
+  const below: Partial<Record<SectionType, "valley" | "mountain">> = {};
+  for (const hinge of plan.hinges) {
+    const lower =
+      TYPES.indexOf(hinge.panel) > TYPES.indexOf(hinge.parent) ? hinge.panel : hinge.parent;
+    below[lower] = hinge.side === 1 ? "valley" : "mountain";
+  }
+  return below;
+}

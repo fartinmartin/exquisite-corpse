@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ItemDetails from "./item-details.svelte";
   import type { Collection, Corpse, Section } from "#lib/types.ts";
   import { adminThumb, isSection, publicHref, type Item } from "./admin-items.ts";
   import {
@@ -35,8 +36,6 @@
   let pendingDelete = $state.raw<{ section?: Section; corpses: Corpse[] } | null>(null);
   let busy = $state(false);
   let message = $state.raw<Message | null>(null);
-
-  const date = $derived(new Date(item.date).toLocaleString());
 
   async function run(action: () => Promise<string | Message>) {
     busy = true;
@@ -118,64 +117,26 @@
   </header>
 
   <img
-    class:corpse={collection === "corpses"}
+    data-corpse={collection === "corpses" ? "" : undefined}
     src={adminThumb(collection, item)}
     alt={item.title}
     width={540}
     height={collection === "corpses" ? 540 : 180}
   />
 
-  <dl>
-    {#if isSection(item)}
-      <dt>artist</dt>
-      <dd><button class="link" onclick={() => onartist(item.artist)}>{item.artist}</button></dd>
-      <dt>type</dt>
-      <dd>{item.type}</dd>
-    {/if}
-    <dt>id</dt>
-    <dd><CopyId id={item.id} /></dd>
-    <dt>date</dt>
-    <dd>{date}</dd>
-    <dt>likes</dt>
-    <dd>{item.likes}</dd>
-    <dt>status</dt>
-    <dd>
-      {#if !item.hidden}
-        visible
-      {:else if !isSection(item) && item.hiddenBy?.startsWith("section:")}
-        {@const sectionId = item.hiddenBy.slice(8)}
-        hidden with section
-        <CopyId id={sectionId} onopen={() => onopen("sections", sectionId)} />
-      {:else}
-        hidden
-      {/if}
-    </dd>
-    {#if isSection(item)}
-      <dt>in corpses</dt>
-      <dd class="links">
-        {#each item.featuredIn as id (id)}
-          <CopyId {id} onopen={() => onopen("corpses", id)} />
-        {:else}
-          none
-        {/each}
-      </dd>
-    {:else}
-      <dt>sections</dt>
-      <dd class="links">
-        {#each Object.entries(item.sections) as [type, id] (type)}
-          <button class="link" onclick={() => onopen("sections", id)}>{type}</button>
-        {/each}
-      </dd>
-    {/if}
-  </dl>
-
+  <ItemDetails {item} {onopen} {onartist} />
   <p>
     <a class="squiggle" href={publicHref(item)} target="_blank" rel="noopener">open public page ↗</a
     >
   </p>
 
   <div class="actions">
-    <button class="stamp" class:good={item.hidden} disabled={busy} onclick={toggleHidden}>
+    <button
+      class="stamp"
+      data-good={item.hidden ? "" : undefined}
+      disabled={busy}
+      onclick={toggleHidden}
+    >
       {item.hidden ? "unhide" : "hide"}
     </button>
     {#if isSection(item)}
@@ -277,46 +238,8 @@
     border: 2px solid var(--light-blue);
   }
 
-  img.corpse {
+  img[data-corpse] {
     max-width: 360px;
-  }
-
-  dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 5px 12px;
-    font-size: 0.8125rem;
-  }
-
-  dt {
-    padding-top: 2px;
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    color: var(--ink-soft);
-  }
-
-  dd {
-    overflow-wrap: anywhere;
-  }
-
-  .link {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--ink);
-    text-decoration: underline dotted;
-    cursor: pointer;
-  }
-
-  .link:hover {
-    color: var(--blue);
-  }
-
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    font-family: var(--mono);
-    font-size: 0.75rem;
   }
 
   .actions {
@@ -381,8 +304,8 @@
     background: rgba(244, 78, 59, 0.06);
   }
 
-  .stamp.good {
-    color: #4f7a00;
+  .stamp[data-good] {
+    color: var(--success);
     border-color: rgba(79, 122, 0, 0.45);
   }
 </style>

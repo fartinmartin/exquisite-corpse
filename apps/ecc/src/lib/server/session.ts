@@ -1,6 +1,6 @@
 import { getRequestEvent } from "$app/server";
 import { error, type Cookies } from "@sveltejs/kit";
-import { ECC_SESSION_COOKIE, actorFromCookies } from "@ecc/loom";
+import { ECC_SESSION_COOKIE, actorFromCookies } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
 
 /** The signed-in artist behind this request's session cookie, or undefined for a guest. */

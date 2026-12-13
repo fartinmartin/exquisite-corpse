@@ -4,7 +4,7 @@ import {
   CORPSE_COLLECTION,
   SECTION_COLLECTION,
   type LoomClient,
-} from "@ecc/loom";
+} from "@ecc/core/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Migrate } from "../../src/import/migrate.js";
 import { APP, syntheticArchive, withDelta } from "../support/archive.js";

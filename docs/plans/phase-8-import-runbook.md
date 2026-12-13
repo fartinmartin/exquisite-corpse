@@ -1,6 +1,10 @@
 # Phase 8 import runbook
 
-**Status:** written 2026-12-12 for the owner; built and tested against a synthetic archive, PGlite and a local Vivarium PDS, never against real Firestore, a real Postgres or a real PDS. The first real run is the rehearsal below.
+**Status (2026-12-13):** stages 1–3 complete on `ecc-loom`. The club repo and index verified twice: 249 sections, 240 corpses, 72 legacy likes, 4 hidden items, 3 audit entries. No skips or missing panels. A second write pass reported all 492 entries unchanged. Archive: `~/ecc-firestore-export-2026-12-13.json`. Bulk report: `~/ecc-import-report-2026-12-13T21-18-55-580Z.json`.
+
+**Resume here:** check totals and health signed in as an admin. Deploy the `ecc-legacy-v1` decoder before any server-side rebuild. At owner-approved cutover, run Stage 4 with a fresh export and the updated importer. Firestore remains live until then.
+
+Six legacy drawings exceeded 900 kB when expanded. `LegacyBlob` stores their commands as JSON tuples and checks exact reconstruction before publishing. Each of the six was verified against the real blob and index. The index still holds ordinary canvas-paint data. Using an older importer would skip these six and break 53 panels across 51 corpses.
 
 The old Firestore content (sections, corpses, likes, hidden flags, audit log) goes into the club repo and the loom index **before** the cutover, in three stages, while the live site keeps running on Firestore. Firestore is only ever read. At the cutover the same script runs again and imports only what is new (stage 4).
 

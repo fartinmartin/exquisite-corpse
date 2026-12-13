@@ -1,5 +1,5 @@
-import type { Compose } from "@ecc/core";
-import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/loom";
+import type { Compose } from "@ecc/core/render";
+import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
 import { imageVersion } from "#lib/thumbs.ts";
 import type { Collection } from "#lib/types.ts";

@@ -6,16 +6,16 @@ Collaborative drawing game (exquisite corpse). Players draw one of three section
 
 Apps consume, packages provide.
 
-| Path                 | Name             | Role                                                                                                     |
-| -------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
-| `apps/ecc`           | `@ecc/app`       | SvelteKit app: routes, remote functions, UI, Netlify glue.                                               |
-| `packages/loom`      | `@ecc/loom`      | Loom index and backend: tables, functions, client, OAuth, PDS publishing, fixtures. Server-only.         |
-| `packages/lexicons`  | `@ecc/lexicons`  | Valibot schemas and inferred types; generates the atproto lexicon JSON. Source of truth for data shapes. |
-| `packages/core`      | `@ecc/core`      | Canvas composition, thumb/OG rendering. No SvelteKit, Netlify or native canvas dependency.               |
-| `packages/firestore` | `@ecc/firestore` | Firestore domains, kept only for the Phase 8 import. The app no longer imports it. Server-only.          |
-| `packages/scripts`   | `@ecc/scripts`   | One-off tooling (import, integrity, fixtures). Run manually, never in a deploy.                          |
+| Path                  | Name              | Role                                                                                                      |
+| --------------------- | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `apps/ecc`            | `@ecc/app`        | SvelteKit app: routes, remote functions, UI, Netlify glue.                                                |
+| `packages/components` | `@ecc/components` | Source-only SvelteKit UI kit; `src/routes` contains local demos, `src/lib` the component and CSS exports. |
+| `packages/lexicons`   | `@ecc/lexicons`   | Valibot schemas and inferred types; generates the atproto lexicon JSON. Source of truth for data shapes.  |
+| `packages/core`       | `@ecc/core`       | Domain types and shapes; `/server` for loom, `/render` for images, `/browser` for canvas.                 |
+| `packages/firestore`  | `@ecc/firestore`  | Firestore domains, kept only for the Phase 8 import. The app no longer imports it. Server-only.           |
+| `packages/scripts`    | `@ecc/scripts`    | One-off tooling (import, integrity, fixtures). Run manually, never in a deploy.                           |
 
-`@loom-sdk/*` comes from npm (`0.1.0-alpha.3`), pinned in `packages/loom/package.json`. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `loom` + `core` → app (the app's `build` script does this).
+`@loom-sdk/*` comes from npm (`0.1.0-alpha.3`), pinned in `packages/core/package.json`. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `core` → app (the app's `build` script does this).
 
 ## Commands
 
@@ -32,9 +32,9 @@ pnpm lexicons:generate   # regenerate lexicon JSON from the Valibot schemas
 vp check --fix           # format and lint
 ```
 
-Run a package's own scripts with `--filter`, for example `pnpm --filter @ecc/scripts integrity`. Tests in `packages/loom` that need a PDS skip unless `VIVARIUM_URL` is set.
+Run a package's own scripts with `--filter`, for example `pnpm --filter @ecc/scripts integrity`. Tests in `packages/core` that need a PDS skip unless `VIVARIUM_URL` is set.
 
-`pnpm test` uses `pnpm -r test`, not `vp run -r test`: through the Vite+ task runner, `packages/loom`'s vitest suites fail to load (`Cannot read properties of undefined (reading 'config')`), though they pass from the package directory.
+`pnpm test` uses `pnpm -r test`, not `vp run -r test`: through the Vite+ task runner, `packages/core`'s vitest suites fail to load (`Cannot read properties of undefined (reading 'config')`), though they pass from the package directory.
 
 ## Local loom
 
@@ -65,5 +65,5 @@ Code style, domains, naming, state, errors, testing, git and branching, and repo
 
 - `docs/README.md` indexes `docs/` with the state of each doc. Plans carry a "Resume here" section.
 - `apps/ecc/AGENTS.md`: SvelteKit config, data flow, deploy.
-- `packages/loom/AGENTS.md`: index tables, draw orchestration, loom asks.
+- `packages/core/src/server/AGENTS.md`: index tables, draw orchestration, loom asks.
 - `packages/firestore/AGENTS.md`, `packages/core/AGENTS.md`, `packages/lexicons/AGENTS.md`, `packages/scripts/AGENTS.md`.

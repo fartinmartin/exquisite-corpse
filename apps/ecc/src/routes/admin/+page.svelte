@@ -1,9 +1,9 @@
 <script lang="ts">
+  import DashboardCards from "./dashboard-cards.svelte";
   import Seo from "#lib/seo.svelte";
   import type { SiteMode } from "#lib/site-mode.ts";
-  import { adminThumb, browseHref } from "./admin-items.ts";
-  import { ACTION_LABELS } from "./labels.ts";
-  import { recentActions, resetLikes, setSiteMode, siteMode, summaries } from "./admin.remote";
+  import { browseHref } from "./admin-items.ts";
+  import { resetLikes, setSiteMode, siteMode, summaries } from "./admin.remote";
 
   const MODES: { mode: SiteMode; hint: string }[] = [
     { mode: "open", hint: "anyone can draw" },
@@ -13,8 +13,6 @@
 
   const site = $derived(await siteMode());
   const data = $derived(await summaries());
-  const recent = $derived(await recentActions());
-  const newest = $derived(data.corpses.slice(0, 3));
 
   const counts = $derived({
     corpses: data.corpses.length,
@@ -81,7 +79,7 @@
         {#each MODES as option (option.mode)}
           <button
             class="stamp mode-stamp"
-            class:current={site.mode === option.mode}
+            data-current={site.mode === option.mode ? "" : undefined}
             data-mode={option.mode}
             aria-pressed={site.mode === option.mode}
             title={option.hint}
@@ -108,7 +106,10 @@
         <a class="stat" href="/admin/browse"
           ><span class="n">{counts.sections}</span><span class="k">sections</span></a
         >
-        <a class="stat" class:attention={counts.hidden > 0} href="/admin/browse?v=hidden"
+        <a
+          class="stat"
+          data-attention={counts.hidden > 0 ? "" : undefined}
+          href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
         <a class="stat" href="/admin/browse?s=likes"
@@ -122,48 +123,7 @@
     <p class="paper message" role="status">{message}</p>
   {/if}
 
-  <div class="cards">
-    <section class="paper card">
-      <p class="mono eyebrow">browse</p>
-      <p class="card-note">{counts.sections} sections ▪ {counts.corpses} corpses</p>
-      <div class="thumbs">
-        {#each newest as item (item.id)}
-          <a href={browseHref("corpses", item.id)}
-            ><img
-              src={adminThumb("corpses", item)}
-              alt={item.title}
-              loading="lazy"
-              width={540}
-              height={540}
-            /></a
-          >
-        {/each}
-      </div>
-      <a class="squiggle more" href="/admin/browse">open the browser</a>
-    </section>
-
-    <section class="paper card">
-      <p class="mono eyebrow">recent activity</p>
-      <ol class="mini">
-        {#each recent.slice(0, 4) as entry (entry.id)}
-          <li>
-            <time class="mono" datetime={entry.at}>{new Date(entry.at).toLocaleTimeString()}</time>
-            <span>{ACTION_LABELS[entry.action] ?? entry.action}</span>
-          </li>
-        {:else}
-          <li class="mono soft">nothing yet</li>
-        {/each}
-      </ol>
-      <a class="squiggle more" href="/admin/activity">all activity</a>
-    </section>
-
-    <section class="paper card">
-      <p class="mono eyebrow">data check</p>
-      <p class="card-note">checks that every corpse has all three sections. read-only.</p>
-      <a class="squiggle more" href="/admin/health">open the check</a>
-    </section>
-  </div>
-
+  <DashboardCards {data} />
   <details class="paper tools">
     <summary class="mono">tools</summary>
     <div class="tools-row">
@@ -240,19 +200,19 @@
     cursor: pointer;
   }
 
-  .mode-stamp.current[data-mode="open"] {
+  .mode-stamp[data-current][data-mode="open"] {
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
   }
 
-  .mode-stamp.current[data-mode="read-only"] {
+  .mode-stamp[data-current][data-mode="read-only"] {
     background: var(--orange);
     border-color: var(--orange);
     color: #fff;
   }
 
-  .mode-stamp.current[data-mode="closed"] {
+  .mode-stamp[data-current][data-mode="closed"] {
     background: var(--red);
     border-color: var(--red);
     color: #fff;
@@ -312,7 +272,7 @@
     color: var(--blue);
   }
 
-  .stat.attention .n {
+  .stat[data-attention] .n {
     color: var(--red);
   }
 
@@ -327,80 +287,6 @@
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--blue);
-  }
-
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    align-items: start;
-  }
-
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 16px 18px 18px;
-    min-width: 0;
-  }
-
-  .card-note {
-    margin: 0;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    color: var(--ink-soft);
-  }
-
-  .thumbs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-
-  .thumbs img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border: 2px solid var(--light-blue);
-    background: var(--paper);
-  }
-
-  .more {
-    align-self: flex-start;
-    margin-top: auto;
-    font-size: 0.75rem;
-  }
-
-  .mini {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    margin: 0;
-    font-size: 0.8125rem;
-  }
-
-  .mini li {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .mini time {
-    flex: none;
-    font-size: 0.6875rem;
-    color: var(--ink-soft);
-  }
-
-  .mini span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .soft {
-    color: var(--ink-soft);
   }
 
   .tools {
@@ -426,18 +312,6 @@
 
   .stamp.danger:hover {
     background: rgba(244, 78, 59, 0.06);
-  }
-
-  @media (max-width: 1050px) {
-    .cards {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  @media (max-width: 760px) {
-    .cards {
-      grid-template-columns: 1fr;
-    }
   }
 
   @media (max-width: 620px) {

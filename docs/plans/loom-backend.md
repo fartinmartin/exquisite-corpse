@@ -2,7 +2,7 @@
 
 Hand this whole file to the executing agent. It runs in phases with owner gates; the agent stops and reports at the end of every phase. A second agent works in the loom repo; the two cooperate through files, not by editing each other's repos.
 
-**Status (2026-12-12):** Phases 0–4 are done and reviewed; Phase 5 (sign-in, likes, admin OAuth) is built and verified on Vivarium, awaiting review; Phase 6 (publishing and rebuild on Vivarium) is built and verified, awaiting review. The app runs on `@ecc/loom` over loom's memory backend with `ECC_FIXTURES=1`, and refuses to start without it until a persistent backend exists (Phase 7). Loom answered L1–L11 on its `work` branch (decisions in loom's `docs/internal/plans/exquisite-corpse.md`); the answers are folded into the table below, and `@ecc/loom` already uses the new APIs. Nothing deploys yet (no persistent backend); the install blocker is gone: `@loom-sdk/*@0.1.0-alpha.0` is on npm (L7, 2026-12-12). `@ecc/loom` now depends on `0.1.0-alpha.2` (`@loom-sdk/atproto/testing` replaces the copied Vivarium harness), `0.1.0-alpha.1` answered L14 (app-owned roll is the intended shape) and L15 (`appPasswordSession`, adopted). L16 and L17 are open (refresh_token declaration, confidential-client ergonomics). **Phase 8 (2026-12-12):** the import tooling is built and tested and the import now runs before the cutover (D12 changed); the owner runs it from `docs/plans/phase-8-import-runbook.md`.
+**Status (2026-12-13):** Phases 0–7 built. Phase 8 rehearsal and bulk import verified against the club repo and `ecc-loom` index. Firestore is still live. See the [import runbook](phase-8-import-runbook.md) for the remaining admin checks, decoder deployment and cutover delta.
 
 ## Goal
 
@@ -405,6 +405,11 @@ Mutations are remote `form`s (`command` when there is no form); reads are `query
 | `gallery/corpse/+page.server.ts`, `gallery/corpse/[id]`, `gallery/section`, `gallery/section/[id]` | server load   | Stay: redirects for old URLs.                                                                                                                              |
 
 ## Resume here
+
+Package paths changed 2026-12-13: historical `@ecc/loom` references now mean `@ecc/core/server` (`packages/core/src/server`). Run package commands against `@ecc/core`. Server rendering is `@ecc/core/render`.
+
+- [x] **Phase 8 bulk import (2026-12-13).** Verified 249 sections and 240 corpses with matching CIDs, including six losslessly compacted legacy drawings. No changes on repeat. The importer publishes sections first and uses their returned CIDs in corpse references. Rebuild decodes the same blobs through `ingestSection` without republishing.
+- [ ] **Before cutover:** deploy the compact decoder before rebuilding, check the signed-in admin UI and follow Stage 4 of the [runbook](phase-8-import-runbook.md) at the owner's signal.
 
 - [x] Phase 0: owner inputs listed above; waiting on the owner to start the loom agent.
 - [x] Phase 1: worktree `../exquisite-corpse-loom` on `loom`, cut from `2027` at `1ab1b55`; baseline green.

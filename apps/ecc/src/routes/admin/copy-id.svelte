@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   type Props = {
     id: string;
     /** Adds an adjacent button that opens the item. */
@@ -35,7 +36,7 @@
     if (event.key === "Enter") event.stopPropagation();
   }
 
-  $effect(() => () => clearTimeout(timer));
+  onDestroy(() => clearTimeout(timer));
 </script>
 
 <span class="copy-id">

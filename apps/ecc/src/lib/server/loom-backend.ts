@@ -24,7 +24,7 @@ import {
   type LoomBackend,
   type LoomClient,
   type PoolDatabase,
-} from "@ecc/loom";
+} from "@ecc/core/server";
 
 export const APP_HANDLE = process.env.ECC_SERVICE_HANDLE ?? "exquisitecorpse.club";
 export const APP_DID = process.env.ECC_SERVICE_DID ?? DEFAULT_APP_DID;

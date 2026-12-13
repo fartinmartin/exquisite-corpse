@@ -1,6 +1,6 @@
 <script lang="ts">
   import { logout } from "#lib/auth.remote.ts";
-  import SignIn from "#lib/fresh/sign-in.svelte";
+  import SignIn from "#lib/auth/sign-in.svelte";
 
   type Props = {
     /** The DID of a signed-in account that isn't on the allowlist; null for a guest. */

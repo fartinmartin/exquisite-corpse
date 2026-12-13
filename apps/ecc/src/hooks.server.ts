@@ -1,14 +1,19 @@
 import { redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { joyful } from "joyful";
-import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/state.svelte.ts";
+import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/guest.ts";
 import { isAdmin } from "#lib/server/admin.ts";
 import { getLoom } from "#lib/server/loom.ts";
 import { getSiteState } from "#lib/server/site-mode.ts";
 import { closedPage } from "#lib/server/closed-page.ts";
 
 /** Pages whose HTML is the same for every visitor. */
-const PUBLIC_ROUTES = new Set(["/gallery", "/@[handle]/[rkey]", "/@[handle]", "/corpse/[rkey]"]);
+const PUBLIC_ROUTES = new Set([
+  "/(site)/gallery",
+  "/(site)/@[handle]/[rkey]",
+  "/(site)/@[handle]",
+  "/(site)/corpse/[rkey]",
+]);
 
 /** Remote queries (`/_app/remote/<hash>/<name>`) whose results are the same for every visitor. */
 const PUBLIC_QUERIES = new Set(["listGallery", "getSection", "getCorpse", "getArtist"]);
@@ -94,7 +99,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   // The draw page shows this as the default artist name. Other pages don't
   // need it, and skipping Set-Cookie there keeps them cacheable. The guest
   // token for likes is issued by `toggleLike`.
-  if (event.route.id === "/draw" && !event.cookies.get(GUEST_HANDLE_COOKIE)) {
+  if (event.route.id === "/(site)/draw" && !event.cookies.get(GUEST_HANDLE_COOKIE)) {
     event.cookies.set(GUEST_HANDLE_COOKIE, joyful({ segments: 2, separator: "-" }), {
       ...COOKIE_OPTIONS,
       httpOnly: false, // readable client-side for display

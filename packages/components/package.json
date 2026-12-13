@@ -1,0 +1,42 @@
+{
+  "name": "@ecc/components",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/lib/index.ts",
+    "./css": {
+      "types": "./src/lib/css/index.d.ts",
+      "default": "./src/lib/css/index.css"
+    },
+    "./arrow": "./src/lib/arrow/index.ts",
+    "./button": "./src/lib/button/index.ts",
+    "./circled": "./src/lib/circled/index.ts",
+    "./combobox": "./src/lib/combobox/index.ts",
+    "./corpse-sheet": "./src/lib/corpse-sheet/index.ts",
+    "./doodle-field": "./src/lib/doodle-field/index.ts",
+    "./menu": "./src/lib/menu/index.ts",
+    "./swap": "./src/lib/swap/index.ts"
+  },
+  "scripts": {
+    "prepare": "svelte-kit sync",
+    "dev": "vp dev",
+    "tokens": "node scripts/tokens.ts",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@ecc/core": "workspace:*",
+    "melt": "^0.44.0"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "@types/node": "^25.9.12"
+  }
+}

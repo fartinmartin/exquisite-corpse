@@ -1,7 +1,7 @@
 export * as Plan from "./plan.js";
 
 import { cidForBlob } from "@loom-sdk/app";
-import { SECTION_TYPES, type Ref, type SectionType } from "@ecc/loom";
+import { SECTION_TYPES, type Ref, type SectionType } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Convert } from "./convert.js";
 

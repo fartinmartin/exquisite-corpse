@@ -10,24 +10,43 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./shapes": {
+      "types": "./dist/shapes.d.ts",
+      "import": "./dist/shapes.js"
+    },
     "./browser": {
       "types": "./dist/browser.d.ts",
       "import": "./dist/browser.js"
+    },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "import": "./dist/server/index.js"
+    },
+    "./render": {
+      "types": "./dist/render.d.ts",
+      "import": "./dist/render.js"
     }
   },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "vp test run"
   },
   "dependencies": {
+    "@atproto/oauth-client-node": "0.5.24",
     "@ecc/lexicons": "workspace:*",
     "@fartinmartin/canvas-paint": "^1.2.0",
-    "errore": "^0.14.1"
+    "@loom-sdk/app": "0.1.0-alpha.3",
+    "errore": "^0.14.1",
+    "valibot": "^1.5.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@loom-sdk/atproto": "0.1.0-alpha.3",
     "@napi-rs/canvas": "^1.2.1",
-    "@types/node": "^25.9.12",
-    "typescript": "^6.0.3"
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3",
+    "vite-plus": "catalog:"
   }
 }

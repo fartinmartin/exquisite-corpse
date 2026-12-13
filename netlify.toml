@@ -4,10 +4,10 @@ command = "pnpm build"
 publish = "build"
 # Runs from `base`. Exit 0 skips the build. Netlify's default only watches
 # `base`, which would miss changes to the workspace packages the app imports.
-ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../packages/loom ../../packages/core ../../packages/lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
+ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../../packages/components ../../packages/core ../../packages/lexicons ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../netlify.toml"
 
 [build.environment]
-# loom needs Node ^24.11 || >=26 (its `engines`); `@ecc/loom` installs
+# loom needs Node ^24.11 || >=26 (its `engines`); `@ecc/core` installs
 # `@loom-sdk/*` from npm.
 NODE_VERSION = "24"
 

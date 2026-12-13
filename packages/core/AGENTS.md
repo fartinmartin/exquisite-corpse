@@ -1,22 +1,20 @@
-# @ecc/core — shared domain, no environment
+# @ecc/core — shared domain and runtime entries
 
-Canvas composition and server-side image rendering. Compiles
-to `dist/` (NodeNext ESM); build with `pnpm --filter @ecc/core build` (the app's
-build does it too).
+Build with `pnpm --filter @ecc/core build` after building `@ecc/lexicons`. NodeNext emits `dist/` including `server/`. The app's build does both in order.
 
-Nothing here imports `$app/*`, `@netlify/*`, `file`/`document` globals at module
-scope, or a native module. That is what makes it usable from the app, from
-scripts, and from the frozen atproto branch if that comes back.
+Keep the root browser-safe. Loom, Postgres, PDS and OAuth code stays under `@ecc/core/server` (see `src/server/AGENTS.md`). The app and scripts own platform configuration.
 
 ## Layout
 
 ```
 src/
-  index.ts   exports * as Compose, Thumb, Og, Admin
+  index.ts   Shapes and lexicon types
+  shapes.ts  shared measurements, palette, swatches and motion
+  server/    @ecc/core/server
+  render.ts  @ecc/core/render exports Compose, Thumb and Og
   compose.ts stack(), THUMB_WIDTH, OG_WIDTH/OG_HEIGHT, OgImage
   thumb.ts   Thumb.renderThumb(drawings, { key, createCanvas }) → WebP bytes
   og.ts      Og.renderOg(drawings, { key, createCanvas }) → JPEG bytes
-  admin.ts   Admin.SESSION_MS / signAdminToken / verifyAdminToken / checkPassword
   browser.ts (subpath @ecc/core/browser) renderDrawing, replay, blit, drawingsToPng
 ```
 
@@ -36,14 +34,6 @@ SSR build, and a `document` reference breaks the server.
 
 Returned as values, colocated with the code: `Thumb.RenderError` and
 `Og.OgRenderError` wrap the cause and are reported by the route that renders.
-`Admin` returns booleans; callers turn them into 401s.
-
-## Admin tokens
-
-`signAdminToken`/`verifyAdminToken` take the secret as an argument (never read
-`process.env` here). The token is `<issued ms>.<hmac-sha256>`, valid for
-`SESSION_MS` (a day). `checkPassword` compares HMACs, not raw strings, so the
-comparison is constant-time over equal-length buffers.
 
 ## Browser entry
 

@@ -1,5 +1,5 @@
 import { json } from "@sveltejs/kit";
-import { clientMetadata } from "@ecc/loom";
+import { clientMetadata } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
 import type { RequestHandler } from "./$types";
 

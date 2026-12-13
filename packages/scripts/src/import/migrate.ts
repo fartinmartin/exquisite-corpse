@@ -1,6 +1,6 @@
 export * as Migrate from "./migrate.js";
 
-import type { LoomClient } from "@ecc/loom";
+import type { LoomClient } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Budget } from "./budget.js";
 import { Config } from "./config.js";
