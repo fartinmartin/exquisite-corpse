@@ -4,7 +4,6 @@ import { Shapes } from "@ecc/core";
 export const file = new URL("../src/lib/css/tokens.css", import.meta.url);
 const values = {
   ...Shapes.palette,
-  ...Shapes.motion,
   "section-aspect": `${Shapes.SECTION_ASPECT} / 1`,
   "card-width": `${Shapes.CARD_WIDTH}px`,
 };

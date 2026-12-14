@@ -37,6 +37,7 @@ The local harness `VIVARIUM_URL=http://localhost:59639 python3 ~/ecc-refactor/ch
 - **2026-12-13** — scope context to the owner. The viewer spans routes; a drawing belongs to the draw subtree. The account menu needs no shared context. Keep `learned`, `hand`, `toss` and doodle settings as small client-only closures.
 - **2026-12-13** — use Melt Popover for the menu. Keep the existing free-text combobox navigation: Enter submits a handle when no suggestion is highlighted, and Escape dismisses suggestions before the outer form. Search and caching stay in ECC.
 - **2026-12-13** — `Shapes` comes from the browser-safe `@ecc/core` root. The `/browser`, `/render`, and `/server` entries keep the canvas and Loom runtime boundaries. `Sections.tryDraw` gives the app typed input errors without changing Loom's rollback behavior.
+- **2026-12-13** — Define CSS-only motion in the component kit's `base.css`. Generate `tokens.css` only from values shared with TypeScript consumers.
 
 ## Open questions
 

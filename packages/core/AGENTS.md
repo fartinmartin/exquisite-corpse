@@ -9,7 +9,7 @@ Keep the root browser-safe. Loom, Postgres, PDS and OAuth code stays under `@ecc
 ```
 src/
   index.ts   @ecc/core exports Shapes and lexicon types
-  shapes.ts  shared measurements, palette, swatches and motion
+  shapes.ts  shared measurements, palette and drawing swatches
   server/    @ecc/core/server
   render.ts  @ecc/core/render exports Compose, Thumb and Og
   compose.ts Compose.stack(), panel types and tombstones
