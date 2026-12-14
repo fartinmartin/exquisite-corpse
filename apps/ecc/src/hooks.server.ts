@@ -42,9 +42,9 @@ function allowFraming(response: Response): Response {
 }
 
 /**
- * Always reachable, whatever the mode: admin (to reopen), the budget hook and
- * thumbs. Signed-in admins bypass the gate entirely, so they can check the
- * site while it's closed.
+ * Always reachable, whatever the mode: admin and its OAuth endpoints (to
+ * reopen), the budget hook and thumbs. Signed-in admins bypass the gate
+ * entirely, so they can check the site while it's closed.
  *
  * Goes by the requested URL, not `event.url`: for remote calls SvelteKit sets
  * that to the calling page, from a header the client controls.
@@ -53,9 +53,10 @@ async function isExempt(event: Parameters<Handle>[0]["event"]): Promise<boolean>
   const { pathname } = new URL(event.request.url);
   return (
     pathname.startsWith("/admin") ||
+    pathname === "/oauth-client-metadata.json" ||
+    pathname === "/oauth/callback" ||
     pathname === "/api/budget" ||
     pathname.startsWith("/thumbs/") ||
-    // A closed site can't be signed in to; an admin signs in on /admin and is then let through.
     (await isAdmin(event.cookies))
   );
 }

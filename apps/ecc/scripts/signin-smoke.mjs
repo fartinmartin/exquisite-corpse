@@ -218,6 +218,7 @@ const ids = {
   gallery: await hash("routes/(site)/gallery/gallery.remote.ts", "listGallery"),
   summaries: await hash("routes/admin/admin.remote.ts", "summaries"),
   recent: await hash("routes/admin/admin.remote.ts", "recentActions"),
+  setSiteMode: await hash("routes/admin/admin.remote.ts", "setSiteMode"),
   setHidden: await hash("routes/admin/browse/browse.remote.ts", "setHidden"),
 };
 
@@ -432,6 +433,41 @@ if (saved.data) {
     first.data?.did === ADMIN_DID,
     JSON.stringify(first.data),
   );
+}
+
+// A fresh browser must be able to sign in and reopen a closed site.
+const closed = await remote(admin, ids.setSiteMode, "closed", "command");
+check("admin closes the site", closed.data?.mode === "closed", JSON.stringify(closed));
+try {
+  check("guest sees the holding page", (await http(guest, "/gallery")).status === 503);
+  check("signed-in non-admin remains gated", (await http(other, "/gallery")).status === 503);
+  check(
+    "non-admin cannot reopen the site",
+    (await remote(other, ids.setSiteMode, "open", "command")).status === 503,
+  );
+  const metadata = await http(guest, "/oauth-client-metadata.json");
+  check(
+    "OAuth metadata is public while closed",
+    metadata.ok && typeof (await metadata.json()).client_id === "string",
+  );
+  check(
+    "OAuth callback still requires a browser binding while closed",
+    (await http(guest, "/oauth/callback")).status === 400,
+  );
+  check(
+    "OAuth exception does not cover neighboring paths",
+    (await http(guest, "/oauth/callback-extra")).status === 503 &&
+      (await http(guest, "/oauth-client-metadata.json-extra")).status === 503,
+  );
+  const recovery = new Jar();
+  const signedIn = await signIn(recovery, ADMIN_HANDLE, ADMIN_HANDLE, "/admin");
+  check("fresh admin signs in while closed", signedIn.landed, JSON.stringify(signedIn));
+  const reopened = await remote(recovery, ids.setSiteMode, "open", "command");
+  check("fresh admin reopens the site", reopened.data?.mode === "open", JSON.stringify(reopened));
+  check("guest can browse after reopening", (await http(guest, "/gallery")).status === 200);
+} finally {
+  if ((await http(guest, "/gallery")).status === 503)
+    await remote(admin, ids.setSiteMode, "open", "command");
 }
 
 // sign out revokes
