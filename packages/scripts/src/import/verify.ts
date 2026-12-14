@@ -1,8 +1,7 @@
 export * as Verify from "./verify.js";
 
 import { LegacyBlob } from "@ecc/lexicons";
-import { SECTION_TYPES, CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
-import type { LoomClient } from "@ecc/core/server";
+import { type Client, Collections } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Plan } from "./plan.js";
 import { Run } from "./run.js";
@@ -15,7 +14,7 @@ import { Run } from "./run.js";
  */
 
 export interface Deps {
-  readonly client: Pick<LoomClient, "Import" | "Sections" | "Corpses">;
+  readonly client: Pick<Client.Instance, "Import" | "Sections" | "Corpses">;
   readonly appDid: string;
   /** The club's PDS: public reads only (`listRecords`, `getRecord`, `getBlob`). */
   readonly service: string;
@@ -136,8 +135,8 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
   const corpseUris = corpses.map(({ candidate }) => candidate.uri);
 
   const [repoSections, repoCorpses] = await Promise.all([
-    listAll(deps, SECTION_COLLECTION),
-    listAll(deps, CORPSE_COLLECTION),
+    listAll(deps, Collections.SECTION_COLLECTION),
+    listAll(deps, Collections.CORPSE_COLLECTION),
   ]);
   const repoCid = new Map([...repoSections, ...repoCorpses].map((entry) => [entry.uri, entry.cid]));
 
@@ -266,7 +265,7 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
         if (row === null) problems.push("no index row");
         const value = record.value as Record<string, { uri: string; cid: string } | string>;
         const tombstoned = new Set(expected.tombstones.map((tombstone) => tombstone.type));
-        for (const type of SECTION_TYPES) {
+        for (const type of Collections.SECTION_TYPES) {
           const ref = value[type] as { uri: string; cid: string };
           const target = await getRecord(deps, ref.uri);
           if (tombstoned.has(type)) {

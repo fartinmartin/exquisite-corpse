@@ -1,10 +1,4 @@
-import {
-  createClient,
-  createPostgresBackend,
-  CORPSE_COLLECTION,
-  SECTION_COLLECTION,
-  type LoomClient,
-} from "@ecc/core/server";
+import { Backend, Client, Collections } from "@ecc/core/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Migrate } from "../../src/import/migrate.js";
 import { APP, syntheticArchive, withDelta } from "../support/archive.js";
@@ -21,7 +15,7 @@ async function boot(database?: Awaited<ReturnType<typeof openPglite>>) {
   const pg = database ?? (await openPglite());
   if (database === undefined) open.push(pg);
   const club = clubRepo();
-  const env = await createPostgresBackend({
+  const env = await Backend.createPostgres({
     appDid: APP,
     db: pg.db,
     auth: { authenticate: async () => ({ did: APP as never }) },
@@ -35,7 +29,7 @@ async function boot(database?: Awaited<ReturnType<typeof openPglite>>) {
     },
     appRepo: club.appRepo,
   });
-  return { pg, club, client: createClient(env.backend, { appDid: APP }) as LoomClient };
+  return { pg, club, client: Client.create(env.backend, { appDid: APP }) as Client.Instance };
 }
 
 const run = (env: Awaited<ReturnType<typeof boot>>, archive = syntheticArchive()) =>
@@ -55,10 +49,12 @@ describe("the import on Postgres (PGlite)", () => {
     expect(first.counts.section.created).toBe(12);
     expect(first.counts.corpse.created).toBe(7);
     expect(first.counts.audit.created).toBe(5);
-    expect(env.club.repo.records.filter((r) => r.collection === SECTION_COLLECTION)).toHaveLength(
-      12,
-    );
-    expect(env.club.repo.records.filter((r) => r.collection === CORPSE_COLLECTION)).toHaveLength(7);
+    expect(
+      env.club.repo.records.filter((r) => r.collection === Collections.SECTION_COLLECTION),
+    ).toHaveLength(12);
+    expect(
+      env.club.repo.records.filter((r) => r.collection === Collections.CORPSE_COLLECTION),
+    ).toHaveLength(7);
 
     const again = await run(env);
     expect(again.writes).toBe(0);

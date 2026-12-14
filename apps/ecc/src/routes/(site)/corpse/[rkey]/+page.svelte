@@ -3,7 +3,7 @@
   import Seo from "#lib/seo.svelte";
   import type { SectionType } from "#lib/types.ts";
   import CorpseView from "#lib/corpse/corpse-view.svelte";
-  import { getCorpse } from "#lib/corpses.remote.ts";
+  import { getCorpse } from "#lib/corpse/corpses.remote.ts";
   import { ogImage } from "#lib/thumbs.ts";
 
   const TYPES: SectionType[] = ["top", "mid", "bot"];

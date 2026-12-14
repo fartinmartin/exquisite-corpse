@@ -3,12 +3,12 @@ import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { joyful } from "joyful";
 import { DrawingDataSchema, SectionTypeSchema, type DrawingData } from "@ecc/lexicons";
-import { CORPSE_COLLECTION, DrawingTooLargeError, SiblingSectionError } from "@ecc/core/server";
+import { Client, Collections } from "@ecc/core/server";
 import type { SectionType } from "#lib/types.ts";
-import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/guest.ts";
+import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/auth/guest.ts";
 import { requireWritable } from "#lib/server/writable.ts";
 import { APP_DID, appUri, getLoom } from "#lib/server/loom.ts";
-import { getActor } from "#lib/server/session.ts";
+import { getActor } from "#lib/auth/session.server.ts";
 
 const SIBLING_TYPES: Record<SectionType, SectionType[]> = {
   top: ["mid", "bot"],
@@ -76,20 +76,16 @@ export const saveDrawing = command(SaveInput, async (input) => {
     : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";
 
   const { client } = await getLoom();
-  let saved;
-  try {
-    saved = await client.Sections.draw(actor?.did ?? APP_DID, {
-      type: input.type,
-      title: input.title,
-      artist,
-      drawingJson: JSON.stringify(input.drawing),
-      siblings: input.siblings,
-    });
-  } catch (cause) {
-    if (cause instanceof SiblingSectionError) error(400, cause.message);
-    if (cause instanceof DrawingTooLargeError) error(413, cause.message);
-    throw cause;
-  }
+  const saved = await client.Sections.tryDraw(actor?.did ?? APP_DID, {
+    type: input.type,
+    title: input.title,
+    artist,
+    drawingJson: JSON.stringify(input.drawing),
+    siblings: input.siblings,
+  });
+  if (saved instanceof Client.SiblingSectionError)
+    error(400, "one of the other sections is missing. start over?");
+  if (saved instanceof Client.DrawingTooLargeError) error(413, saved.message);
   const { section, corpse } = saved;
 
   // Remember a typed artist name as the default for this visitor's next drawing.
@@ -101,6 +97,6 @@ export const saveDrawing = command(SaveInput, async (input) => {
     corpseId: corpse.rkey,
     sectionId: section.rkey,
     sectionUri: section.uri,
-    corpseUri: appUri(CORPSE_COLLECTION, corpse.rkey),
+    corpseUri: appUri(Collections.CORPSE_COLLECTION, corpse.rkey),
   };
 });

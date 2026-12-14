@@ -1,3 +1,5 @@
+export * as Model from "./model.js";
+
 import { defineApp, defineTable, v, type Row } from "@loom-sdk/app";
 
 /**

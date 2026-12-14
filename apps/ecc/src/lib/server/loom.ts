@@ -1,4 +1,4 @@
-import { didOf, handleOf } from "@ecc/core/server";
+import { OAuth } from "@ecc/core/server";
 import { APP_DID, APP_HANDLE, identity, openBackend, type AppLoom } from "./loom-backend.ts";
 
 export { APP_DID, APP_HANDLE, type AppLoom };
@@ -24,7 +24,7 @@ export async function warmHandles(dids: Iterable<string>): Promise<void> {
     [...new Set(dids)]
       .filter((did) => !handles.has(did))
       .map(async (did) => {
-        const handle = await handleOf(identity, did);
+        const handle = await OAuth.handleOf(identity, did);
         // An unresolved DID is not remembered, so a later request tries again.
         if (handle !== did) handles.set(did, handle);
       }),
@@ -39,7 +39,7 @@ export function handleForDid(did: string): string {
 /** Resolve a route's handle segment: the app's, a DID, or any handle that resolves (L9). */
 export async function didForHandle(handle: string): Promise<string | null> {
   if (handle === APP_HANDLE) return APP_DID;
-  const did = await didOf(identity, handle);
+  const did = await OAuth.didOf(identity, handle);
   if (did !== null && !handle.startsWith("did:")) handles.set(did, handle);
   return did;
 }

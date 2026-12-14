@@ -13,14 +13,14 @@
 //
 // This file stays outside `src/` so SvelteKit's adapter does not touch it;
 // Netlify picks it up from `netlify/functions` under the site's base directory.
-import { databaseUrl } from "@ecc/core/server";
+import { Backend } from "@ecc/core/server";
 import { openBackend } from "../../src/lib/server/loom-backend.ts";
 
 /** A backend per warm instance, so a busy minute does not reconnect. */
 let pending: ReturnType<typeof openBackend> | undefined;
 
 export default async function flush(): Promise<Response> {
-  if (databaseUrl(process.env) === undefined) {
+  if (Backend.databaseUrl(process.env) === undefined) {
     // The memory store has no durable outbox to drain.
     return Response.json({ flushed: false, reason: "no database configured" });
   }

@@ -8,14 +8,7 @@ import {
   type RepoResolver,
 } from "@loom-sdk/app";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import {
-  createClient,
-  createOAuth,
-  createPostgresBackend,
-  fixtureDrawing,
-  oauthConfigFromEnv,
-  rebuildIndex,
-} from "../src/server/index.js";
+import { Backend, Client, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
 import { openPglite } from "./support/pglite.js";
 
@@ -24,7 +17,7 @@ const ARTIST = "did:plc:artistexquisitecorpse00";
 const ADMIN = "did:plc:adminexquisitecorpse000";
 
 const drawing = (type: "top" | "mid" | "bot", seed: number) =>
-  JSON.stringify(fixtureDrawing(type, seed));
+  JSON.stringify(Fixtures.drawing(type, seed));
 
 /** Repos stand in for the PDSs: the index is the part under test, and it is on Postgres. */
 function repos() {
@@ -53,19 +46,19 @@ async function setup(database?: Awaited<ReturnType<typeof openPglite>>) {
   const pg = database ?? (await openPglite());
   if (database === undefined) open.push(pg);
   const stores = repos();
-  const oauth = createOAuth({
-    ...oauthConfigFromEnv({}),
+  const oauth = OAuth.create({
+    ...OAuth.configFromEnv({}),
     db: pg.db,
     secret: "a test secret, not used anywhere",
   });
-  const env = await createPostgresBackend({
+  const env = await Backend.createPostgres({
     appDid: APP,
     db: pg.db,
     auth: oauth,
     personal: stores.personal,
     appRepo: stores.appRepo,
   });
-  return { pg, stores, oauth, env, client: createClient(env.backend, { appDid: APP }) };
+  return { pg, stores, oauth, env, client: Client.create(env.backend, { appDid: APP }) };
 }
 
 describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () => {
@@ -132,7 +125,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     });
     expect((await client.Sections.list({ includeHidden: true })).items).toEqual([]);
 
-    const report = await rebuildIndex({
+    const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
       appRepo: stores.appRepo,

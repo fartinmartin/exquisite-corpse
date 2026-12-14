@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { logout } from "#lib/auth.remote.ts";
+  import { logout } from "#lib/auth/auth.remote.ts";
   import SignIn from "#lib/auth/sign-in.svelte";
 
   type Props = {

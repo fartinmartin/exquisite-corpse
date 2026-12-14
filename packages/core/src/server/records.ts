@@ -1,14 +1,16 @@
+export * as Records from "./records.js";
+
 import { assertValidRecord, cidForBlob, cidForRecord, strongRefLexicon } from "@loom-sdk/app";
 import corpse from "@ecc/lexicons/generated/club.exquisitecorpse.corpse.json" with { type: "json" };
 import like from "@ecc/lexicons/generated/club.exquisitecorpse.like.json" with { type: "json" };
 import section from "@ecc/lexicons/generated/club.exquisitecorpse.section.json" with { type: "json" };
-import { CORPSE_COLLECTION, LIKE_COLLECTION, SECTION_COLLECTION } from "./constants.js";
+import { Collections } from "./collections.js";
 
 /** The published lexicon per collection; the publish calls pass these so the repo write path validates. */
 export const RECORD_LEXICONS: Record<string, unknown> = {
-  [SECTION_COLLECTION]: section,
-  [CORPSE_COLLECTION]: corpse,
-  [LIKE_COLLECTION]: like,
+  [Collections.SECTION_COLLECTION]: section,
+  [Collections.CORPSE_COLLECTION]: corpse,
+  [Collections.LIKE_COLLECTION]: like,
 };
 
 /**
@@ -51,7 +53,7 @@ export interface DrawingBlob {
 /** The section record for a drawing blob. One shape for draws, the import and the expected CID. */
 export function sectionRecord(input: SectionRecordInput, drawing: unknown) {
   return {
-    $type: SECTION_COLLECTION,
+    $type: Collections.SECTION_COLLECTION,
     type: input.type,
     title: input.title,
     ...(input.artist === "" ? {} : { artist: input.artist }),
@@ -70,7 +72,7 @@ export interface CorpseRecordInput {
 
 export function corpseRecord(input: CorpseRecordInput) {
   return {
-    $type: CORPSE_COLLECTION,
+    $type: Collections.CORPSE_COLLECTION,
     top: { uri: input.top.uri, cid: input.top.cid },
     mid: { uri: input.mid.uri, cid: input.mid.cid },
     bot: { uri: input.bot.uri, cid: input.bot.cid },

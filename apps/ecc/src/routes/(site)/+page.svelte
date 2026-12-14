@@ -2,7 +2,8 @@
   import { page } from "$app/state";
   import Seo from "#lib/seo.svelte";
   import CorpseView from "#lib/corpse/corpse-view.svelte";
-  import { getCorpse, randomCorpse } from "#lib/corpses.remote.ts";
+  import { getCorpse } from "#lib/corpse/corpses.remote.ts";
+  import { randomCorpse } from "./home.remote.ts";
 
   // Home: a random corpse, in the same view as its own page. A reload deals
   // a new one; coming back after "another" shows the one you left (see CorpseView).

@@ -1,4 +1,4 @@
-import { getActor } from "#lib/server/session.ts";
+import { getActor } from "#lib/auth/session.server.ts";
 import { adminDids } from "#lib/server/admin.ts";
 import type { LayoutServerLoad } from "./$types";
 

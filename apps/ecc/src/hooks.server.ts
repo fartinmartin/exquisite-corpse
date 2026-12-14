@@ -1,7 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { joyful } from "joyful";
-import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/draw/guest.ts";
+import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/auth/guest.ts";
 import { isAdmin } from "#lib/server/admin.ts";
 import { getLoom } from "#lib/server/loom.ts";
 import { getSiteState } from "#lib/server/site-mode.ts";

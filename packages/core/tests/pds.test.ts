@@ -1,22 +1,13 @@
 import { actorFromCookies } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  CORPSE_COLLECTION,
-  LIKE_COLLECTION,
-  ECC_SESSION_COOKIE,
-  SECTION_COLLECTION,
-  RepoRequestError,
-  appPasswordSession,
-  assertValidEccRecord,
-  appPdsRepo,
-  createClient,
-  createMemoryBackend,
-  createOAuth,
-  fixtureDrawing,
-  loopbackConfig,
-  personalRepos,
-  publishLexicons,
-  rebuildIndex,
+  Backend,
+  Client,
+  Collections,
+  Fixtures,
+  OAuth,
+  Pds,
+  Records,
 } from "../src/server/index.js";
 import {
   VIVARIUM_URL,
@@ -44,14 +35,14 @@ describe("the app credential", () => {
           headers: { "content-type": "application/json" },
         },
       );
-    const token = appPasswordSession({
+    const token = Pds.appPasswordSession({
       service: "https://pds.test",
       identifier: "app.test",
       password: "wrong",
       fetch: fetchStub,
     });
     const error = await token().catch((cause: unknown) => cause);
-    expect(error).toBeInstanceOf(RepoRequestError);
+    expect(error).toBeInstanceOf(Pds.RepoRequestError);
     expect(error).toMatchObject({ kind: "xrpc", status: 401, error: "AuthenticationRequired" });
   });
 });
@@ -62,26 +53,30 @@ describe.skipIf(VIVARIUM_URL === undefined)(
   () => {
     async function setup() {
       const appAccount = await createAccount(`app${unique()}`);
-      const oauth = createOAuth({ ...loopbackConfig(), development: true, fetch: vivariumFetch });
-      const appRepo = appPdsRepo({
+      const oauth = OAuth.create({
+        ...OAuth.loopbackConfig(),
+        development: true,
+        fetch: vivariumFetch,
+      });
+      const appRepo = Pds.appRepo({
         service: VIVARIUM_URL!,
-        token: appPasswordSession({
+        token: Pds.appPasswordSession({
           service: VIVARIUM_URL!,
           identifier: appAccount.handle,
           password: "vivarium",
         }),
       });
-      const env = await createMemoryBackend({
+      const env = await Backend.createMemory({
         appDid: appAccount.did,
         auth: oauth,
-        personal: personalRepos(oauth),
+        personal: OAuth.personalRepos(oauth),
         appRepo,
       });
-      const client = createClient(env.backend, { appDid: appAccount.did });
+      const client = Client.create(env.backend, { appDid: appAccount.did });
       return { appAccount, oauth, appRepo, env, client };
     }
 
-    async function signIn(oauth: ReturnType<typeof createOAuth>, label: string) {
+    async function signIn(oauth: ReturnType<typeof OAuth.create>, label: string) {
       const account = await createAccount(`${label}${unique()}`);
       const url = await oauth.authorize(account.handle, { binding: BINDING });
       if (url instanceof Error) throw url;
@@ -104,10 +99,10 @@ describe.skipIf(VIVARIUM_URL === undefined)(
     };
     const rkeyOf = (uri: string) => uri.split("/").pop()!;
     const draw = (type: "top" | "mid" | "bot", seed: number) =>
-      JSON.stringify(fixtureDrawing(type, seed));
+      JSON.stringify(Fixtures.drawing(type, seed));
 
     /** The record-derived columns of every row, the part a rebuild must reproduce. */
-    async function snapshot(client: ReturnType<typeof createClient>) {
+    async function snapshot(client: ReturnType<typeof Client.create>) {
       const sections = (await client.Sections.list({ limit: 1000, includeHidden: true })).items.map(
         (s) => ({
           uri: s.uri,
@@ -136,9 +131,13 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       const { appAccount, oauth, appRepo, env, client } = await setup();
 
       // 1. the lexicons are records in the app repo
-      const lexicons = await publishLexicons(appRepo, appAccount.did);
+      const lexicons = await Pds.publishLexicons(appRepo, appAccount.did);
       expect(lexicons).toHaveLength(3);
-      for (const id of [SECTION_COLLECTION, CORPSE_COLLECTION, LIKE_COLLECTION]) {
+      for (const id of [
+        Collections.SECTION_COLLECTION,
+        Collections.CORPSE_COLLECTION,
+        Collections.LIKE_COLLECTION,
+      ]) {
         expect((await record(appAccount.did, "com.atproto.lexicon.schema", id))?.value.id).toBe(id);
       }
 
@@ -149,19 +148,35 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         artist: "Gus",
         drawingJson: draw("top", 1),
       });
-      const guestRecord = (await record(appAccount.did, SECTION_COLLECTION, guest.section.rkey))!;
+      const guestRecord = (await record(
+        appAccount.did,
+        Collections.SECTION_COLLECTION,
+        guest.section.rkey,
+      ))!;
       expect(guestRecord.cid).toBe(guest.section.cid);
-      expect(() => assertValidEccRecord(SECTION_COLLECTION, guestRecord.value)).not.toThrow();
+      expect(() =>
+        Records.assertValidEccRecord(Collections.SECTION_COLLECTION, guestRecord.value),
+      ).not.toThrow();
       const blob = await fetch(
         `${VIVARIUM_URL}/xrpc/com.atproto.sync.getBlob?${new URLSearchParams({ did: appAccount.did, cid: guestRecord.value.drawing.ref.$link })}`,
       );
       expect(blob.ok).toBe(true);
       expect(JSON.parse(await blob.text())).toEqual(JSON.parse(draw("top", 1)));
-      const corpseRecord = (await record(appAccount.did, CORPSE_COLLECTION, guest.corpse.rkey))!;
-      expect(() => assertValidEccRecord(CORPSE_COLLECTION, corpseRecord.value)).not.toThrow();
+      const corpseRecord = (await record(
+        appAccount.did,
+        Collections.CORPSE_COLLECTION,
+        guest.corpse.rkey,
+      ))!;
+      expect(() =>
+        Records.assertValidEccRecord(Collections.CORPSE_COLLECTION, corpseRecord.value),
+      ).not.toThrow();
       for (const section of ["top", "mid", "bot"] as const) {
         const ref = corpseRecord.value[section] as { uri: string; cid: string };
-        const target = await record(ref.uri.split("/")[2]!, SECTION_COLLECTION, rkeyOf(ref.uri));
+        const target = await record(
+          ref.uri.split("/")[2]!,
+          Collections.SECTION_COLLECTION,
+          rkeyOf(ref.uri),
+        );
         expect(target?.cid).toBe(ref.cid);
       }
 
@@ -169,8 +184,8 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       const { account, sessionId } = await signIn(oauth, "artist");
       const actor = await actorFromCookies(
         env.backend,
-        `${ECC_SESSION_COOKIE}=${sessionId}`,
-        ECC_SESSION_COOKIE,
+        `${OAuth.SESSION_COOKIE}=${sessionId}`,
+        OAuth.SESSION_COOKIE,
       );
       expect(actor?.did).toBe(account.did);
       const own = await client.Sections.draw(account.did, {
@@ -180,13 +195,15 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         drawingJson: draw("mid", 2),
       });
       expect(own.section.did).toBe(account.did);
-      expect((await record(account.did, SECTION_COLLECTION, own.section.rkey))?.cid).toBe(
-        own.section.cid,
-      );
-      expect(await record(appAccount.did, SECTION_COLLECTION, own.section.rkey)).toBeUndefined();
-      expect((await record(appAccount.did, CORPSE_COLLECTION, own.corpse.rkey))?.cid).toBe(
-        own.corpse.cid,
-      );
+      expect(
+        (await record(account.did, Collections.SECTION_COLLECTION, own.section.rkey))?.cid,
+      ).toBe(own.section.cid);
+      expect(
+        await record(appAccount.did, Collections.SECTION_COLLECTION, own.section.rkey),
+      ).toBeUndefined();
+      expect(
+        (await record(appAccount.did, Collections.CORPSE_COLLECTION, own.corpse.rkey))?.cid,
+      ).toBe(own.corpse.cid);
 
       // 4. likes: a record in the liker's repo, gone on unlike
       const liked = await client.Likes.toggle(account.did, guest.section.uri, guest.section.cid);
@@ -196,7 +213,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
           (await (
             await xrpc(
               "GET",
-              `com.atproto.repo.listRecords?${new URLSearchParams({ repo: account.did, collection: LIKE_COLLECTION })}`,
+              `com.atproto.repo.listRecords?${new URLSearchParams({ repo: account.did, collection: Collections.LIKE_COLLECTION })}`,
               undefined,
             )
           ).json()) as { records: unknown[] }
@@ -208,16 +225,22 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       // 5. hide touches no record; delete removes only app records
       const admin = "did:plc:adminexquisitecorpse000";
       await client.Admin.hide(admin, "sections", guest.section.uri);
-      expect(await record(appAccount.did, SECTION_COLLECTION, guest.section.rkey)).toBeDefined();
+      expect(
+        await record(appAccount.did, Collections.SECTION_COLLECTION, guest.section.rkey),
+      ).toBeDefined();
       await client.Admin.unhide(admin, "sections", guest.section.uri);
 
       await client.Admin.remove(admin, "sections", own.section.uri);
-      expect(await record(account.did, SECTION_COLLECTION, own.section.rkey)).toBeDefined();
+      expect(
+        await record(account.did, Collections.SECTION_COLLECTION, own.section.rkey),
+      ).toBeDefined();
       expect(await client.Sections.detail(own.section.uri, true)).toBeNull();
       expect(await client.Admin.deleted()).toContain(own.section.uri);
 
       await client.Admin.remove(admin, "sections", guest.section.uri);
-      expect(await record(appAccount.did, SECTION_COLLECTION, guest.section.rkey)).toBeUndefined();
+      expect(
+        await record(appAccount.did, Collections.SECTION_COLLECTION, guest.section.rkey),
+      ).toBeUndefined();
     });
 
     it("rebuilds the index from the repos, in place and from nothing, and shows tombstones", async () => {
@@ -261,7 +284,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       await client.Admin.hide(admin, "sections", hidden.uri);
 
       // in place: nothing changes, hidden and the like survive
-      const again = await rebuildIndex({
+      const again = await Pds.rebuildIndex({
         client,
         appDid: appAccount.did,
         appRepo,
@@ -277,9 +300,9 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       expect((await client.Likes.state(gone.section.uri, artist.did)).likes).toBe(1);
 
       // from nothing: a new index over the same repos (the artist roll is app data, so it is told)
-      const fresh = await createMemoryBackend({ appDid: appAccount.did, appRepo });
-      const freshClient = createClient(fresh.backend, { appDid: appAccount.did });
-      const rebuilt = await rebuildIndex({
+      const fresh = await Backend.createMemory({ appDid: appAccount.did, appRepo });
+      const freshClient = Client.create(fresh.backend, { appDid: appAccount.did });
+      const rebuilt = await Pds.rebuildIndex({
         client: freshClient,
         appDid: appAccount.did,
         appRepo,
@@ -304,24 +327,28 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         (
           await xrpc("POST", "com.atproto.repo.deleteRecord", token, {
             repo: artist.did,
-            collection: SECTION_COLLECTION,
+            collection: Collections.SECTION_COLLECTION,
             rkey: gone.section.rkey,
           })
         ).ok,
       ).toBe(true);
-      const current = (await record(artist.did, SECTION_COLLECTION, edited.section.rkey))!;
+      const current = (await record(
+        artist.did,
+        Collections.SECTION_COLLECTION,
+        edited.section.rkey,
+      ))!;
       expect(
         (
           await xrpc("POST", "com.atproto.repo.putRecord", token, {
             repo: artist.did,
-            collection: SECTION_COLLECTION,
+            collection: Collections.SECTION_COLLECTION,
             rkey: edited.section.rkey,
             record: { ...current.value, title: "edited elsewhere" },
           })
         ).ok,
       ).toBe(true);
 
-      const after = await rebuildIndex({
+      const after = await Pds.rebuildIndex({
         client,
         appDid: appAccount.did,
         appRepo,
@@ -359,7 +386,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         drawingJson: draw("mid", 5),
       });
       await client.Admin.remove("did:plc:adminexquisitecorpse000", "sections", mine.section.uri);
-      const report = await rebuildIndex({
+      const report = await Pds.rebuildIndex({
         client,
         appDid: appAccount.did,
         appRepo,

@@ -20,6 +20,7 @@ The local harness `VIVARIUM_URL=http://localhost:59639 python3 ~/ecc-refactor/ch
 - [x] **7. ECC-only kit.** `pnpm --filter @ecc/components dev` serves eight demos. CSS and the token drift test live here. The app supplies auth, handle search, doodle state, fold and credits. Demo browser checks and app baseline passed.
 - [x] **8. State pass.** Viewer per root, drawing session per draw page, account menu local. Guarded stale viewer and sibling requests. Verified draft retention through signing and cancelled navigation, undo/redo and reset on leaving.
 - [x] **9. Conventions sweep.** Updated lifecycle cleanup, control states, package docs and smoke assertions. Fixed the landscape drawing header selector. Verified the fixture baseline, eight demos and all 150 tests with Vivarium.
+- [x] **10. Organize route ownership and core domains.** Group OAuth and image routes without changing their URLs. Colocate page-only UI and queries, group shared auth code, and organize core's runtime entries and Loom handlers by domain.
 
 ## Decisions
 
@@ -35,6 +36,7 @@ The local harness `VIVARIUM_URL=http://localhost:59639 python3 ~/ecc-refactor/ch
 - **2026-12-13** — the ECC kit supersedes the proposed permanent `lib/components` home for reusable UI. Components that depend on app context stay in the app even if multiple routes use them.
 - **2026-12-13** — scope context to the owner. The viewer spans routes; a drawing belongs to the draw subtree. The account menu needs no shared context. Keep `learned`, `hand`, `toss` and doodle settings as small client-only closures.
 - **2026-12-13** — use Melt Popover for the menu. Keep the existing free-text combobox navigation: Enter submits a handle when no suggestion is highlighted, and Escape dismisses suggestions before the outer form. Search and caching stay in ECC.
+- **2026-12-13** — `Shapes` comes from the browser-safe `@ecc/core` root. The `/browser`, `/render`, and `/server` entries keep the canvas and Loom runtime boundaries. `Sections.tryDraw` gives the app typed input errors without changing Loom's rollback behavior.
 
 ## Open questions
 

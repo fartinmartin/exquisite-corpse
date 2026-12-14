@@ -1,5 +1,5 @@
 import type { Compose } from "@ecc/core/render";
-import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
+import { Collections } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
 import { imageVersion } from "#lib/thumbs.ts";
 import type { Collection } from "#lib/types.ts";
@@ -24,7 +24,7 @@ export async function renderSource(
   admin: boolean,
 ): Promise<RenderSource | null> {
   const { client } = await getLoom();
-  const uri = `at://${did}/${collection === "sections" ? SECTION_COLLECTION : CORPSE_COLLECTION}/${rkey}`;
+  const uri = `at://${did}/${collection === "sections" ? Collections.SECTION_COLLECTION : Collections.CORPSE_COLLECTION}/${rkey}`;
 
   if (collection === "sections") {
     const section =

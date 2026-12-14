@@ -1,6 +1,8 @@
+export * as Compose from "./compose.js";
+
 import type { CanvasFactory } from "@fartinmartin/canvas-paint/render";
-import { THUMB_WIDTH, SECTION_ASPECT } from "./shapes.js";
-export { THUMB_WIDTH, OG_WIDTH, OG_HEIGHT } from "./shapes.js";
+import type { DrawingData } from "@ecc/lexicons";
+import { Shapes } from "./shapes.js";
 
 /** Anything with a size that `drawImage` accepts: a browser canvas or a server (napi) canvas. */
 type Source = { width: number; height: number };
@@ -11,6 +13,11 @@ export interface OgImage {
   width: number;
   height: number;
 }
+
+/** One section of a corpse for image rendering: a drawing, or a tombstone. */
+export type Panel =
+  | { readonly kind: "drawing"; readonly drawing: DrawingData }
+  | { readonly kind: "tombstone" };
 
 /**
  * Stacks rendered drawings top to bottom, each scaled to `width`, on white.
@@ -28,7 +35,7 @@ export function stack<T extends Source>(
     heights.reduce((sum, height) => sum + height, 0),
   );
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = Shapes.palette.paper;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingQuality = "high";
 
@@ -41,13 +48,8 @@ export function stack<T extends Source>(
   return canvas;
 }
 
-/** One section of a corpse for image rendering: a drawing, or a tombstone. */
-export type Panel =
-  | { readonly kind: "drawing"; readonly drawing: import("@ecc/lexicons").DrawingData }
-  | { readonly kind: "tombstone" };
-
 /** A panel's height at thumb width: the site's 3:1 section. */
-export const PANEL_HEIGHT = Math.round(THUMB_WIDTH / SECTION_ASPECT);
+export const PANEL_HEIGHT = Math.round(Shapes.THUMB_WIDTH / Shapes.SECTION_ASPECT);
 
 /**
  * The tombstone section for thumbs and OG cards: white paper, a dashed margin and
@@ -66,11 +68,11 @@ export function renderTombstone({
   const canvas = createCanvas(width, height) as unknown as HTMLCanvasElement;
   const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D;
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = Shapes.palette.paper;
   ctx.fillRect(0, 0, width, height);
 
   const margin = Math.round(Math.min(width, height) * 0.1);
-  ctx.strokeStyle = "#b9d0f7";
+  ctx.strokeStyle = Shapes.palette["sky-line"];
   ctx.lineWidth = Math.max(2, Math.round(width / 540));
   ctx.setLineDash([10, 7]);
   ctx.strokeRect(margin, margin, width - margin * 2, height - margin * 2);
@@ -82,11 +84,11 @@ export function renderTombstone({
   const small = Math.round(height * 0.12);
   const middle = height / 2;
 
-  ctx.fillStyle = "#6d7690";
+  ctx.fillStyle = Shapes.palette["ink-soft"];
   ctx.font = `${small}px sans-serif`;
   ctx.fillText("this section", width / 2, middle - main * 0.65);
 
-  ctx.fillStyle = "#231f20";
+  ctx.fillStyle = Shapes.palette.ink;
   ctx.font = `600 ${main}px sans-serif`;
   ctx.fillText("is gone", width / 2, middle + main * 0.35);
 

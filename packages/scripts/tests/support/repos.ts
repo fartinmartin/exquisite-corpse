@@ -1,9 +1,4 @@
-import {
-  RepoRequestError,
-  createClient,
-  createMemoryBackend,
-  type LoomClient,
-} from "@ecc/core/server";
+import { Backend, Client, Pds } from "@ecc/core/server";
 import {
   cidForBlob,
   cidForRecord,
@@ -36,7 +31,7 @@ export function clubRepo(): ClubRepo {
           return async (...args: Parameters<MemoryRepo["publish"]>) => {
             club.attempts.publishes += 1;
             if (club.allow <= 0)
-              throw new RepoRequestError("com.atproto.repo.putRecord", {
+              throw new Pds.RepoRequestError("com.atproto.repo.putRecord", {
                 status: 429,
                 error: "RateLimitExceeded",
                 message: "Rate Limit Exceeded",
@@ -51,7 +46,7 @@ export function clubRepo(): ClubRepo {
   return club;
 }
 
-export async function memoryClient(club: ClubRepo): Promise<{ client: LoomClient }> {
-  const env = await createMemoryBackend({ appDid: APP, appRepo: club.appRepo });
-  return { client: createClient(env.backend, { appDid: APP }) };
+export async function memoryClient(club: ClubRepo): Promise<{ client: Client.Instance }> {
+  const env = await Backend.createMemory({ appDid: APP, appRepo: club.appRepo });
+  return { client: Client.create(env.backend, { appDid: APP }) };
 }

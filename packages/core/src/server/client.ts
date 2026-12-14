@@ -1,29 +1,58 @@
+export * as Client from "./client.js";
+
+import { createTaggedError } from "errore";
 import type { Backend, Did } from "@loom-sdk/app";
 import type {
+  AuditAction,
   CorpseIndex,
   CorpseWithPanels,
   GalleryPageOf,
   LikeState,
   SectionIndex,
 } from "@ecc/lexicons";
-import { SECTION_TYPES, type Collection, type SectionType } from "./constants.js";
-import type { EccFunctions, Sort } from "./functions.js";
-import type { AuditRow, tables } from "./model.js";
+import { Collections } from "./collections.js";
+import { Functions } from "./functions/index.js";
+import type { Model } from "./model.js";
 
-export interface ClientOptions {
+export type AuditRow = Model.AuditRow;
+export { DrawingTooLargeError } from "./functions/index.js";
+
+export interface Options {
   readonly appDid: string;
   readonly random?: () => number;
 }
 
 /** The section URIs the artist was shown while drawing. */
-export type Siblings = Partial<Record<SectionType, string>>;
+export type Siblings = Partial<Record<Collections.SectionType, string>>;
 
-export class SiblingSectionError extends Error {
-  override readonly name = "SiblingSectionError";
-  constructor(readonly uri: string) {
-    super("one of the other sections is missing. start over?");
-  }
+export interface DrawInput {
+  type: Collections.SectionType;
+  title: string;
+  artist: string;
+  drawingJson: string;
+  siblings?: Siblings;
 }
+
+export interface Drawn {
+  section: SectionIndex;
+  corpse: CorpseIndex;
+}
+
+export interface AuditInput {
+  action: AuditAction;
+  collection?: Collections.Collection;
+  ids?: readonly string[];
+  cascaded?: readonly string[];
+  detail?: string;
+  undoes?: string;
+}
+
+export class SiblingSectionError extends createTaggedError({
+  name: "SiblingSectionError",
+  message: "the drawing's sibling $uri belongs to another section",
+}) {}
+
+export type DrawError = SiblingSectionError | Functions.DrawingTooLargeError;
 
 /** One random word from each section title, the live site's corpse naming. */
 function mashupTitle(titles: string[], random: () => number): string {
@@ -37,9 +66,9 @@ function mashupTitle(titles: string[], random: () => number): string {
 }
 
 /** Namespaces over the loom functions, in this repo's style. */
-export function createClient(
-  backend: Backend<typeof tables, EccFunctions>,
-  options: ClientOptions,
+export function create(
+  backend: Backend<typeof Model.tables, Functions.Instance>,
+  options: Options,
 ) {
   const random = options.random ?? Math.random;
   const appActor = backend.as({ did: options.appDid as Did });
@@ -49,7 +78,10 @@ export function createClient(
     return (await appActor.call("getSection", { uri, includeHidden })) as SectionIndex | null;
   }
 
-  async function pickSibling(type: SectionType, excludeUri: string): Promise<SectionIndex | null> {
+  async function pickSibling(
+    type: Collections.SectionType,
+    excludeUri: string,
+  ): Promise<SectionIndex | null> {
     return (await appActor.call("randomSibling", {
       type,
       excludeUri,
@@ -59,16 +91,16 @@ export function createClient(
 
   /** The shown siblings that still exist and are visible; the rest are picked at random. */
   async function shownSiblings(
-    own: SectionType,
+    own: Collections.SectionType,
     siblings: Siblings,
-  ): Promise<Partial<Record<SectionType, SectionIndex>>> {
-    const found: Partial<Record<SectionType, SectionIndex>> = {};
-    for (const type of SECTION_TYPES) {
+  ): Promise<Partial<Record<Collections.SectionType, SectionIndex>> | SiblingSectionError> {
+    const found: Partial<Record<Collections.SectionType, SectionIndex>> = {};
+    for (const type of Collections.SECTION_TYPES) {
       const uri = siblings[type];
       if (type === own || uri === undefined) continue;
       const section = await sectionDetail(uri, false);
       if (section === null) continue;
-      if (section.type !== type) throw new SiblingSectionError(uri);
+      if (section.type !== type) return new SiblingSectionError({ uri });
       found[type] = section;
     }
     return found;
@@ -76,10 +108,12 @@ export function createClient(
 
   async function assemble(
     section: SectionIndex,
-    shown: Partial<Record<SectionType, SectionIndex>> = {},
+    shown: Partial<Record<Collections.SectionType, SectionIndex>> = {},
   ): Promise<CorpseIndex> {
-    const refs: Partial<Record<SectionType, SectionIndex>> = { [section.type]: section };
-    for (const type of SECTION_TYPES) {
+    const refs: Partial<Record<Collections.SectionType, SectionIndex>> = {
+      [section.type]: section,
+    };
+    for (const type of Collections.SECTION_TYPES) {
       if (type === section.type) continue;
       // With nothing drawn for a section yet, this drawing fills it too, as the
       // Firestore site did: the first draws still make a corpse.
@@ -101,42 +135,46 @@ export function createClient(
     })) as CorpseIndex;
   }
 
-  async function audit(
+  async function recordAction(
     adminDid: string,
-    action: string,
-    collection: string,
-    uri: string,
-    cascaded: string[],
-    undoes = "",
+    { action, collection, ids = [], cascaded = [], detail = "", undoes = "" }: AuditInput,
   ): Promise<void> {
     await as(adminDid).call("recordAudit", {
       action,
-      collection,
-      idsJson: JSON.stringify(uri === "" ? [] : [uri]),
+      collection: collection ?? "",
+      idsJson: JSON.stringify(ids),
       cascadedJson: JSON.stringify(cascaded),
-      detail: "",
+      detail,
       undoes,
     });
   }
 
+  /** The section lands in the actor's repo, the corpse in the app's. */
+  async function tryDraw(actorDid: string, input: DrawInput): Promise<Drawn | DrawError> {
+    const { siblings = {}, ...drawing } = input;
+    // Checked before saving, so a bad request leaves no orphan section.
+    const shown = await shownSiblings(input.type, siblings);
+    if (shown instanceof SiblingSectionError) return shown;
+    const section = await as(actorDid)
+      .call("saveSection", drawing)
+      .then((value) => value as SectionIndex)
+      .catch((cause: unknown) => {
+        if (cause instanceof Functions.DrawingTooLargeError) return cause;
+        throw cause;
+      });
+    if (section instanceof Functions.DrawingTooLargeError) return section;
+    const corpse = await assemble(section, shown);
+    return { section, corpse };
+  }
+
   const Sections = {
-    /** Draw as `actorDid`: the section lands in that repo, the corpse in the app's. */
-    async draw(
-      actorDid: string,
-      input: {
-        type: SectionType;
-        title: string;
-        artist: string;
-        drawingJson: string;
-        siblings?: Siblings;
-      },
-    ): Promise<{ section: SectionIndex; corpse: CorpseIndex }> {
-      const { siblings = {}, ...drawing } = input;
-      // Checked before saving, so a bad request leaves no orphan section.
-      const shown = await shownSiblings(input.type, siblings);
-      const section = (await as(actorDid).call("saveSection", drawing)) as SectionIndex;
-      const corpse = await assemble(section, shown);
-      return { section, corpse };
+    tryDraw,
+
+    /** Throwing form for existing callers; the app uses `tryDraw` to handle input errors. */
+    async draw(actorDid: string, input: DrawInput): Promise<Drawn> {
+      const result = await tryDraw(actorDid, input);
+      if (result instanceof Error) throw result;
+      return result;
     },
 
     detail: (uri: string, includeHidden = false) => sectionDetail(uri, includeHidden),
@@ -145,7 +183,7 @@ export function createClient(
       input: {
         offset?: number;
         limit?: number;
-        sort?: Sort;
+        sort?: Functions.Sort;
         type?: string;
         did?: string;
         artist?: string;
@@ -181,7 +219,7 @@ export function createClient(
     },
 
     /** A random visible section of one type; L8 replaces the index scan. */
-    async random(type: SectionType, excludeUri = ""): Promise<SectionIndex | null> {
+    async random(type: Collections.SectionType, excludeUri = ""): Promise<SectionIndex | null> {
       return (await appActor.call("randomSibling", {
         type,
         excludeUri,
@@ -196,7 +234,12 @@ export function createClient(
     },
 
     async list(
-      input: { offset?: number; limit?: number; sort?: Sort; includeHidden?: boolean } = {},
+      input: {
+        offset?: number;
+        limit?: number;
+        sort?: Functions.Sort;
+        includeHidden?: boolean;
+      } = {},
     ): Promise<GalleryPageOf<CorpseIndex>> {
       return (await appActor.call("listCorpses", {
         offset: input.offset ?? 0,
@@ -259,7 +302,7 @@ export function createClient(
 
     async hide(
       adminDid: string,
-      collection: Collection,
+      collection: Collections.Collection,
       uri: string,
       undoes = "",
     ): Promise<string[]> {
@@ -269,13 +312,19 @@ export function createClient(
         hidden: true,
         by: adminDid,
       })) as { changed: string[] };
-      await audit(adminDid, "hide", collection, uri, result.changed, undoes);
+      await recordAction(adminDid, {
+        action: "hide",
+        collection,
+        ids: uri === "" ? [] : [uri],
+        cascaded: result.changed,
+        undoes,
+      });
       return result.changed;
     },
 
     async unhide(
       adminDid: string,
-      collection: Collection,
+      collection: Collections.Collection,
       uri: string,
       undoes = "",
     ): Promise<string[]> {
@@ -285,24 +334,35 @@ export function createClient(
         hidden: false,
         by: adminDid,
       })) as { changed: string[] };
-      await audit(adminDid, "unhide", collection, uri, result.changed, undoes);
+      await recordAction(adminDid, {
+        action: "unhide",
+        collection,
+        ids: uri === "" ? [] : [uri],
+        cascaded: result.changed,
+        undoes,
+      });
       return result.changed;
     },
 
     /** D4: the index row always goes; the app's record goes with it. */
-    async remove(adminDid: string, collection: Collection, uri: string): Promise<boolean> {
+    async remove(
+      adminDid: string,
+      collection: Collections.Collection,
+      uri: string,
+    ): Promise<boolean> {
       const result = (await appActor.call("removeItem", { collection, uri })) as {
         deleted: boolean;
         recordDeleted: boolean;
       };
-      if (result.deleted) await audit(adminDid, "delete", collection, uri, []);
+      if (result.deleted)
+        await recordAction(adminDid, { action: "delete", collection, ids: [uri] });
       return result.deleted;
     },
 
     /** D8: only the frozen legacy counts are cleared; like records are untouched. */
     async resetLegacyLikes(adminDid: string): Promise<number> {
       const result = (await as(adminDid).call("resetLegacyLikes", {})) as { updated: number };
-      await audit(adminDid, "reset-likes", "", "", []);
+      await recordAction(adminDid, { action: "reset-likes" });
       return result.updated;
     },
 
@@ -314,7 +374,12 @@ export function createClient(
     async dataCheck(): Promise<{
       sections: number;
       corpses: number;
-      brokenPanels: { corpse: string; type: SectionType; section: string; problem: string }[];
+      brokenPanels: {
+        corpse: string;
+        type: Collections.SectionType;
+        section: string;
+        problem: string;
+      }[];
       unused: string[];
     }> {
       const sections = (await appActor.call("listSections", {
@@ -334,19 +399,21 @@ export function createClient(
       })) as GalleryPageOf<CorpseIndex>;
       const broken = (await appActor.call("integrity", {})) as {
         corpse: CorpseIndex;
-        panels: Record<SectionType, { ref: { uri: string }; state: string }>;
+        panels: Record<Collections.SectionType, { ref: { uri: string }; state: string }>;
       }[];
       const used = new Set(corpses.items.flatMap((corpse) => Object.values(corpse.refs ?? {})));
       return {
         sections: sections.items.length,
         corpses: corpses.items.length,
         brokenPanels: broken.flatMap(({ corpse, panels }) =>
-          SECTION_TYPES.filter((type) => panels[type].state !== "present").map((type) => ({
-            corpse: corpse.uri,
-            type,
-            section: panels[type].ref.uri,
-            problem: panels[type].state,
-          })),
+          Collections.SECTION_TYPES.filter((type) => panels[type].state !== "present").map(
+            (type) => ({
+              corpse: corpse.uri,
+              type,
+              section: panels[type].ref.uri,
+              problem: panels[type].state,
+            }),
+          ),
         ),
         unused: sections.items
           .filter((section) => !used.has(section.uri))
@@ -364,7 +431,7 @@ export function createClient(
       did: string;
       rkey: string;
       cid: string;
-      type: SectionType;
+      type: Collections.SectionType;
       title: string;
       artist: string;
       drawingJson: string;
@@ -415,6 +482,8 @@ export function createClient(
     async artists(): Promise<string[]> {
       return (await appActor.call("knownArtists", {})) as string[];
     },
+
+    recordAction,
 
     async audit(limit = 50): Promise<readonly AuditRow[]> {
       return (await appActor.call("recentAudit", { limit })) as readonly AuditRow[];
@@ -507,4 +576,4 @@ export interface ImportSnapshot {
   readonly likes: number;
 }
 
-export type LoomClient = ReturnType<typeof createClient>;
+export type Instance = ReturnType<typeof create>;

@@ -1,7 +1,7 @@
 export * as Plan from "./plan.js";
 
 import { cidForBlob } from "@loom-sdk/app";
-import { SECTION_TYPES, type Ref, type SectionType } from "@ecc/core/server";
+import { Collections, type Records } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Convert } from "./convert.js";
 
@@ -124,13 +124,16 @@ export async function build(archive: Archive.Data, options: Options): Promise<Pl
 }
 
 export interface Tombstone {
-  readonly type: SectionType;
+  readonly type: Collections.SectionType;
   readonly sectionId: string;
   readonly reason: string;
 }
 
 export type Resolved =
-  | { readonly refs: Record<SectionType, Ref>; readonly tombstones: readonly Tombstone[] }
+  | {
+      readonly refs: Record<Collections.SectionType, Records.Ref>;
+      readonly tombstones: readonly Tombstone[];
+    }
   | { readonly skip: string };
 
 /**
@@ -156,10 +159,10 @@ export function resolve(
 ): Resolved {
   const { plan } = context;
   const bySectionId = new Map(plan.sections.map((section) => [section.id, section]));
-  const refs = {} as Record<SectionType, Ref>;
+  const refs = {} as Record<Collections.SectionType, Records.Ref>;
   const tombstones: Tombstone[] = [];
 
-  for (const type of SECTION_TYPES) {
+  for (const type of Collections.SECTION_TYPES) {
     const id = corpse.sections[type];
     if (context.failed.has(id))
       return { skip: `its ${type} section ${id} failed to import in this run; run again` };
@@ -179,7 +182,7 @@ export function resolve(
     };
   }
 
-  if (tombstones.length === SECTION_TYPES.length)
+  if (tombstones.length === Collections.SECTION_TYPES.length)
     return { skip: "none of its sections can be imported" };
   if (tombstones.length > 0 && plan.missingSections === "skip")
     return {

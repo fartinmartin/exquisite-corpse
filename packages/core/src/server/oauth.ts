@@ -1,6 +1,9 @@
+export * as OAuth from "./oauth.js";
+
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { JoseKey } from "@atproto/oauth-client-node";
+import { createTaggedError } from "errore";
 import {
   actorFromCookies,
   atprotoIdentity,
@@ -12,20 +15,20 @@ import {
   postgresOAuthStores,
   sqliteOAuthStores,
   type PostgresOAuthDatabase,
-  type AtprotoOAuth,
+  type AtprotoOAuth as Instance,
   type Did,
   type Identity,
   type RepoResolver,
 } from "@loom-sdk/app";
-import { LIKE_COLLECTION, SECTION_COLLECTION } from "./constants.js";
+import { Collections } from "./collections.js";
 
 /**
  * ECC's own cookie names. Loom defaults to `loom_*`, and browsers do not isolate
  * cookies by port, so two loom apps on one host would share a session cookie.
  * Pass these to every loom call that reads or writes the cookies.
  */
-export const ECC_SESSION_COOKIE = "ecc_session";
-export const ECC_OAUTH_BINDING_COOKIE = "ecc_oauth_binding";
+export const SESSION_COOKIE = "ecc_session";
+export const BINDING_COOKIE = "ecc_oauth_binding";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -55,13 +58,10 @@ export function sessionLifetimeMsFromEnv(
  * message never contains the value, and the parser's own error is dropped
  * because it can quote the input.
  */
-export class OAuthKeyConfigError extends Error {
-  override readonly name = "OAuthKeyConfigError";
-  readonly _tag = "OAuthKeyConfigError";
-  constructor(readonly reason: string) {
-    super(`ECC_OAUTH_PRIVATE_KEY is not usable: ${reason}`);
-  }
-}
+export class OAuthKeyConfigError extends createTaggedError({
+  name: "OAuthKeyConfigError",
+  message: "ECC_OAUTH_PRIVATE_KEY is not usable: $reason",
+}) {}
 
 /**
  * The confidential client's signing keys from `ECC_OAUTH_PRIVATE_KEY`: a JSON
@@ -69,7 +69,7 @@ export class OAuthKeyConfigError extends Error {
  * (`undefined`). Rotation is additive: put the new key first and publish the old
  * public key until old grants expire (loom's identity guide).
  */
-export async function oauthKeysetFromEnv(
+export async function keysetFromEnv(
   env: Readonly<Record<string, string | undefined>>,
 ): Promise<JoseKey[] | undefined> {
   const raw = env.ECC_OAUTH_PRIVATE_KEY?.trim();
@@ -78,26 +78,26 @@ export async function oauthKeysetFromEnv(
   try {
     jwk = JSON.parse(raw);
   } catch {
-    throw new OAuthKeyConfigError("it is not valid JSON");
+    throw new OAuthKeyConfigError({ reason: "it is not valid JSON" });
   }
   if (typeof jwk !== "object" || jwk === null || Array.isArray(jwk))
-    throw new OAuthKeyConfigError("it is not a JSON object");
+    throw new OAuthKeyConfigError({ reason: "it is not a JSON object" });
   const key = jwk as Record<string, unknown>;
   if (key.kty !== "EC" || key.crv !== "P-256")
-    throw new OAuthKeyConfigError('it must be an ES256 key (kty "EC", crv "P-256")');
+    throw new OAuthKeyConfigError({ reason: 'it must be an ES256 key (kty "EC", crv "P-256")' });
   if (typeof key.d !== "string" || key.d === "")
-    throw new OAuthKeyConfigError("it has no private part (`d`)");
+    throw new OAuthKeyConfigError({ reason: "it has no private part (`d`)" });
   if (typeof key.kid !== "string" || key.kid === "")
-    throw new OAuthKeyConfigError("it has no `kid`");
+    throw new OAuthKeyConfigError({ reason: "it has no `kid`" });
   try {
     return [await JoseKey.fromImportable({ ...key, alg: "ES256", use: "sig" } as never)];
   } catch {
-    throw new OAuthKeyConfigError("the key could not be imported");
+    throw new OAuthKeyConfigError({ reason: "the key could not be imported" });
   }
 }
 
 export { actorFromCookies, createOAuthBinding, clearSessionCookie };
-export type { AtprotoOAuth };
+export type { Instance };
 
 /**
  * What a signed-in artist grants the site: write their own sections and likes,
@@ -105,13 +105,13 @@ export type { AtprotoOAuth };
  * the server's own credential (L1), so the grant has no app scope.
  */
 export const REQUIRED_SCOPES = [
-  `repo:${SECTION_COLLECTION}`,
-  `repo:${LIKE_COLLECTION}`,
+  `repo:${Collections.SECTION_COLLECTION}`,
+  `repo:${Collections.LIKE_COLLECTION}`,
   "blob:application/json",
 ] as const;
 export const OAUTH_SCOPE = ["atproto", ...REQUIRED_SCOPES].join(" ");
 
-export interface OAuthConfig {
+export interface Config {
   /** The metadata URL (production) or the loopback client id (local development). */
   readonly clientId: string;
   readonly redirectUri: string;
@@ -126,7 +126,7 @@ export interface OAuthConfig {
   readonly db?: PostgresOAuthDatabase;
   /**
    * Signing keys for a confidential client (`private_key_jwt`); see
-   * `oauthKeysetFromEnv`. Absent: a public client.
+   * `keysetFromEnv`. Absent: a public client.
    */
   readonly keyset?: readonly JoseKey[];
   /** Allows loopback and `http:` endpoints. Local development only. */
@@ -142,7 +142,7 @@ export interface OAuthConfig {
  */
 export function loopbackConfig(
   origin = "http://127.0.0.1:5173",
-): Pick<OAuthConfig, "clientId" | "redirectUri"> {
+): Pick<Config, "clientId" | "redirectUri"> {
   const redirectUri = new URL("/oauth/callback", origin).href;
   return {
     clientId: `http://localhost?${new URLSearchParams({ redirect_uri: redirectUri, scope: OAUTH_SCOPE })}`,
@@ -158,7 +158,7 @@ export function loopbackConfig(
  * `ECC_PLC_URL` points DID and handle lookups at a local Vivarium (plc.directory,
  * DNS and the well-known file are answered from the box; development only).
  */
-export function oauthConfigFromEnv(env: Readonly<Record<string, string | undefined>>): OAuthConfig {
+export function configFromEnv(env: Readonly<Record<string, string | undefined>>): Config {
   const secret = env.ECC_OAUTH_SECRET || undefined;
   const configured = env.ECC_OAUTH_CLIENT_ID && env.ECC_OAUTH_REDIRECT_URI;
   const urls = configured
@@ -180,11 +180,11 @@ export function oauthConfigFromEnv(env: Readonly<Record<string, string | undefin
  * not need it: refreshing is gated by the stored refresh token, not by the
  * local metadata.
  */
-export function clientMetadata(oauth: AtprotoOAuth) {
+export function clientMetadata(oauth: Instance) {
   return { ...oauth.metadata, grant_types: ["authorization_code", "refresh_token"] };
 }
 
-export function createOAuth(config: OAuthConfig): AtprotoOAuth {
+export function create(config: Config): Instance {
   const sessionTtlMs = sessionLifetimeMs(config.keyset !== undefined);
   let stores:
     | ReturnType<typeof memoryOAuthStores>
@@ -253,7 +253,7 @@ export function vivariumTransport(box: string, base: typeof fetch = fetch): type
  * restore the app. The resolver drops a DID's cached repo when that account
  * signs out or in again (loom L12), so the default TTL is fine.
  */
-export function personalRepos(oauth: AtprotoOAuth): RepoResolver {
+export function personalRepos(oauth: Instance): RepoResolver {
   return oauthRepoResolver({ client: oauth.client });
 }
 

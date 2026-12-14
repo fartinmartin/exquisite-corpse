@@ -1,23 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  createMemoryBackend,
-  createClient,
-  fixtureDrawing,
-  rebuildIndex,
-} from "../src/server/index.js";
-import { expectedCorpseCid, expectedSectionCid } from "../src/server/records.js";
+import { Backend, Client, Fixtures, Pds, Records } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
 
 async function setup() {
-  const env = await createMemoryBackend({ appDid: APP });
-  const client = createClient(env.backend, { appDid: APP });
+  const env = await Backend.createMemory({ appDid: APP });
+  const client = Client.create(env.backend, { appDid: APP });
   return { ...env, client };
 }
 
-const drawingJson = JSON.stringify(fixtureDrawing("top", 3));
+const drawingJson = JSON.stringify(Fixtures.drawing("top", 3));
 const base = {
   rkey: "legacyA",
   type: "top",
@@ -48,7 +42,7 @@ describe("import mutations", () => {
   it("computes the CID the repo answers with", async () => {
     const { client } = await setup();
     const written = await client.Import.section(base);
-    const expected = await expectedSectionCid(
+    const expected = await Records.expectedSectionCid(
       { type: "top", title: base.title, artist: base.artist, createdAt: base.createdAt },
       new TextEncoder().encode(JSON.stringify(JSON.parse(drawingJson))),
     );
@@ -70,7 +64,7 @@ describe("import mutations", () => {
       legacyLikes: 0,
     });
     expect(corpse.cid).toBe(
-      await expectedCorpseCid({
+      await Records.expectedCorpseCid({
         title: "old corpse",
         createdAt: base.createdAt,
         top: refs,
@@ -98,7 +92,7 @@ describe("import mutations", () => {
       points: [{ x: 10, y: 12, color: "#fedc00", size: 8 }],
     });
     const fresh = await setup();
-    const report = await rebuildIndex({
+    const report = await Pds.rebuildIndex({
       client: fresh.client,
       appDid: APP,
       appRepo: repos.get(APP)!,
@@ -127,7 +121,7 @@ describe("import mutations", () => {
       hiddenBy: "",
       legacyLikes: 0,
     });
-    const report = await rebuildIndex({
+    const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
       appRepo: repos.get(APP)!,

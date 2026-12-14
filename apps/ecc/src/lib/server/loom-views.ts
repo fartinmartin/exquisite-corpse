@@ -7,7 +7,7 @@ import type {
   SectionType,
 } from "#lib/types.ts";
 import { TYPES } from "#lib/corpse/types.ts";
-import { APP_DID, handleForDid } from "#lib/server/loom.ts";
+import { APP_DID, handleForDid, warmHandles } from "#lib/server/loom.ts";
 
 function sectionHref(did: string, rkey: string): string {
   return `/@${handleForDid(did)}/${rkey}`;
@@ -96,4 +96,11 @@ export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections
 
 function panelRkey(panel: CorpseWithPanels["panels"][SectionType]): string {
   return panel.state === "missing" ? "" : (panel.section?.rkey ?? rkeyOf(panel.ref.uri));
+}
+
+/** Links to a section's artist go to `/@handle`, so resolve the handles first. */
+export async function warmPanels(corpse: CorpseWithPanels): Promise<void> {
+  await warmHandles(
+    Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])),
+  );
 }

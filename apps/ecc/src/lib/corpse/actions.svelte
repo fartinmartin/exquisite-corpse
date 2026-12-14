@@ -2,12 +2,12 @@
   import type { LikeState } from "#lib/types.ts";
   import type { DrawingData } from "@ecc/lexicons";
   import type { Snippet } from "svelte";
-  import { getLikeState, toggleLike } from "#lib/likes.remote.ts";
-  import { drawingsToPng } from "@ecc/core/browser";
+  import { getLikeState, toggleLike } from "./likes.remote.ts";
+  import { Drawing } from "@ecc/core/browser";
   import { copyText } from "./copy.ts";
   import { Swap } from "@ecc/components/swap";
   import SignIn from "#lib/auth/sign-in.svelte";
-  import { getViewerState } from "#lib/viewer.svelte.ts";
+  import { getViewerState } from "#lib/auth/viewer.svelte.ts";
 
   const viewer = getViewerState();
 
@@ -110,7 +110,7 @@
 
   // Rendered from the drawings on click, so pages don't ship a full-size image.
   async function download() {
-    const blob = await drawingsToPng(drawings);
+    const blob = await Drawing.toPng(drawings);
     if (!blob) return;
     const link = document.createElement("a");
     link.download = filename;

@@ -2,15 +2,7 @@ export * as Convert from "./convert.js";
 
 import { Drawing, type StoredDrawing } from "@ecc/firestore";
 import { DrawingDataSchema, LegacyBlob, MAX_DRAWING_BYTES } from "@ecc/lexicons";
-import {
-  CORPSE_COLLECTION,
-  SECTION_COLLECTION,
-  expectedSectionCid,
-  isSectionType,
-  type ImportAuditInput,
-  type ImportItemState,
-  type SectionType,
-} from "@ecc/core/server";
+import { type Client, Collections, Records } from "@ecc/core/server";
 import * as v from "valibot";
 import type { Archive } from "../archive.js";
 
@@ -47,7 +39,7 @@ export interface SectionCandidate {
   readonly id: string;
   readonly rkey: string;
   readonly uri: string;
-  readonly type: SectionType;
+  readonly type: Collections.SectionType;
   readonly title: string;
   readonly artist: string;
   readonly createdAt: string;
@@ -56,7 +48,7 @@ export interface SectionCandidate {
   readonly bytes: number;
   /** The CID the record will have, computed locally. */
   readonly cid: string;
-  readonly state: ImportItemState;
+  readonly state: Client.ImportItemState;
   readonly notes: readonly string[];
 }
 
@@ -68,22 +60,22 @@ export interface CorpseCandidate {
   readonly title: string;
   readonly createdAt: string;
   /** The Firestore section ids, per slot. */
-  readonly sections: Readonly<Record<SectionType, string>>;
-  readonly state: ImportItemState;
+  readonly sections: Readonly<Record<Collections.SectionType, string>>;
+  readonly state: Client.ImportItemState;
   readonly notes: readonly string[];
 }
 
 export interface AuditCandidate {
   readonly kind: "audit";
   readonly id: string;
-  readonly input: ImportAuditInput;
+  readonly input: Client.ImportAuditInput;
   readonly notes: readonly string[];
 }
 
 export const sectionUri = (appDid: string, id: string) =>
-  `at://${appDid}/${SECTION_COLLECTION}/${id}`;
+  `at://${appDid}/${Collections.SECTION_COLLECTION}/${id}`;
 export const corpseUri = (appDid: string, id: string) =>
-  `at://${appDid}/${CORPSE_COLLECTION}/${id}`;
+  `at://${appDid}/${Collections.CORPSE_COLLECTION}/${id}`;
 
 /** What a record key may be (atproto `key: any`); Firestore ids are 20 letters and digits. */
 export function validRkey(id: string): boolean {
@@ -121,7 +113,7 @@ function dateOf(date: string | null, notes: string[]): string {
 export function stateOf(
   item: { hidden: boolean; hiddenBy: string; likes: number },
   appDid: string,
-): ImportItemState {
+): Client.ImportItemState {
   const likes = Math.max(0, Math.trunc(item.likes));
   if (!item.hidden) return { hidden: false, hiddenBy: "", legacyLikes: likes };
   const by = item.hiddenBy.startsWith("section:")
@@ -163,7 +155,7 @@ export async function section(
 ): Promise<SectionCandidate | Problem> {
   const problem = (reason: string): Problem => ({ kind: "section", id: item.id, reason });
   if (!validRkey(item.id)) return problem(`"${item.id}" cannot be a record key`);
-  if (!isSectionType(item.type)) return problem(`unknown section type "${item.type}"`);
+  if (!Collections.isSectionType(item.type)) return problem(`unknown section type "${item.type}"`);
 
   const drawing = drawingJson(item.drawing);
   if ("problem" in drawing) return problem(drawing.problem);
@@ -191,7 +183,7 @@ export async function section(
     ...fields,
     drawingJson: drawing.json,
     bytes: bytes.byteLength,
-    cid: await expectedSectionCid(fields, bytes),
+    cid: await Records.expectedSectionCid(fields, bytes),
     state: stateOf(item, options.appDid),
     notes,
   };

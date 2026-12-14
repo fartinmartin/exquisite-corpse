@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { login } from "#lib/auth.remote.ts";
+  import { login } from "./auth.remote.ts";
   import HandleInput from "./handle-input.svelte";
 
   type Props = {

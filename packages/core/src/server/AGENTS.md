@@ -13,24 +13,22 @@ only for the Phase 8 import.
   keyed by record uri; a row exists only while something is set), `deletions`,
   `artists`, `auditActions`. Reads join `itemState` in by uri (`loadStates`,
   `toSection(row, state)`).
-- `src/server/functions.ts` — the loom queries and mutations: save/assemble, reads,
-  random sibling, like/unlike, hide cascade, delete, audit, summaries, integrity.
-- `src/server/client.ts` — `createClient(backend, { appDid })`, the namespaces the app
-  uses: `Sections`, `Corpses`, `Likes`, `Admin`.
-- `src/server/backend.ts` — `createMemoryBackend`, a memory store with one
+- `src/server/functions/` — the Loom handlers for gallery, likes, moderation, repo rebuild and legacy import. `index.ts` assembles the handler map; its keys are used by Loom to call handlers.
+- `src/server/client.ts` — `Client.create(backend, { appDid })` exposes `Sections`, `Corpses`, `Likes`, `Admin` and `Import`.
+- `src/server/backend.ts` — `Backend.createMemory`, a memory store with one
   actor-bound repo per DID (the server holds the app's repo; it takes the OAuth
   `auth` and a `personal` resolver so a signed-in artist writes to their own
-  PDS), and `createPostgresBackend` (`postgresAdapters` over one shared
+  PDS), and `Backend.createPostgres` (`postgresAdapters` over one shared
   `createPoolDatabase`; real repos required). `chooseStore(env)` and
   `databaseUrl(env)` decide between them. `tests/postgres.test.ts` runs the core
   flows on PGlite, a real Postgres engine in process (loom's own approach).
-- `src/server/oauth.ts` — `createOAuth` (loom's `atprotoOAuth`; Postgres, sqlite or memory
-  stores), `oauthConfigFromEnv`, `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
+- `src/server/oauth.ts` — `OAuth.create` (loom's `atprotoOAuth`; Postgres, sqlite or memory
+  stores), `configFromEnv`, `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
   session-cookie helpers the app uses. `tests/oauth.test.ts` signs in against a
   Vivarium (`VIVARIUM_URL=http://localhost:2583 pnpm test`; skipped without it).
-- `src/server/pds.ts` — the app on a real PDS: `appPasswordSession` (from `@loom-sdk/app`, wired into `appPdsRepo`'s `token`), `appPdsRepo`, `publishLexicons`, and `rebuildIndex` (pages `listRecords` over the app and every known artist repo into the index, in place, pruning rows whose record is gone). `tests/pds.test.ts` runs it against a Vivarium. `vivariumTransport` (in `oauth.ts`) answers handle verification from the box; dev and tests only.
-- `src/server/fixtures.ts` — `seedFixtures`/`fixtureDrawing` for `ECC_FIXTURES=1`.
-- `src/server/records.ts` — `assertValidEccRecord`: every record is checked against its published lexicon (with `strongRefLexicon`) before it is written.
+- `src/server/pds.ts` — `Pds.appRepo` with the app-password session from Loom, lexicon publication, and `rebuildIndex`, which walks `listRecords` over the app and every known artist repo. `tests/pds.test.ts` runs it against a Vivarium.
+- `src/server/collections.ts` and `src/server/records.ts` — collection identifiers, record construction, lexicon validation and expected CIDs for import verification.
+- `src/server/fixtures.ts` — `Fixtures.seed` and `Fixtures.drawing` for `ECC_FIXTURES=1`.
 
 ## Draw orchestration and loom asks
 
@@ -57,6 +55,7 @@ the app DID to the credential the server holds). The two writes are not atomic.
 
 - A drawing over `MAX_DRAWING_BYTES` (900 KB) is refused before it is
   uploaded (`DrawingTooLargeError`); the lexicon's blob `maxSize` says the same.
+- `Sections.tryDraw` returns tagged sibling and size errors to the app. Loom mutation handlers continue to throw on failure so their transaction aborts.
 - `deletions` remembers records an admin deleted from the index but not from
   their owner's repo. `Admin.ingestSection` is the rebuild's entry point and
   skips them; a rebuild must never touch `deletions`, `itemState`, `artists` or
@@ -76,7 +75,7 @@ people's repos and are never touched by an admin action.
 
 Rebuilding only writes the record-derived tables, so the app-only tables survive a wipe of those (see Layout).
 
-`@loom-sdk/app` is the npm alpha (`0.1.0-alpha.1`), installed like any package; there is no `link:` and no sibling checkout is needed. `pnpm run loom:local` is for experiments only and is reverted with `pnpm run loom:npm`.
+`@loom-sdk/app` is pinned in `packages/core/package.json`. `pnpm run loom:local` is for experiments only and is reverted with `pnpm run loom:npm`.
 
 ## Commands
 

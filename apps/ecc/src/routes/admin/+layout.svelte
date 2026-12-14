@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
-  import { logout } from "#lib/auth.remote.ts";
+  import { logout } from "#lib/auth/auth.remote.ts";
   import Access from "./access.svelte";
   import type { LayoutData } from "./$types";
 

@@ -8,14 +8,15 @@ Keep the root browser-safe. Loom, Postgres, PDS and OAuth code stays under `@ecc
 
 ```
 src/
-  index.ts   Shapes and lexicon types
+  index.ts   @ecc/core exports Shapes and lexicon types
   shapes.ts  shared measurements, palette, swatches and motion
   server/    @ecc/core/server
   render.ts  @ecc/core/render exports Compose, Thumb and Og
-  compose.ts stack(), THUMB_WIDTH, OG_WIDTH/OG_HEIGHT, OgImage
-  thumb.ts   Thumb.renderThumb(drawings, { key, createCanvas }) → WebP bytes
-  og.ts      Og.renderOg(drawings, { key, createCanvas }) → JPEG bytes
-  browser.ts (subpath @ecc/core/browser) renderDrawing, replay, blit, drawingsToPng
+  compose.ts Compose.stack(), panel types and tombstones
+  thumb.ts   Thumb.render(drawings, { key, createCanvas }) → WebP bytes
+  og.ts      Og.render(drawings, { key, createCanvas }) → JPEG bytes
+  browser.ts @ecc/core/browser exports Drawing
+  drawing.ts Drawing.render(), replay(), blit(), toPng()
 ```
 
 ## The canvas factory
@@ -25,10 +26,9 @@ src/
 native binary:
 
 - server: `@napi-rs/canvas` via `apps/ecc/src/lib/server/canvas.ts`
-- browser: a plain `document.createElement("canvas")` (see `browser.ts`)
+- browser: a plain `document.createElement("canvas")` (see `drawing.ts`)
 
-Keep this rule when adding rendering code — a native import here breaks the app's
-SSR build, and a `document` reference breaks the server.
+Keep native imports type-only and access `document` only inside browser calls.
 
 ## Errors
 

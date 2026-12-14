@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url);
 const devalue = await import(
   createRequire(require.resolve("@sveltejs/kit/package.json")).resolve("devalue")
 );
-import { fixtureDrawing } from "@ecc/core/server";
+import { Fixtures } from "@ecc/core/server";
 const PDS = process.env.VIVARIUM_URL ?? "http://localhost:2583";
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
 const ADMIN_DID = process.env.SMOKE_ADMIN_DID,
@@ -211,14 +211,14 @@ const hash = async (file, name) => {
   return new RegExp("export const " + name + " = __remote\\.\\w+\\('([^']+)'").exec(t)[1];
 };
 const ids = {
-  viewer: await hash("lib/viewer.remote.ts", "getViewer"),
-  like: await hash("lib/likes.remote.ts", "toggleLike"),
-  likeState: await hash("lib/likes.remote.ts", "getLikeState"),
+  viewer: await hash("lib/auth/viewer.remote.ts", "getViewer"),
+  like: await hash("lib/corpse/likes.remote.ts", "toggleLike"),
+  likeState: await hash("lib/corpse/likes.remote.ts", "getLikeState"),
   save: await hash("routes/(site)/draw/draw.remote.ts", "saveDrawing"),
-  gallery: await hash("lib/gallery.remote.ts", "listGallery"),
+  gallery: await hash("routes/(site)/gallery/gallery.remote.ts", "listGallery"),
   summaries: await hash("routes/admin/admin.remote.ts", "summaries"),
   recent: await hash("routes/admin/admin.remote.ts", "recentActions"),
-  setHidden: await hash("routes/admin/admin.remote.ts", "setHidden"),
+  setHidden: await hash("routes/admin/browse/browse.remote.ts", "setHidden"),
 };
 
 const guest = new Jar();
@@ -261,7 +261,7 @@ const saved = await remote(
     type: "mid",
     title: "other middle",
     artist: "ignored typed name",
-    drawing: fixtureDrawing("mid", 7),
+    drawing: Fixtures.drawing("mid", 7),
     siblings: {},
   },
   "command",

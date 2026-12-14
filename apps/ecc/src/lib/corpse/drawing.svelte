@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { DrawingData } from "@ecc/lexicons";
-  import { blit, renderDrawing, replay as replayDrawing } from "@ecc/core/browser";
+  import { Drawing } from "@ecc/core/browser";
 
   type Props = {
     drawing: DrawingData;
@@ -42,15 +42,15 @@
     const ready: Promise<HTMLCanvasElement | null> = playing
       ? (async () => {
           // blank straight away, so every section of a corpse waits its turn empty
-          const blank = await renderDrawing({ ...data, paths: [] });
+          const blank = await Drawing.render({ ...data, paths: [] });
           if (controller.signal.aborted) return null;
-          blit(target, blank);
+          Drawing.blit(target, blank);
           await new Promise<void>((resolve) => (timer = setTimeout(resolve, delay)));
           if (controller.signal.aborted) return null;
-          return replayDrawing(target, data, { duration, signal: controller.signal });
+          return Drawing.replay(target, data, { duration, signal: controller.signal });
         })()
-      : renderDrawing(data).then((rendered) => {
-          if (!controller.signal.aborted) blit(target, rendered);
+      : Drawing.render(data).then((rendered) => {
+          if (!controller.signal.aborted) Drawing.blit(target, rendered);
           return rendered;
         });
 
@@ -60,7 +60,7 @@
 
     // Re-blit at the new size so it stays crisp on resize.
     const observer = new ResizeObserver(() => {
-      if (source) blit(target, source);
+      if (source) Drawing.blit(target, source);
     });
     observer.observe(target);
 

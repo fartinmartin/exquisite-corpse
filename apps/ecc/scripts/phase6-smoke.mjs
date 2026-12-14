@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const devalue = await import(
   createRequire(require.resolve("@sveltejs/kit/package.json")).resolve("devalue")
 );
-import { fixtureDrawing } from "@ecc/core/server";
+import { Fixtures } from "@ecc/core/server";
 const PDS = process.env.VIVARIUM_URL ?? "http://localhost:2583";
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
 const STATE = process.env.PHASE6_STATE ?? "phase6-state.json";
@@ -190,7 +190,7 @@ const save = (jar, type, title, seed) =>
   remote(
     jar,
     id,
-    { type, title, artist: "Gus", drawing: fixtureDrawing(type, seed), siblings: {} },
+    { type, title, artist: "Gus", drawing: Fixtures.drawing(type, seed), siblings: {} },
     "command",
   );
 const rkey = (uri) => uri.split("/").pop();

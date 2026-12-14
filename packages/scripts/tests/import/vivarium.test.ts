@@ -1,6 +1,6 @@
 import { attachVivarium, vivariumUrl } from "@loom-sdk/atproto/testing";
 import { appPasswordSession } from "@loom-sdk/app";
-import { appPdsRepo, createClient, createMemoryBackend } from "@ecc/core/server";
+import { Backend, Client, Pds } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Config } from "../../src/import/config.js";
 import { Migrate } from "../../src/import/migrate.js";
@@ -28,11 +28,11 @@ describe.skipIf(URL_ === undefined)("the import against a real PDS (Vivarium)", 
     });
     Config.assertSession(await token(), account.did);
 
-    const env = await createMemoryBackend({
+    const env = await Backend.createMemory({
       appDid: account.did,
-      appRepo: appPdsRepo({ service: URL_!, token }),
+      appRepo: Pds.appRepo({ service: URL_!, token }),
     });
-    const client = createClient(env.backend, { appDid: account.did });
+    const client = Client.create(env.backend, { appDid: account.did });
     const run = (options: Partial<Migrate.Options> = {}) =>
       Migrate.execute({
         archive,

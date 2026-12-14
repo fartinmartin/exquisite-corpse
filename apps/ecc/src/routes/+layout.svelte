@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { hasOAuthCallback, stripOAuthParams } from "#lib/return-path.ts";
-  import { boot } from "#lib/viewer.svelte.ts";
+  import { hasOAuthCallback, stripOAuthParams } from "#lib/auth/return-path.ts";
+  import { boot } from "#lib/auth/viewer.svelte.ts";
   import "@ecc/components/css";
 
   const viewer = boot();

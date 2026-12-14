@@ -1,4 +1,4 @@
-import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
+import { Collections } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Migrate } from "../../src/import/migrate.js";
 import { Verify } from "../../src/import/verify.js";
@@ -75,7 +75,8 @@ describe("Verify.verify", () => {
   it("fails when a record is gone from the repo", async () => {
     const { club, deps } = await imported();
     const index = club.repo.records.findIndex(
-      (entry) => entry.uri === `at://${APP}/${SECTION_COLLECTION}/${sectionId("top", 1)}`,
+      (entry) =>
+        entry.uri === `at://${APP}/${Collections.SECTION_COLLECTION}/${sectionId("top", 1)}`,
     );
     (club.repo.records as unknown[]).splice(index, 1);
     const report = await Verify.verify(deps, everything);
@@ -96,7 +97,7 @@ describe("Verify.verify", () => {
   it("fails when a legacy like count or hidden flag differs, and when audit rows are missing", async () => {
     const { client, deps } = await imported();
     await client.Import.state({
-      uri: `at://${APP}/${SECTION_COLLECTION}/${sectionId("top", 3)}`,
+      uri: `at://${APP}/${Collections.SECTION_COLLECTION}/${sectionId("top", 3)}`,
       hidden: true,
       hiddenBy: APP,
       legacyLikes: 99,
@@ -130,6 +131,8 @@ describe("Verify.verify", () => {
     const report = await Verify.verify(deps, everything);
     expect(report.ok).toBe(true);
     expect(report.extras).toMatchObject({ sections: 1, corpses: 1 });
-    expect(club.repo.records.some((entry) => entry.collection === CORPSE_COLLECTION)).toBe(true);
+    expect(
+      club.repo.records.some((entry) => entry.collection === Collections.CORPSE_COLLECTION),
+    ).toBe(true);
   });
 });

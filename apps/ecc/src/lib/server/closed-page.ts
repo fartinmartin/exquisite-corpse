@@ -1,4 +1,4 @@
-import { palette } from "@ecc/core/shapes";
+import { Shapes } from "@ecc/core";
 import type { SiteState } from "#lib/site-mode.ts";
 
 /**
@@ -20,8 +20,8 @@ export function closedPage(state: SiteState): Response {
 <title>exquisite corpse club ▪ back soon</title>
 <style>
   @font-face { font-family: "Space Mono"; src: url("/fonts/spacemono/SpaceMono-Regular.woff2") format("woff2"); font-display: swap; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: ${palette.sky}; /* --lighter-blue */ font-family: "Space Mono", monospace; color: ${palette.ink}; }
-  main { background: #fff; border: 2px solid #fcba03; box-shadow: 4px 4px 0 ${palette.orange}; /* --yellow, --orange */ padding: 2rem; max-width: 28rem; margin: 1rem; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: ${Shapes.palette.sky}; /* --lighter-blue */ font-family: "Space Mono", monospace; color: ${Shapes.palette.ink}; }
+  main { background: #fff; border: 2px solid #fcba03; box-shadow: 4px 4px 0 ${Shapes.palette.orange}; /* --yellow, --orange */ padding: 2rem; max-width: 28rem; margin: 1rem; }
   h1 { font-size: 1rem; margin: 0 0 1rem; }
   p { margin: 0; }
 </style>

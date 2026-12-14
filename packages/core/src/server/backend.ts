@@ -1,3 +1,5 @@
+export * as Backend from "./backend.js";
+
 import {
   cidForBlob,
   cidForRecord,
@@ -12,16 +14,16 @@ import {
   serviceRepoResolver,
   type Atproto,
   type Auth,
-  type Backend,
+  type Backend as LoomBackend,
   type Did,
   type MemoryRepo,
   type RepoResolver,
   type Store,
 } from "@loom-sdk/app";
-import { createFunctions, type EccFunctions } from "./functions.js";
-import { tables } from "./model.js";
+import { Functions } from "./functions/index.js";
+import { Model } from "./model.js";
 
-export interface BackendOptions {
+export interface Options {
   /** The app account: guests draw here, and every corpse is assembled here. */
   readonly appDid: string;
   readonly now?: () => number;
@@ -46,19 +48,19 @@ export interface BackendOptions {
   readonly appRepo?: Atproto;
 }
 
-export interface MemoryBackendOptions extends BackendOptions {
+export interface MemoryOptions extends Options {
   /** Tests and fixtures keep the store to inspect or seed rows. */
   readonly store?: Store;
 }
 
-export interface LoomBackend {
-  readonly backend: Backend<typeof tables, EccFunctions>;
-  readonly functions: EccFunctions;
+export interface Instance {
+  readonly backend: LoomBackend<typeof Model.tables, Functions.Instance>;
+  readonly functions: Functions.Instance;
   readonly store: Store;
   readonly appDid: string;
 }
 
-export interface MemoryBackend extends LoomBackend {
+export interface Memory extends Instance {
   readonly repos: Map<string, MemoryRepo>;
 }
 
@@ -67,7 +69,7 @@ export { createPoolDatabase, type PostgresPool } from "@loom-sdk/app";
 /** The pinned-connection database `postgresAdapters` and `postgresOAuthStores` share. */
 export type PoolDatabase = ReturnType<typeof createPoolDatabase>;
 
-export interface PostgresBackendOptions extends BackendOptions {
+export interface PostgresOptions extends Options {
   /** One `createPoolDatabase(pool)` per function instance, shared with the OAuth stores. */
   readonly db: PoolDatabase;
   /** Required: a Postgres index over memory repos would publish nowhere. */
@@ -126,19 +128,11 @@ export function chooseStore(
 }
 
 /** The service-repo resolver (L1): the app's repo is a credential the server holds. */
-function resolverFor(
-  options: BackendOptions,
-  appRepo: Atproto,
-  personal: RepoResolver,
-): RepoResolver {
+function resolverFor(options: Options, appRepo: Atproto, personal: RepoResolver): RepoResolver {
   return serviceRepoResolver({
     services: new Map([[options.appDid as Did, appRepo]]),
     personal,
   });
-}
-
-function functionsFor(options: BackendOptions): EccFunctions {
-  return createFunctions({ appDid: options.appDid, now: options.now, random: options.random });
 }
 
 /**
@@ -146,7 +140,7 @@ function functionsFor(options: BackendOptions): EccFunctions {
  * app's repo (D2); a signed-in artist gets their own repo. Publishing into a
  * repo other than the acting DID is still refused by loom (L1).
  */
-export async function createMemoryBackend(options: MemoryBackendOptions): Promise<MemoryBackend> {
+export async function createMemory(options: MemoryOptions): Promise<Memory> {
   const store = options.store ?? createMemoryStore();
   const repos = new Map<string, MemoryRepo>();
 
@@ -169,7 +163,7 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
     },
   );
 
-  const functions = functionsFor(options);
+  const functions = Functions.create(options);
   const adapters = await serverAdapters({
     store,
     auth: options.auth ?? { authenticate: async () => ({ did: options.appDid as Did }) },
@@ -178,7 +172,7 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
     spaces: createMemorySpaces(),
   });
 
-  const backend = await createBackend({ tables, functions, adapters });
+  const backend = await createBackend({ tables: Model.tables, functions, adapters });
   return { backend, functions, store, appDid: options.appDid, repos };
 }
 
@@ -188,13 +182,13 @@ export async function createMemoryBackend(options: MemoryBackendOptions): Promis
  * records go to real repos (`appRepo`, `personal`), never to memory. A
  * serverless host calls `backend.flush()` from a scheduled function.
  */
-export async function createPostgresBackend(options: PostgresBackendOptions): Promise<LoomBackend> {
-  const functions = functionsFor(options);
+export async function createPostgres(options: PostgresOptions): Promise<Instance> {
+  const functions = Functions.create(options);
   const adapters = await postgresAdapters({
     db: options.db,
     auth: options.auth,
     repos: resolverFor(options, options.appRepo, options.personal),
   });
-  const backend = await createBackend({ tables, functions, adapters });
+  const backend = await createBackend({ tables: Model.tables, functions, adapters });
   return { backend, functions, store: adapters.store, appDid: options.appDid };
 }

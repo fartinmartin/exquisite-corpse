@@ -1,12 +1,6 @@
 import { cidForBlob, cidForRecord } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  assertMemoryBackendAllowed,
-  createMemoryBackend,
-  seedFixtures,
-} from "../src/server/index.js";
-import { createClient } from "../src/server/client.js";
-import { fixtureDrawing } from "../src/server/fixtures.js";
+import { Backend, Client, Fixtures } from "../src/server/index.js";
 import type { CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
 
 const APP = "did:plc:appexquisitecorpse000000";
@@ -15,18 +9,18 @@ const ADMIN = "did:plc:adminexquisitecorpse000";
 const NOW = Date.parse("2026-12-10T12:00:00.000Z");
 
 async function setup(perType = 3) {
-  const env = await createMemoryBackend({
+  const env = await Backend.createMemory({
     appDid: APP,
     now: () => NOW,
     random: () => 0.5,
   });
-  await seedFixtures(env.store, { appDid: APP, perType, now: () => NOW });
-  const client = createClient(env.backend, { appDid: APP, random: () => 0.5 });
+  await Fixtures.seed(env.store, { appDid: APP, perType, now: () => NOW });
+  const client = Client.create(env.backend, { appDid: APP, random: () => 0.5 });
   return { ...env, client };
 }
 
 function drawing(type: "top" | "mid" | "bot"): string {
-  return JSON.stringify(fixtureDrawing(type, 11));
+  return JSON.stringify(Fixtures.drawing(type, 11));
 }
 
 const repoNames = (repo: { records: readonly { uri: string; collection: string }[] } | undefined) =>
@@ -79,15 +73,17 @@ describe("draws", () => {
 
 describe("the memory backend", () => {
   it("is refused without fixtures, even with a app DID", () => {
-    expect(() => assertMemoryBackendAllowed({ ECC_SERVICE_DID: APP })).toThrow("ECC_FIXTURES=1");
-    expect(() => assertMemoryBackendAllowed({ ECC_FIXTURES: "1" })).not.toThrow();
+    expect(() => Backend.assertMemoryBackendAllowed({ ECC_SERVICE_DID: APP })).toThrow(
+      "ECC_FIXTURES=1",
+    );
+    expect(() => Backend.assertMemoryBackendAllowed({ ECC_FIXTURES: "1" })).not.toThrow();
   });
 });
 
 describe("the first draws", () => {
   it("fills the sections nobody has drawn yet with your own", async () => {
-    const env = await createMemoryBackend({ appDid: APP });
-    const client = createClient(env.backend, { appDid: APP });
+    const env = await Backend.createMemory({ appDid: APP });
+    const client = Client.create(env.backend, { appDid: APP });
 
     const { section, corpse } = await client.Sections.draw(APP, {
       type: "mid",
@@ -134,14 +130,14 @@ describe("siblings", () => {
     const top = before.find((item) => item.type === "top")!;
 
     await expect(
-      client.Sections.draw(APP, {
+      client.Sections.tryDraw(APP, {
         type: "bot",
         title: "x",
         artist: "",
         drawingJson: drawing("bot"),
         siblings: { mid: top.uri },
       }),
-    ).rejects.toThrow("other sections is missing");
+    ).resolves.toBeInstanceOf(Client.SiblingSectionError);
     expect((await client.Sections.list({ limit: 100 })).items).toHaveLength(before.length);
   });
 });
@@ -165,7 +161,7 @@ describe("validation", () => {
 describe("drawing size", () => {
   it("refuses a drawing over 900 KB before uploading it", async () => {
     const { client, repos } = await setup();
-    const big = fixtureDrawing("top", 1);
+    const big = Fixtures.drawing("top", 1);
     big.paths[0]!.points = Array.from({ length: 20_000 }, (_, i) => ({
       x: i,
       y: i,
@@ -174,13 +170,13 @@ describe("drawing size", () => {
     }));
     const before = repos.get(APP)!.blobs.length;
     await expect(
-      client.Sections.draw(APP, {
+      client.Sections.tryDraw(APP, {
         type: "top",
         title: "huge",
         artist: "",
         drawingJson: JSON.stringify(big),
       }),
-    ).rejects.toThrow(/too big/);
+    ).resolves.toBeInstanceOf(Client.DrawingTooLargeError);
     expect(repos.get(APP)!.blobs.length).toBe(before);
     await expect(
       client.Sections.draw(APP, {
@@ -460,9 +456,9 @@ describe("most liked", () => {
 describe("random", () => {
   it("reaches every visible corpse, not just the newest 100, and skips the one on screen", async () => {
     let next = 0.999;
-    const env = await createMemoryBackend({ appDid: APP, random: () => next });
-    await seedFixtures(env.store, { appDid: APP, perType: 150, now: () => NOW });
-    const client = createClient(env.backend, { appDid: APP });
+    const env = await Backend.createMemory({ appDid: APP, random: () => next });
+    await Fixtures.seed(env.store, { appDid: APP, perType: 150, now: () => NOW });
+    const client = Client.create(env.backend, { appDid: APP });
     const all = (await client.Corpses.list({ limit: 1000 })).items;
     expect(all.length).toBeGreaterThan(100);
 

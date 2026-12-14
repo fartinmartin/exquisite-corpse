@@ -5,7 +5,7 @@
   import type { CorpseWithSections } from "#lib/types.ts";
   import { playbackPlan } from "#lib/corpse/playback.ts";
   import { LABELS, TYPES } from "#lib/corpse/types.ts";
-  import { anotherCorpseId, getCorpse } from "#lib/corpses.remote.ts";
+  import { anotherCorpseId, getCorpse } from "./corpses.remote.ts";
   import Actions from "./actions.svelte";
   import CorpseSheet from "./corpse-sheet.svelte";
   import { learned } from "#lib/site/learned.svelte.ts";

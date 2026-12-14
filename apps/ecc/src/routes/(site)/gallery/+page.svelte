@@ -8,7 +8,7 @@
   import { thumbUrl } from "#lib/thumbs.ts";
   import { goto } from "$app/navigation";
   import { swipe } from "#lib/site/swipe.ts";
-  import { listGallery } from "#lib/gallery.remote.ts";
+  import { listGallery } from "./gallery.remote.ts";
 
   type Part = "corpses" | "top" | "mid" | "bot";
 

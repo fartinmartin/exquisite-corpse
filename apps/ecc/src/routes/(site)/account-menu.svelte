@@ -1,8 +1,8 @@
 <script lang="ts">
   import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
-  import { logout } from "#lib/auth.remote.ts";
-  import { getViewerState } from "#lib/viewer.svelte.ts";
+  import { logout } from "#lib/auth/auth.remote.ts";
+  import { getViewerState } from "#lib/auth/viewer.svelte.ts";
   import { Menu } from "@ecc/components/menu";
 
   const viewer = getViewerState();

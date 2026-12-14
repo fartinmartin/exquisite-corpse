@@ -1,6 +1,6 @@
 import { getRequestEvent } from "$app/server";
 import { error, type Cookies } from "@sveltejs/kit";
-import { getActor } from "#lib/server/session.ts";
+import { getActor } from "#lib/auth/session.server.ts";
 
 /** `ECC_ADMIN_DIDS`: comma-separated DIDs allowed into /admin (D10). */
 export function adminDids(

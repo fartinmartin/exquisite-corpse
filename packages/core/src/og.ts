@@ -1,44 +1,23 @@
+export * as Og from "./og.js";
+
 import type { DrawingData } from "@ecc/lexicons";
 import type { Canvas, SKRSContext2D } from "@napi-rs/canvas";
 import type { CanvasFactory, RenderData } from "@fartinmartin/canvas-paint/render";
-import * as errore from "errore";
-import { palette } from "./shapes.js";
-import {
-  OG_HEIGHT,
-  OG_WIDTH,
-  PANEL_HEIGHT,
-  renderTombstone,
-  stack,
-  THUMB_WIDTH,
-  type Panel,
-} from "./compose.js";
+import { createTaggedError } from "errore";
+import { Compose } from "./compose.js";
+import { Shapes } from "./shapes.js";
 
-export class OgRenderError extends errore.createTaggedError({
+export interface Options {
+  key: string;
+  createCanvas: CanvasFactory;
+}
+
+type Fit = { x: number; y: number; width: number; height: number };
+
+export class OgRenderError extends createTaggedError({
   name: "OgRenderError",
   message: "Rendering og image $key failed",
 }) {}
-
-const COLORS = {
-  paper: palette.paper,
-  bg: palette.sky,
-  dot: palette.dot,
-  border: palette.yellow,
-  shadow: palette.orange,
-};
-
-const JPEG_QUALITY = 88;
-
-/** Breathing room between the frame and the edge of the card. */
-const MARGIN = 48;
-
-/** The panel look from the app's `components/panel.svelte`: white mat, border, hard offset shadow. */
-const MAT = 18;
-const BORDER = 3;
-const SHADOW = 5;
-
-/** The site background is a 4px dot tile; scaled up so it survives thumbnail downscaling. */
-const DOT_GAP = 16;
-const DOT_SIZE = 4;
 
 /**
  * Cards are drawn with the caller's canvas factory, which is already needed to
@@ -48,20 +27,20 @@ const DOT_SIZE = 4;
  * No text on the card: previews already print the title and description beside
  * the image, so the drawing gets the whole 1.91:1 area.
  */
-export async function renderOg(
+export async function render(
   drawings: DrawingData[],
-  options: { key: string; createCanvas: CanvasFactory },
+  options: Options,
 ): Promise<Uint8Array<ArrayBuffer> | OgRenderError> {
-  return renderOgPanels(
+  return renderPanels(
     drawings.map((drawing) => ({ kind: "drawing" as const, drawing })),
     options,
   );
 }
 
 /** A card for mixed panels (drawings and tombstones). */
-export async function renderOgPanels(
-  panels: Panel[],
-  { key, createCanvas }: { key: string; createCanvas: CanvasFactory },
+export async function renderPanels(
+  panels: Compose.Panel[],
+  { key, createCanvas }: Options,
 ): Promise<Uint8Array<ArrayBuffer> | OgRenderError> {
   try {
     const { render } = await import("@fartinmartin/canvas-paint/render");
@@ -69,9 +48,9 @@ export async function renderOgPanels(
     const sources = panels.map((panel) =>
       panel.kind === "drawing"
         ? render(panel.drawing as unknown as RenderData, { createCanvas })
-        : renderTombstone({ width: THUMB_WIDTH, height: PANEL_HEIGHT, createCanvas }),
+        : Compose.renderTombstone({ width: Shapes.THUMB_WIDTH, createCanvas }),
     );
-    const artwork = stack(sources, { width: THUMB_WIDTH, createCanvas });
+    const artwork = Compose.stack(sources, { width: Shapes.THUMB_WIDTH, createCanvas });
 
     const canvas = createCanvas(OG_WIDTH, OG_HEIGHT);
     const ctx = canvas.getContext("2d");
@@ -90,7 +69,20 @@ export async function renderOgPanels(
   }
 }
 
-type Fit = { x: number; y: number; width: number; height: number };
+const { OG_WIDTH, OG_HEIGHT } = Shapes;
+const JPEG_QUALITY = 88;
+
+/** Breathing room between the frame and the edge of the card. */
+const MARGIN = 48;
+
+/** The panel look: white mat, border, hard offset shadow. */
+const MAT = 18;
+const BORDER = 3;
+const SHADOW = 5;
+
+/** The site background is a 4px dot tile; scaled up so it survives thumbnail downscaling. */
+const DOT_GAP = 16;
+const DOT_SIZE = 4;
 
 /**
  * Scales the artwork to fit the card (never up) and centres the whole visual
@@ -124,10 +116,10 @@ function fitArtwork(width: number, height: number): Fit {
 
 /** `html`'s dotted background, redrawn as dots on the card. */
 function background(ctx: SKRSContext2D): void {
-  ctx.fillStyle = COLORS.bg;
+  ctx.fillStyle = Shapes.palette.sky;
   ctx.fillRect(0, 0, OG_WIDTH, OG_HEIGHT);
 
-  ctx.fillStyle = COLORS.dot;
+  ctx.fillStyle = Shapes.palette.dot;
   for (let y = -DOT_GAP / 2; y < OG_HEIGHT; y += DOT_GAP) {
     for (let x = -DOT_GAP / 2; x < OG_WIDTH; x += DOT_GAP) {
       ctx.fillRect(x, y, DOT_SIZE, DOT_SIZE);
@@ -144,12 +136,12 @@ function frame(ctx: SKRSContext2D, fit: Fit): void {
   const width = fit.width + edge * 2;
   const height = fit.height + edge * 2;
 
-  ctx.fillStyle = COLORS.shadow;
+  ctx.fillStyle = Shapes.palette.orange;
   ctx.fillRect(x + SHADOW, y + SHADOW, width, height);
 
-  ctx.fillStyle = COLORS.border;
+  ctx.fillStyle = Shapes.palette.yellow;
   ctx.fillRect(x, y, width, height);
 
-  ctx.fillStyle = COLORS.paper;
+  ctx.fillStyle = Shapes.palette.paper;
   ctx.fillRect(x + BORDER, y + BORDER, width - BORDER * 2, height - BORDER * 2);
 }

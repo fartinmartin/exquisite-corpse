@@ -6,8 +6,8 @@
   import { LABELS } from "#lib/corpse/types.ts";
   import Actions from "#lib/corpse/actions.svelte";
   import Artist from "#lib/corpse/artist.svelte";
-  import SectionPlayer from "#lib/corpse/section-player.svelte";
-  import { getSection, getSectionCorpses } from "#lib/sections.remote.ts";
+  import SectionPlayer from "./section-player.svelte";
+  import { getSection, getSectionCorpses } from "./sections.remote.ts";
 
   const handle = $derived(page.params.handle ?? "");
   const rkey = $derived(page.params.rkey ?? "");

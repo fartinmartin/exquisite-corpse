@@ -2,7 +2,7 @@
   import { Arrow } from "@ecc/components/arrow";
   import { Circled } from "@ecc/components/circled";
   import { Swap } from "@ecc/components/swap";
-  import { getViewerState } from "#lib/viewer.svelte.ts";
+  import { getViewerState } from "#lib/auth/viewer.svelte.ts";
 
   const viewer = getViewerState();
   let {

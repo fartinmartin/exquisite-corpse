@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  createClient,
-  createMemoryBackend,
-  fixtureDrawing,
-  rebuildIndex,
-  type MemoryBackend,
-} from "../src/server/index.js";
+import { Backend, Client, Fixtures, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
@@ -15,10 +9,10 @@ const ADMIN = "did:plc:adminexquisitecorpse000";
 const PDS = "https://pds.test";
 
 const drawing = (type: "top" | "mid" | "bot", seed: number) =>
-  JSON.stringify(fixtureDrawing(type, seed));
+  JSON.stringify(Fixtures.drawing(type, seed));
 
 /** What the record-derived tables hold, and what only this app knows, side by side. */
-async function view(client: ReturnType<typeof createClient>) {
+async function view(client: ReturnType<typeof Client.create>) {
   const sections = (await client.Sections.list({ limit: 1000, includeHidden: true })).items;
   const corpses = (await client.Corpses.list({ limit: 1000, includeHidden: true })).items;
   const byUri = (a: { uri: string }, b: { uri: string }) => a.uri.localeCompare(b.uri);
@@ -32,17 +26,17 @@ async function view(client: ReturnType<typeof createClient>) {
   };
 }
 
-async function count(env: MemoryBackend, table: string): Promise<number> {
+async function count(env: Backend.Memory, table: string): Promise<number> {
   return env.store.transaction(async (tx) => (await tx.scan(table)).length).then((r) => r.result);
 }
 
 describe("app-only data survives a rebuild of the record-derived tables", () => {
   it("wipes sections, corpses and likes, rebuilds from the repos, and finds everything still applied", async () => {
-    const env = await createMemoryBackend({
+    const env = await Backend.createMemory({
       appDid: APP,
       now: () => Date.parse("2026-12-12T00:00:00Z"),
     });
-    const client = createClient(env.backend, { appDid: APP, random: () => 0.5 });
+    const client = Client.create(env.backend, { appDid: APP, random: () => 0.5 });
 
     // guests draw into the app repo; an artist draws into their own
     const guest = await client.Sections.draw(APP, {
@@ -119,7 +113,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     expect((await client.Admin.audit(100)).length).toBe(before.audit.length);
 
     // rebuild from the repos: the app's, and the artist's and liker's over the fake PDS
-    const report = await rebuildIndex({
+    const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
       appRepo: env.repos.get(APP)!,
@@ -146,8 +140,8 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
   });
 
   it("keeps hidden and legacy likes across a rebuild into a store that was never populated", async () => {
-    const source = await createMemoryBackend({ appDid: APP });
-    const sourceClient = createClient(source.backend, { appDid: APP });
+    const source = await Backend.createMemory({ appDid: APP });
+    const sourceClient = Client.create(source.backend, { appDid: APP });
     const { section } = await sourceClient.Sections.draw(APP, {
       type: "top",
       title: "kept",
@@ -157,7 +151,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     await sourceClient.Admin.hide(ADMIN, "sections", section.uri);
 
     // a new index whose app-only table already has the state (restored from a backup, say)
-    const fresh = await createMemoryBackend({ appDid: APP, appRepo: source.repos.get(APP)! });
+    const fresh = await Backend.createMemory({ appDid: APP, appRepo: source.repos.get(APP)! });
     await fresh.store.transaction(async (tx) => {
       await tx.put("itemState", {
         id: section.uri,
@@ -167,8 +161,8 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
         legacyLikes: 4,
       });
     });
-    const client = createClient(fresh.backend, { appDid: APP });
-    await rebuildIndex({
+    const client = Client.create(fresh.backend, { appDid: APP });
+    await Pds.rebuildIndex({
       client,
       appDid: APP,
       appRepo: source.repos.get(APP)!,

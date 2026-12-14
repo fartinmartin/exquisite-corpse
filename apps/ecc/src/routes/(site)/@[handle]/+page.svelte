@@ -4,7 +4,7 @@
   import { thumbUrl } from "#lib/thumbs.ts";
   import { tiltFor } from "#lib/corpse/folds.ts";
   import { LABELS } from "#lib/corpse/types.ts";
-  import { getArtist } from "#lib/artist.remote.ts";
+  import { getArtist } from "./artist.remote.ts";
 
   const handle = $derived(page.params.handle ?? "");
   const artist = $derived(await getArtist({ handle }));

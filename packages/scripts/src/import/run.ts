@@ -1,25 +1,19 @@
 export * as Run from "./run.js";
 
-import { expectedCorpseCid } from "@ecc/core/server";
-import type {
-  ImportAuditInput,
-  ImportItemState,
-  ImportSnapshot,
-  LoomClient,
-} from "@ecc/core/server";
+import { type Client, Records } from "@ecc/core/server";
 import { Budget } from "./budget.js";
 import type { Convert } from "./convert.js";
 import { Plan } from "./plan.js";
 
 /** The part of the loom client the import writes through. */
-export type Writer = Pick<LoomClient["Import"], "section" | "corpse" | "state" | "audit">;
+export type Writer = Pick<Client.Instance["Import"], "section" | "corpse" | "state" | "audit">;
 
 /** What the index holds now, by uri (and audit id): what a re-run compares against. */
 export interface Snapshot {
   readonly sections: ReadonlyMap<string, string>;
   readonly corpses: ReadonlyMap<string, string>;
-  readonly states: ReadonlyMap<string, ImportItemState>;
-  readonly audit: ReadonlyMap<string, ImportSnapshot["audit"][number]>;
+  readonly states: ReadonlyMap<string, Client.ImportItemState>;
+  readonly audit: ReadonlyMap<string, Client.ImportSnapshot["audit"][number]>;
 }
 
 export const emptySnapshot: Snapshot = {
@@ -29,7 +23,7 @@ export const emptySnapshot: Snapshot = {
   audit: new Map(),
 };
 
-export function snapshotOf(raw: ImportSnapshot): Snapshot {
+export function snapshotOf(raw: Client.ImportSnapshot): Snapshot {
   return {
     sections: new Map(raw.sections.map((row) => [row.uri, row.cid])),
     corpses: new Map(raw.corpses.map((row) => [row.uri, row.cid])),
@@ -130,7 +124,7 @@ export function isRateLimited(error: unknown): boolean {
   return false;
 }
 
-const sameState = (a: ImportItemState | undefined, b: ImportItemState): boolean =>
+const sameState = (a: Client.ImportItemState | undefined, b: Client.ImportItemState): boolean =>
   (a?.hidden ?? false) === b.hidden &&
   (a?.hiddenBy ?? "") === b.hiddenBy &&
   (a?.legacyLikes ?? 0) === b.legacyLikes;
@@ -343,7 +337,7 @@ export async function run(options: Options): Promise<Report> {
       mid: resolved.refs.mid,
       bot: resolved.refs.bot,
     };
-    const expected = await expectedCorpseCid(input);
+    const expected = await Records.expectedCorpseCid(input);
     const existing = snapshot.corpses.get(corpse.uri);
     const decision = decide({ existing, expected, skipExisting: options.skipExisting });
     const tombstoned = resolved.tombstones.map((t) => t.type).join("+");
@@ -431,7 +425,7 @@ export async function run(options: Options): Promise<Report> {
     const existing = snapshot.audit.get(entry.input.id);
     const same =
       existing !== undefined &&
-      (Object.keys(entry.input) as (keyof ImportAuditInput)[]).every(
+      (Object.keys(entry.input) as (keyof Client.ImportAuditInput)[]).every(
         (key) => (existing as unknown as Record<string, unknown>)[key] === entry.input[key],
       );
     if (same) {

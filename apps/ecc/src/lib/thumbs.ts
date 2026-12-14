@@ -1,19 +1,19 @@
 import type { Collection } from "#lib/types.ts";
 import type { Compose } from "@ecc/core/render";
-import { CARD_WIDTH, OG_HEIGHT, OG_WIDTH, SECTION_ASPECT, THUMB_WIDTH } from "@ecc/core/shapes";
+import { Shapes } from "@ecc/core";
 
 /** Set at build time from Netlify's `NETLIFY=true` build env (see vite.config.ts). */
 declare const __NETLIFY_IMAGE_CDN__: boolean;
 
-const WIDTHS = [THUMB_WIDTH / 3, (THUMB_WIDTH * 2) / 3, THUMB_WIDTH];
+const WIDTHS = [Shapes.THUMB_WIDTH / 3, (Shapes.THUMB_WIDTH * 2) / 3, Shapes.THUMB_WIDTH];
 
 /** Gallery cells are ~172px wide on desktop and full-width on phones. */
 const SIZES = "(max-width: 571px) 100vw, 172px";
 
 /** Intrinsic aspect ratios, so the browser reserves space before the image loads. */
 const DIMENSIONS: Record<Collection, { width: number; height: number }> = {
-  corpses: { width: CARD_WIDTH, height: CARD_WIDTH },
-  sections: { width: CARD_WIDTH, height: CARD_WIDTH / SECTION_ASPECT },
+  corpses: { width: Shapes.CARD_WIDTH, height: Shapes.CARD_WIDTH },
+  sections: { width: Shapes.CARD_WIDTH, height: Shapes.CARD_WIDTH / Shapes.SECTION_ASPECT },
 };
 
 /**
@@ -69,7 +69,7 @@ export function thumbAttrs(collection: Collection, item: ThumbRef) {
 export function ogImage(collection: Collection, item: ThumbRef, origin: string): Compose.OgImage {
   return {
     url: `${origin}/og/${collection}/${item.did}/${item.id}?v=${imageVersion(item)}`,
-    width: OG_WIDTH,
-    height: OG_HEIGHT,
+    width: Shapes.OG_WIDTH,
+    height: Shapes.OG_HEIGHT,
   };
 }

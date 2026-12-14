@@ -3,17 +3,11 @@ export * as Boot from "./boot.js";
 import pg from "pg";
 import type { Auth, RepoResolver } from "@loom-sdk/app";
 import { appPasswordSession } from "@loom-sdk/app";
-import {
-  appPdsRepo,
-  createClient,
-  createPoolDatabase,
-  createPostgresBackend,
-  type LoomClient,
-} from "@ecc/core/server";
+import { Backend, Client, Pds } from "@ecc/core/server";
 import { Config } from "./config.js";
 
 export interface Opened {
-  readonly client: LoomClient;
+  readonly client: Client.Instance;
   readonly close: () => Promise<void>;
 }
 
@@ -50,15 +44,15 @@ export async function open(
 
   const auth: Auth = { authenticate: async () => ({ did: settings.appDid as never }) };
   const personal: RepoResolver = { forActor: refuse, forRead: refuse };
-  const env = await createPostgresBackend({
+  const env = await Backend.createPostgres({
     appDid: settings.appDid,
-    db: createPoolDatabase(pool),
+    db: Backend.createPoolDatabase(pool),
     auth,
     personal,
-    appRepo: appPdsRepo({ service, token }),
+    appRepo: Pds.appRepo({ service, token }),
   });
   return {
-    client: createClient(env.backend, { appDid: settings.appDid }),
+    client: Client.create(env.backend, { appDid: settings.appDid }),
     close: () => pool.end(),
   };
 }

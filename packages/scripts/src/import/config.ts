@@ -1,6 +1,6 @@
 export * as Config from "./config.js";
 
-import { databaseUrl } from "@ecc/core/server";
+import { Backend } from "@ecc/core/server";
 
 /** What the import and its verification need from the environment, and a clear refusal when it is missing. */
 
@@ -30,7 +30,7 @@ type Env = Readonly<Record<string, string | undefined>>;
  * as the club account itself and never signs anyone in.
  */
 export function read(env: Env, needs: Needs): Settings {
-  const url = databaseUrl(env);
+  const url = Backend.databaseUrl(env);
   const settings = {
     databaseUrl: url ?? "",
     appDid: env.ECC_SERVICE_DID ?? "",

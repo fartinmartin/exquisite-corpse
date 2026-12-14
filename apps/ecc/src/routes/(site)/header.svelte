@@ -2,8 +2,8 @@
   import { page } from "$app/state";
   import { Circled } from "@ecc/components/circled";
   import SignIn from "#lib/auth/sign-in.svelte";
-  import { getViewerState } from "#lib/viewer.svelte.ts";
-  import { stripOAuthParams } from "#lib/return-path.ts";
+  import { getViewerState } from "#lib/auth/viewer.svelte.ts";
+  import { stripOAuthParams } from "#lib/auth/return-path.ts";
   import TitleMark from "./title-mark.svelte";
   import AccountMenu from "./account-menu.svelte";
 

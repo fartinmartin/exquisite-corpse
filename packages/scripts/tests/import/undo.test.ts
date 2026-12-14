@@ -1,4 +1,4 @@
-import { CORPSE_COLLECTION, SECTION_COLLECTION } from "@ecc/core/server";
+import { Collections } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Config } from "../../src/import/config.js";
 import { Migrate } from "../../src/import/migrate.js";
@@ -67,14 +67,14 @@ describe("Undo.undo", () => {
     const results = await undo(env, { only: [corpseId(2)] });
     expect(results.filter((r) => r.outcome === "deleted")).toHaveLength(4);
     for (const gone of [
-      `at://${APP}/${CORPSE_COLLECTION}/${corpseId(2)}`,
-      `at://${APP}/${SECTION_COLLECTION}/${sectionId("top", 2)}`,
-      `at://${APP}/${SECTION_COLLECTION}/${sectionId("mid", 2)}`,
-      `at://${APP}/${SECTION_COLLECTION}/${sectionId("bot", 2)}`,
+      `at://${APP}/${Collections.CORPSE_COLLECTION}/${corpseId(2)}`,
+      `at://${APP}/${Collections.SECTION_COLLECTION}/${sectionId("top", 2)}`,
+      `at://${APP}/${Collections.SECTION_COLLECTION}/${sectionId("mid", 2)}`,
+      `at://${APP}/${Collections.SECTION_COLLECTION}/${sectionId("bot", 2)}`,
     ])
       expect(uris(env)).not.toContain(gone);
     // the other rehearsal item is untouched
-    expect(uris(env)).toContain(`at://${APP}/${CORPSE_COLLECTION}/${corpseId(0)}`);
+    expect(uris(env)).toContain(`at://${APP}/${Collections.CORPSE_COLLECTION}/${corpseId(0)}`);
     expect((await env.client.Import.snapshot()).corpses).toHaveLength(1);
     // and an undo that finds nothing says so
     const again = await undo(env, { only: [corpseId(2)] });
@@ -90,10 +90,14 @@ describe("Undo.undo", () => {
       [sectionId("top", 1), sectionId("mid", 1), sectionId("bot", 1)].sort(),
     );
     expect(kept[0]!.detail).toContain(corpseId(50));
-    expect(uris(env)).toContain(`at://${APP}/${SECTION_COLLECTION}/${sectionId("top", 1)}`);
+    expect(uris(env)).toContain(
+      `at://${APP}/${Collections.SECTION_COLLECTION}/${sectionId("top", 1)}`,
+    );
     expect(
-      (await env.client.Corpses.detail(`at://${APP}/${CORPSE_COLLECTION}/${corpseId(50)}`, true))!
-        .panels.top.state,
+      (await env.client.Corpses.detail(
+        `at://${APP}/${Collections.CORPSE_COLLECTION}/${corpseId(50)}`,
+        true,
+      ))!.panels.top.state,
     ).toBe("present");
   });
 

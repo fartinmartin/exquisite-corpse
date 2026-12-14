@@ -1,5 +1,5 @@
 import { Drawing } from "@ecc/firestore";
-import { CORPSE_COLLECTION, SECTION_COLLECTION, rebuildIndex } from "@ecc/core/server";
+import { Collections, Pds } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import type { Archive } from "../../src/archive.js";
 import { Budget } from "../../src/import/budget.js";
@@ -20,8 +20,8 @@ import {
 import { fakePds } from "../support/fake-pds.js";
 import { clubRepo, memoryClient, type ClubRepo } from "../support/repos.js";
 
-const section = (id: string) => `at://${APP}/${SECTION_COLLECTION}/${id}`;
-const corpse = (id: string) => `at://${APP}/${CORPSE_COLLECTION}/${id}`;
+const section = (id: string) => `at://${APP}/${Collections.SECTION_COLLECTION}/${id}`;
+const corpse = (id: string) => `at://${APP}/${Collections.CORPSE_COLLECTION}/${id}`;
 
 async function boot() {
   const club = clubRepo();
@@ -134,7 +134,7 @@ describe("a rehearsal with --only", () => {
     const env = await boot();
     await write(env, archive, { only: [corpseId(2)] });
     await env.client.Admin.remove(APP, "corpses", corpse(corpseId(2)));
-    expect(recordsOf(env.club, CORPSE_COLLECTION)).toEqual([]);
+    expect(recordsOf(env.club, Collections.CORPSE_COLLECTION)).toEqual([]);
     const again = await write(env, archive, { only: [corpseId(2)] });
     expect(again.counts.corpse.created).toBe(1);
   });
@@ -148,8 +148,8 @@ describe("the full import", () => {
     expect(Run.exitCode(report)).toBe(0);
     expect(report.counts.section.created).toBe(IMPORTABLE_SECTIONS);
     expect(report.counts.corpse.created).toBe(IMPORTABLE_CORPSES + 1);
-    expect(recordsOf(env.club, SECTION_COLLECTION)).toHaveLength(IMPORTABLE_SECTIONS);
-    expect(recordsOf(env.club, CORPSE_COLLECTION)).toHaveLength(IMPORTABLE_CORPSES + 1);
+    expect(recordsOf(env.club, Collections.SECTION_COLLECTION)).toHaveLength(IMPORTABLE_SECTIONS);
+    expect(recordsOf(env.club, Collections.CORPSE_COLLECTION)).toHaveLength(IMPORTABLE_CORPSES + 1);
 
     const detail = await env.client.Sections.detail(section(sectionId("top", 2)), true);
     expect(detail).toMatchObject({
@@ -168,7 +168,7 @@ describe("the full import", () => {
       sections: await env.client.Sections.list({ limit: 100, includeHidden: true }),
       corpses: await env.client.Corpses.list({ limit: 100, includeHidden: true }),
     };
-    const rebuilt = await rebuildIndex({
+    const rebuilt = await Pds.rebuildIndex({
       client: env.client,
       appDid: APP,
       appRepo: env.club.repo,
@@ -345,7 +345,7 @@ describe("pacing and resuming", () => {
     expect(first.writes).toBe(5);
     expect(first.counts.section["rate-limited"]).toBe(1);
     expect(first.counts.section["not-run"] + first.counts.corpse["not-run"]).toBeGreaterThan(0);
-    expect(recordsOf(env.club, SECTION_COLLECTION)).toHaveLength(5);
+    expect(recordsOf(env.club, Collections.SECTION_COLLECTION)).toHaveLength(5);
     // no record was half written: the five are in the index too
     expect((await env.client.Import.snapshot()).sections).toHaveLength(5);
 
@@ -354,7 +354,7 @@ describe("pacing and resuming", () => {
     expect(resumed.stopped).toBeUndefined();
     expect(resumed.counts.section["skipped-existing"]).toBe(5);
     expect(resumed.counts.section.created).toBe(IMPORTABLE_SECTIONS - 5);
-    expect(recordsOf(env.club, SECTION_COLLECTION)).toHaveLength(IMPORTABLE_SECTIONS);
+    expect(recordsOf(env.club, Collections.SECTION_COLLECTION)).toHaveLength(IMPORTABLE_SECTIONS);
 
     // a final plain run finds nothing left to do
     const done = await write(env, archive);
@@ -402,7 +402,7 @@ describe("pacing and resuming", () => {
     });
     expect(waited.stopped).toBeUndefined();
     expect(slept.length).toBeGreaterThan(0);
-    expect(recordsOf(env.club, CORPSE_COLLECTION)).toHaveLength(IMPORTABLE_CORPSES + 1);
+    expect(recordsOf(env.club, Collections.CORPSE_COLLECTION)).toHaveLength(IMPORTABLE_CORPSES + 1);
   });
 
   it("pauses between chunks", async () => {

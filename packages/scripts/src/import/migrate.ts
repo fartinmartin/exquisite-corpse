@@ -1,6 +1,6 @@
 export * as Migrate from "./migrate.js";
 
-import type { LoomClient } from "@ecc/core/server";
+import type { Client } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Budget } from "./budget.js";
 import { Config } from "./config.js";
@@ -12,7 +12,7 @@ export interface Options {
   /** The club account the records go to (`ECC_SERVICE_DID`). */
   readonly appDid: string;
   /** Absent for an offline dry run: the archive is analysed and no index is consulted. */
-  readonly client?: Pick<LoomClient, "Import">;
+  readonly client?: Pick<Client.Instance, "Import">;
   readonly write: boolean;
   /** `--confirm-account`: must equal `appDid` for a write run. */
   readonly confirmAccount?: string;

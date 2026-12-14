@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import { createSuggestionCache } from "#lib/typeahead.ts";
+  import { createSuggestionCache } from "./typeahead.ts";
 
   // One cache for the browser session, shared by every instance.
   const cache = createSuggestionCache();
@@ -7,7 +7,7 @@
 
 <script lang="ts">
   import { Combobox } from "@ecc/components/combobox";
-  import { normalizeQuery, searchActors } from "#lib/typeahead.ts";
+  import { normalizeQuery, searchActors } from "./typeahead.ts";
   import type { HTMLInputAttributes } from "svelte/elements";
   let { input, field = $bindable() }: { input: HTMLInputAttributes; field?: HTMLInputElement } =
     $props();

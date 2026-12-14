@@ -1,20 +1,15 @@
+export * as Pds from "./pds.js";
+
 import { assertValidLexiconDoc, pdsRepo, type Atproto, type Did } from "@loom-sdk/app";
-import corpseLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.corpse.json" with { type: "json" };
-import likeLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.like.json" with { type: "json" };
-import sectionLexicon from "@ecc/lexicons/generated/club.exquisitecorpse.section.json" with { type: "json" };
+import type { Client } from "./client.js";
+import { Collections } from "./collections.js";
+import { Records } from "./records.js";
+
 /** The app's self-renewing app-password credential, from loom (L15). */
 export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
-import type { LoomClient } from "./client.js";
-import {
-  CORPSE_COLLECTION,
-  LIKE_COLLECTION,
-  SECTION_COLLECTION,
-  isSectionType,
-} from "./constants.js";
-import { assertValidEccRecord } from "./records.js";
 
 /** The app's repo on a PDS, written with the server's credential. */
-export function appPdsRepo(options: {
+export function appRepo(options: {
   service: string;
   token: () => Promise<string>;
   fetch?: typeof fetch;
@@ -26,8 +21,6 @@ export function appPdsRepo(options: {
   });
 }
 
-export const LEXICON_DOCUMENTS = [sectionLexicon, corpseLexicon, likeLexicon] as const;
-
 /**
  * Publishes the three lexicons as `com.atproto.lexicon.schema` records in the
  * app repo (the rkey is the lexicon id). The `_lexicon` DNS record that makes
@@ -38,7 +31,7 @@ export async function publishLexicons(
   appDid: string,
 ): Promise<{ uri: string; cid?: string }[]> {
   const published: { uri: string; cid?: string }[] = [];
-  for (const document of LEXICON_DOCUMENTS) {
+  for (const document of Object.values(Records.RECORD_LEXICONS)) {
     const doc = assertValidLexiconDoc(document);
     published.push(
       await repo.publish({
@@ -55,7 +48,7 @@ export async function publishLexicons(
 }
 
 export interface RebuildOptions {
-  readonly client: LoomClient;
+  readonly client: Client.Instance;
   readonly appDid: string;
   /** The app's repo (a read is public; the app credential works too). */
   readonly appRepo: Pick<Atproto, "list">;
@@ -126,9 +119,9 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
         ? options.appRepo
         : pdsRepo({ service: await options.pdsFor(did), fetch: request });
     const seen: Record<string, string[]> = {
-      [SECTION_COLLECTION]: [],
-      [CORPSE_COLLECTION]: [],
-      [LIKE_COLLECTION]: [],
+      [Collections.SECTION_COLLECTION]: [],
+      [Collections.CORPSE_COLLECTION]: [],
+      [Collections.LIKE_COLLECTION]: [],
     };
     try {
       for (const collection of Object.keys(seen)) {
@@ -145,22 +138,21 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
             const cid = entry.cid ?? "";
             seen[collection]!.push(entry.uri);
             try {
-              assertValidEccRecord(collection, entry.value);
+              Records.assertValidEccRecord(collection, entry.value);
               if (
-                await ingest(
-                  options,
+                await ingest(options, {
                   request,
                   did,
                   rkey,
                   cid,
                   collection,
-                  entry.value as Record<string, unknown>,
-                )
+                  record: entry.value as Record<string, unknown>,
+                })
               ) {
                 report[
-                  collection === SECTION_COLLECTION
+                  collection === Collections.SECTION_COLLECTION
                     ? "sections"
-                    : collection === CORPSE_COLLECTION
+                    : collection === Collections.CORPSE_COLLECTION
                       ? "corpses"
                       : "likes"
                 ] += 1;
@@ -190,17 +182,26 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
 
 async function ingest(
   options: RebuildOptions,
-  request: typeof fetch,
-  did: string,
-  rkey: string,
-  cid: string,
-  collection: string,
-  record: Record<string, unknown>,
+  {
+    request,
+    did,
+    rkey,
+    cid,
+    collection,
+    record,
+  }: {
+    request: typeof fetch;
+    did: string;
+    rkey: string;
+    cid: string;
+    collection: string;
+    record: Record<string, unknown>;
+  },
 ): Promise<boolean> {
   const { Admin } = options.client;
-  if (collection === SECTION_COLLECTION) {
+  if (collection === Collections.SECTION_COLLECTION) {
     const type = String(record.type);
-    if (!isSectionType(type)) throw new Error(`unknown section type ${type}`);
+    if (!Collections.isSectionType(type)) throw new Error(`unknown section type ${type}`);
     const blob = record.drawing as BlobRef;
     const link = blobLink(blob);
     if (link === undefined) throw new Error("the section's drawing is not a blob ref");
@@ -220,7 +221,7 @@ async function ingest(
       createdAt: String(record.createdAt),
     });
   }
-  if (collection === CORPSE_COLLECTION) {
+  if (collection === Collections.CORPSE_COLLECTION) {
     const ref = (key: string) => record[key] as { uri: string; cid: string };
     return Admin.ingestCorpse({
       did,

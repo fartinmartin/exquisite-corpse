@@ -1,3 +1,5 @@
+export * as Shapes from "./shapes.js";
+
 /** Browser-safe measurements and colours shared by the UI and renderers. */
 export const SECTION_ASPECT = 3;
 export const THUMB_WIDTH = 1080;

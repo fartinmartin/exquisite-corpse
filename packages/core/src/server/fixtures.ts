@@ -1,15 +1,12 @@
+export * as Fixtures from "./fixtures.js";
+
 import { cidForBlob, cidForRecord, type Store } from "@loom-sdk/app";
 import type { DrawingData } from "@ecc/lexicons";
-import {
-  CORPSE_COLLECTION,
-  SECTION_COLLECTION,
-  SECTION_TYPES,
-  type SectionType,
-} from "./constants.js";
-import type { CorpseRow, ItemStateRow, SectionRow } from "./model.js";
+import { Collections } from "./collections.js";
+import type { Model } from "./model.js";
 
 /** A doodled section, in the fixture generator's style: integer-ish strokes, floats fine. */
-export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
+export function drawing(type: Collections.SectionType, seed: number): DrawingData {
   const ink = ["#231f20", "#f44e3b", "#0064ff", "#a4dd00"][seed % 4]!;
   const phase = seed * 0.7 + (type === "top" ? 0 : type === "mid" ? 1.3 : 2.6);
   const points = Array.from({ length: 16 }, (_, index) => {
@@ -31,7 +28,7 @@ export function fixtureDrawing(type: SectionType, seed: number): DrawingData {
   };
 }
 
-export interface FixtureOptions {
+export interface Options {
   readonly appDid: string;
   readonly perType?: number;
   readonly now?: () => number;
@@ -44,22 +41,22 @@ const pad = (value: number) => String(value).padStart(4, "0");
  * admin read from the index, and a fixture corpse with a missing section proves
  * the tombstone path before any real repo exists.
  */
-export async function seedFixtures(
+export async function seed(
   store: Store,
-  options: FixtureOptions,
+  options: Options,
 ): Promise<{
   sections: number;
   corpses: number;
 }> {
   const perType = options.perType ?? 6;
-  const did = options.appDid as SectionRow["did"];
+  const did = options.appDid as Model.SectionRow["did"];
   const now = options.now?.() ?? Date.parse("2026-12-01T12:00:00.000Z");
-  const rows: SectionRow[] = [];
-  const states: ItemStateRow[] = [];
+  const rows: Model.SectionRow[] = [];
+  const states: Model.ItemStateRow[] = [];
   const hiddenUris = new Set<string>();
-  const state = (uri: string, fields: Partial<ItemStateRow>) =>
+  const state = (uri: string, fields: Partial<Model.ItemStateRow>) =>
     states.push({
-      id: uri as ItemStateRow["id"],
+      id: uri as Model.ItemStateRow["id"],
       uri,
       hidden: false,
       hiddenBy: "",
@@ -67,29 +64,28 @@ export async function seedFixtures(
       ...fields,
     });
 
-  for (const type of SECTION_TYPES) {
+  for (const type of Collections.SECTION_TYPES) {
     for (let index = 0; index < perType; index++) {
       const rkey = `fx-${type}-${pad(index)}`;
-      const drawing = fixtureDrawing(type, index + type.length);
-      const drawingJson = JSON.stringify(drawing);
+      const drawingJson = JSON.stringify(drawing(type, index + type.length));
       const bytes = new TextEncoder().encode(drawingJson);
       const record = {
-        $type: SECTION_COLLECTION,
+        $type: Collections.SECTION_COLLECTION,
         type,
         title: `${type} fixture ${index + 1}`,
         artist: index % 3 === 0 ? "" : `anon-${String.fromCharCode(97 + (index % 5))}`,
         createdAt: new Date(
-          now - (index * perType + SECTION_TYPES.indexOf(type)) * 3_600_000,
+          now - (index * perType + Collections.SECTION_TYPES.indexOf(type)) * 3_600_000,
         ).toISOString(),
       };
-      const uri = `at://${options.appDid}/${SECTION_COLLECTION}/${rkey}`;
+      const uri = `at://${options.appDid}/${Collections.SECTION_COLLECTION}/${rkey}`;
       const hidden = index === perType - 1 && type === "mid";
-      const legacyLikes = (index * 7 + SECTION_TYPES.indexOf(type) * 3) % 11;
+      const legacyLikes = (index * 7 + Collections.SECTION_TYPES.indexOf(type) * 3) % 11;
       if (hidden) hiddenUris.add(uri);
       if (hidden || legacyLikes > 0)
         state(uri, { legacyLikes, hidden, hiddenBy: hidden ? "fixture" : "" });
       rows.push({
-        id: rkey as SectionRow["id"],
+        id: rkey as Model.SectionRow["id"],
         did,
         rkey,
         uri,
@@ -111,10 +107,10 @@ export async function seedFixtures(
     }
   }
 
-  const visible = (type: SectionType) =>
+  const visible = (type: Collections.SectionType) =>
     rows.filter((row) => row.type === type && !hiddenUris.has(row.uri));
 
-  const corpses: CorpseRow[] = [];
+  const corpses: Model.CorpseRow[] = [];
   for (let index = 0; index < perType; index++) {
     const top = visible("top")[index % visible("top").length]!;
     const mid = visible("mid")[index % visible("mid").length]!;
@@ -122,16 +118,16 @@ export async function seedFixtures(
     const rkey = `fx-corpse-${pad(index)}`;
     const createdAt = new Date(now - (index + 1) * 5_400_000).toISOString();
     const record = {
-      $type: CORPSE_COLLECTION,
+      $type: Collections.CORPSE_COLLECTION,
       top: { uri: top.uri, cid: top.cid },
       mid: { uri: mid.uri, cid: mid.cid },
       bot: { uri: bot.uri, cid: bot.cid },
       createdAt,
     };
-    const uri = `at://${options.appDid}/${CORPSE_COLLECTION}/${rkey}`;
+    const uri = `at://${options.appDid}/${Collections.CORPSE_COLLECTION}/${rkey}`;
     if (index % 5 > 0) state(uri, { legacyLikes: index % 5 });
     corpses.push({
-      id: rkey as CorpseRow["id"],
+      id: rkey as Model.CorpseRow["id"],
       did,
       rkey,
       uri,
@@ -152,16 +148,16 @@ export async function seedFixtures(
   const bot = visible("bot")[0]!;
   const brokenKey = "fx-corpse-broken";
   corpses.push({
-    id: brokenKey as CorpseRow["id"],
+    id: brokenKey as Model.CorpseRow["id"],
     did,
     rkey: brokenKey,
-    uri: `at://${options.appDid}/${CORPSE_COLLECTION}/${brokenKey}`,
+    uri: `at://${options.appDid}/${Collections.CORPSE_COLLECTION}/${brokenKey}`,
     cid: await cidForRecord({ broken: true }),
     title: "fixture corpse with a missing middle",
     createdAt: new Date(now - 99 * 5_400_000).toISOString(),
     topUri: top.uri,
     topCid: top.cid,
-    midUri: `at://${options.appDid}/${SECTION_COLLECTION}/fx-mid-gone`,
+    midUri: `at://${options.appDid}/${Collections.SECTION_COLLECTION}/fx-mid-gone`,
     midCid: await cidForRecord({ gone: true }),
     botUri: bot.uri,
     botCid: bot.cid,
