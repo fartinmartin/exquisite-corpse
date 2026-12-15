@@ -10,9 +10,31 @@
   const popover = new Popover({
     open: () => open,
     onOpenChange: (value) => (open = value),
+    closeOnEscape: false,
+    // Melt defers its focus changes; a queued open can steal focus during dismissal.
+    // Leave opening focus on the badge and let Tab follow the menu's DOM order.
+    focus: { onOpen: null, onClose: null },
     floatingConfig: () => ({ computePosition: { placement: "bottom-end" } }),
   });
+
+  function keydown(event: KeyboardEvent) {
+    if (!open || event.defaultPrevented || event.key !== "Escape") return;
+    const trigger = popover.triggerEl;
+    const content = document.getElementById(popover.ids.content);
+    const target = event.target;
+    if (!(target instanceof Node) || !(trigger?.contains(target) || content?.contains(target))) {
+      return;
+    }
+    // Leave Escape to a nested popover or dialog while it is open.
+    if (content?.querySelector("[popover]:popover-open, dialog[open]")) return;
+    event.preventDefault();
+    open = false;
+    // Outside clicks and Tab should leave focus where the user moved it.
+    trigger?.focus();
+  }
 </script>
+
+<svelte:document onkeydown={keydown} />
 
 <div class="account" data-open={open || undefined}>
   <button {...popover.trigger} class="badge" type="button" aria-label={label}>{badge}</button>

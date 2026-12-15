@@ -250,6 +250,7 @@
     justify-content: center;
     align-items: center;
     gap: 14px 30px;
+    max-inline-size: 100%;
   }
 
   .group {
@@ -335,6 +336,12 @@
   /* ---- colors ---- */
   .colors {
     gap: 7px;
+  }
+
+  .group.colors {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .scribble {
@@ -580,6 +587,9 @@
 
   .panel-row.colors {
     gap: 9px;
+    max-block-size: 40dvh;
+    overflow-y: auto;
+    padding: 7px;
   }
 
   .panel .word {
@@ -679,6 +689,7 @@
       justify-content: flex-start;
       gap: 22px;
       width: calc(100% + 40px);
+      max-inline-size: none;
       margin-inline: -20px;
       padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
       overflow-x: auto;
@@ -689,6 +700,11 @@
 
     .tools::-webkit-scrollbar {
       display: none;
+    }
+
+    .group.colors {
+      max-inline-size: none;
+      flex-wrap: nowrap;
     }
   }
 </style>

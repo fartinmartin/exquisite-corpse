@@ -48,11 +48,11 @@ export class ViewerState {
       (user) => {
         if (request !== this.#request) return;
         this.user = user;
+        // Loom reports some OAuth restore failures as no actor, indistinguishable from no session.
         if (!user && this.hint) this.#clearHint();
       },
       () => {
-        // A failed lookup cannot confirm the cookie hint.
-        if (request === this.#request) this.hint = null;
+        // A rejected lookup is not a session result. Keep sign-out available.
       },
     );
   }
@@ -61,7 +61,7 @@ export class ViewerState {
     const request = ++this.#request;
     const { user, hint } = this;
     this.user = null;
-    this.#clearHint();
+    this.hint = null; // The logout response clears the cookie after success.
     return () => {
       if (request !== this.#request) return;
       this.user = user;
