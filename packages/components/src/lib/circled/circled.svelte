@@ -83,18 +83,28 @@
     };
     const length = loop.getTotalLength();
     const nibAt = (distance: number) => {
+      // A responsive layout can hide the button and clear the path between frames.
+      if (!loop.getAttribute("d")) return;
       const point = loop.getPointAtLength(distance);
       return { x: (point.x - rest.x) / unit, y: (point.y - rest.y) / unit };
     };
-    const start = nibAt(0);
+    const start = unit > 0 && length > 0 ? nibAt(0) : undefined;
+    if (!start) {
+      ink(loop, 1);
+      return;
+    }
     if (!(await tween(220, token, (t) => hand(start.x * t, start.y * t)))) return;
     const drawn = await tween(loopTime(loop), token, (t) => {
       ink(loop, t);
       const point = nibAt(length * t);
-      hand(point.x, point.y);
+      if (point) hand(point.x, point.y);
     });
     if (!drawn) return;
     const end = nibAt(length);
+    if (!end) {
+      hand(0, 0);
+      return;
+    }
     await tween(280, token, (t) => hand(end.x * (1 - t), end.y * (1 - t)));
   }
 
