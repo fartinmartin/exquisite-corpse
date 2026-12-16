@@ -6,6 +6,7 @@ import { DrawingDataSchema, SectionTypeSchema, type DrawingData } from "@ecc/lex
 import { Client, Collections } from "@ecc/core/server";
 import type { SectionType } from "#lib/types.ts";
 import { COOKIE_OPTIONS, GUEST_HANDLE_COOKIE } from "#lib/auth/guest.ts";
+import * as GuestSession from "#lib/auth/guest-session.server.ts";
 import { requireWritable } from "#lib/server/writable.ts";
 import { APP_DID, appUri, getLoom } from "#lib/server/loom.ts";
 import { getActor } from "#lib/auth/session.server.ts";
@@ -71,6 +72,9 @@ export const saveDrawing = command(SaveInput, async (input) => {
   // Signed in, the section goes into the artist's own repo and carries no typed
   // name (the byline is their handle). A guest draws into the app's repo.
   const actor = await getActor(event.cookies);
+  if (!actor && GuestSession.enabled && (await GuestSession.read(event.cookies)) === undefined) {
+    error(403, "start a new drawing to refresh your guest session");
+  }
   const artist = actor
     ? ""
     : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";

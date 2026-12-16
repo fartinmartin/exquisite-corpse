@@ -8,6 +8,10 @@
  *     ECC_ADMIN_DIDS=<admin did> pnpm exec vite dev --host 127.0.0.1 --port 5173
  *   VIVARIUM_URL=http://localhost:2583 SMOKE_ADMIN_DID=<admin did> SMOKE_ADMIN_HANDLE=<admin handle> \\
  *     node scripts/signin-smoke.mjs
+ *   # For guest-session assertions, also pass ECC_GUEST_SESSION_FIXTURE=1 and
+ *   # configure ECC_SERVICE_DID on both commands with a local Vivarium repo.
+ *   # Link the Loom guest-accounts worktree before building @ecc/core.
+ *   # Set the same ECC_GUEST_SESSION_SECRET on both dev servers to test restart.
  *
  * It makes one extra Vivarium account for the non-admin checks. The remote
  * function hashes are read from the dev server's transformed modules, so this
@@ -23,6 +27,8 @@ const PDS = process.env.VIVARIUM_URL ?? "http://localhost:2583";
 const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
 const ADMIN_DID = process.env.SMOKE_ADMIN_DID,
   ADMIN_HANDLE = process.env.SMOKE_ADMIN_HANDLE;
+const guestFixture = process.env.ECC_GUEST_SESSION_FIXTURE === "1";
+const GUEST_SESSION = "ecc_guest_session";
 if (!ADMIN_DID || !ADMIN_HANDLE)
   throw new Error("set SMOKE_ADMIN_DID and SMOKE_ADMIN_HANDLE (the account in ECC_ADMIN_DIDS)");
 const created = await (
@@ -223,6 +229,56 @@ const ids = {
 };
 
 const guest = new Jar();
+if (guestFixture) {
+  const blank = await http(guest, "/gallery");
+  check("anonymous gallery issues no cookie", blank.ok && guest.c.size === 0);
+  const draw = await http(guest, "/draw");
+  const token = guest.c.get(GUEST_SESSION);
+  const cookie = draw.headers.getSetCookie().find((line) => line.startsWith(`${GUEST_SESSION}=`));
+  check(
+    "guest draw issues a separate expiring HttpOnly session",
+    token &&
+      /HttpOnly/i.test(cookie) &&
+      /Max-Age=3600/i.test(cookie) &&
+      !guest.c.has("ecc_session"),
+  );
+  await http(guest, "/draw");
+  check("guest reload keeps its session", token && guest.c.get(GUEST_SESSION) === token);
+  const otherGuest = new Jar();
+  await http(otherGuest, "/draw");
+  check(
+    "separate guest browsers have separate sessions",
+    otherGuest.c.get(GUEST_SESSION) && otherGuest.c.get(GUEST_SESSION) !== token,
+  );
+  const drawing = {
+    type: "mid",
+    title: "guest drawing",
+    artist: "local guest",
+    drawing: Fixtures.drawing("mid", 8),
+    siblings: {},
+    repo: OTHER_DID,
+  };
+  const forged = new Jar();
+  forged.c.set(GUEST_SESSION, `${token.slice(0, -1)}${token.endsWith("0") ? "1" : "0"}`);
+  check(
+    "forged guest session cannot draw",
+    (await remote(forged, ids.save, drawing, "command")).status === 403,
+  );
+  const saved = await remote(guest, ids.save, drawing, "command");
+  const service = process.env.ECC_SERVICE_DID;
+  check(
+    "guest section uses only the configured service repo",
+    service && saved.data?.sectionUri?.startsWith(`at://${service}/`),
+    JSON.stringify(saved.data),
+  );
+  if (saved.data?.sectionUri) {
+    const [repo, collection, rkey] = saved.data.sectionUri.slice(5).split("/");
+    const read = new URL("/xrpc/com.atproto.repo.getRecord", PDS);
+    read.search = new URLSearchParams({ repo, collection, rkey });
+    const record = await (await fetch(read)).json();
+    check("guest byline survives the PDS write", record.value?.artist === drawing.artist);
+  }
+}
 const g = await remote(guest, ids.viewer, undefined, "query");
 check("guest has no viewer", g.data === null, JSON.stringify(g));
 
@@ -245,6 +301,8 @@ check(
 
 // other account (not on the allowlist)
 const other = new Jar();
+if (guestFixture) await http(other, "/draw");
+const guestBeforeSignIn = other.c.get(GUEST_SESSION);
 // the other account signs in by DID, the admin by handle (L13: handles verify against the box)
 const so = await signIn(other, OTHER_DID, OTHER_HANDLE, "/");
 check(
@@ -254,6 +312,14 @@ check(
 );
 const ov = await remote(other, ids.viewer, undefined, "query");
 check("viewer is the other account", ov.data?.did === OTHER_DID, JSON.stringify(ov.data));
+if (guestFixture) {
+  check(
+    "OAuth wins with the guest cookie still present",
+    guestBeforeSignIn &&
+      other.c.get(GUEST_SESSION) === guestBeforeSignIn &&
+      ov.data?.did === OTHER_DID,
+  );
+}
 
 const saved = await remote(
   other,
