@@ -119,10 +119,10 @@ export function rebuild() {
    * tables; app data is never pruned.
    */
   const pruneUnseen = Model.app.mutation({
-    input: { did: v.string(), collection: v.string(), seenJson: v.string() },
+    input: { did: v.string(), collection: v.string(), seen: v.array(v.string()) },
     handler: async (ctx, input): Promise<{ removed: string[] }> => {
       const did = input.did as `did:${string}`;
-      const seen = new Set(JSON.parse(input.seenJson) as string[]);
+      const seen = new Set(input.seen);
       const table =
         input.collection === Collections.SECTION_COLLECTION
           ? ctx.db.sections

@@ -11,6 +11,7 @@ Rebuild exquisite corpse club's data layer on [loom](/Users/Martin/code/loom), o
 - **The records are the truth.** Sections, corpses and likes are atproto records. Our loom database is an index of them that can be rebuilt from the repos.
 - **Anonymous drawing stays; signing in is optional.** Guests draw into the app's repo with a typed artist name. Signed-in artists draw into their own repo. Liking requires signing in. Admin signs in with atproto and is checked against a DID allowlist.
 - **ECC is loom's stress test.** Every atproto rough edge we hit (missing API, awkward pattern, workaround) is a finding for loom. Report it as a loom ask; don't quietly route around it in ECC.
+- **Publishing DX (2026-12-13).** Continue Phase 8 independently of Movieclub Lab 4. When reviewing likes and section-to-corpse references, note where `ctx.atproto.publish()` must return a URI/CID before the next write, repeated projection or validation work, and whether import or rebuild could accidentally republish records. Keep ordered writes explicit. Record evidence here with the commit, call site and relevant L ask for Loom's `docs/internal/plans/publishing-dx.md` comparison.
 - **Build without migration in mind.** The `loom` branch starts from empty data (fixtures, then a local PDS). Bringing the Firestore data over is a one-time script that runs when `loom` goes to the live branch.
 
 Out of scope here (Phase 9 describes them): HappyView/Tap as the AppView, Jetstream, labels/reports, claiming old name-signed drawings.

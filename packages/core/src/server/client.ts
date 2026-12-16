@@ -71,22 +71,22 @@ export function create(
   options: Options,
 ) {
   const random = options.random ?? Math.random;
-  const appActor = backend.as({ did: options.appDid as Did });
-  const as = (did: string) => backend.as({ did: did as Did });
+  const as = (did: string) => backend.as({ did: did as Did }).client;
+  const app = as(options.appDid);
 
   async function sectionDetail(uri: string, includeHidden: boolean): Promise<SectionIndex | null> {
-    return (await appActor.call("getSection", { uri, includeHidden })) as SectionIndex | null;
+    return app.getSection({ uri, includeHidden });
   }
 
   async function pickSibling(
     type: Collections.SectionType,
     excludeUri: string,
   ): Promise<SectionIndex | null> {
-    return (await appActor.call("randomSibling", {
+    return app.randomSibling({
       type,
       excludeUri,
       includeHidden: false,
-    })) as SectionIndex | null;
+    });
   }
 
   /** The shown siblings that still exist and are visible; the rest are picked at random. */
@@ -124,7 +124,7 @@ export function create(
     const mid = refs.mid!;
     const bot = refs.bot!;
 
-    return (await appActor.call("assembleCorpse", {
+    return app.assembleCorpse({
       title: mashupTitle([top.title, mid.title, bot.title], random),
       topUri: top.uri,
       topCid: top.cid,
@@ -132,14 +132,14 @@ export function create(
       midCid: mid.cid,
       botUri: bot.uri,
       botCid: bot.cid,
-    })) as CorpseIndex;
+    });
   }
 
   async function recordAction(
     adminDid: string,
     { action, collection, ids = [], cascaded = [], detail = "", undoes = "" }: AuditInput,
   ): Promise<void> {
-    await as(adminDid).call("recordAudit", {
+    await as(adminDid).recordAudit({
       action,
       collection: collection ?? "",
       idsJson: JSON.stringify(ids),
@@ -156,8 +156,7 @@ export function create(
     const shown = await shownSiblings(input.type, siblings);
     if (shown instanceof SiblingSectionError) return shown;
     const section = await as(actorDid)
-      .call("saveSection", drawing)
-      .then((value) => value as SectionIndex)
+      .saveSection(drawing)
       .catch((cause: unknown) => {
         if (cause instanceof Functions.DrawingTooLargeError) return cause;
         throw cause;
@@ -190,7 +189,7 @@ export function create(
         includeHidden?: boolean;
       } = {},
     ): Promise<GalleryPageOf<SectionIndex>> {
-      return (await appActor.call("listSections", {
+      return app.listSections({
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
         sort: input.sort ?? "date",
@@ -198,11 +197,11 @@ export function create(
         did: input.did ?? "",
         artist: input.artist ?? "",
         includeHidden: input.includeHidden ?? false,
-      })) as GalleryPageOf<SectionIndex>;
+      });
     },
 
     /**
-     * Other visible sections by the same artist, most liked first. The appActor
+     * Other visible sections by the same artist, most liked first. The app
      * repo holds every guest, so there the typed name tells them apart; an
      * unnamed one has no "others", as on the Firestore site.
      */
@@ -218,19 +217,15 @@ export function create(
       return page.items.filter((item) => item.uri !== section.uri).slice(0, limit);
     },
 
-    /** A random visible section of one type; L8 replaces the index scan. */
+    /** A random visible section of one type. */
     async random(type: Collections.SectionType, excludeUri = ""): Promise<SectionIndex | null> {
-      return (await appActor.call("randomSibling", {
-        type,
-        excludeUri,
-        includeHidden: false,
-      })) as SectionIndex | null;
+      return pickSibling(type, excludeUri);
     },
   };
 
   const Corpses = {
     async detail(uri: string, includeHidden = false): Promise<CorpseWithPanels | null> {
-      return (await appActor.call("getCorpse", { uri, includeHidden })) as CorpseWithPanels | null;
+      return app.getCorpse({ uri, includeHidden });
     },
 
     async list(
@@ -241,17 +236,17 @@ export function create(
         includeHidden?: boolean;
       } = {},
     ): Promise<GalleryPageOf<CorpseIndex>> {
-      return (await appActor.call("listCorpses", {
+      return app.listCorpses({
         offset: input.offset ?? 0,
         limit: input.limit ?? 12,
         sort: input.sort ?? "date",
         includeHidden: input.includeHidden ?? false,
-      })) as GalleryPageOf<CorpseIndex>;
+      });
     },
 
     /** Any visible corpse but `excludeUri`. */
     async random(excludeUri = ""): Promise<CorpseIndex | null> {
-      return (await appActor.call("randomCorpse", { excludeUri })) as CorpseIndex | null;
+      return app.randomCorpse({ excludeUri });
     },
 
     /**
@@ -266,22 +261,20 @@ export function create(
 
     /** Corpses that use this section, newest first. */
     async forSection(uri: string, includeHidden = false): Promise<CorpseIndex[]> {
-      return (await appActor.call("corpsesForSection", { uri, includeHidden })) as CorpseIndex[];
+      return app.corpsesForSection({ uri, includeHidden });
     },
   };
 
   const Likes = {
     async state(subjectUri: string, liker: string): Promise<LikeState> {
-      return (await appActor.call("likeState", { subjectUri, liker })) as LikeState;
+      return app.likeState({ subjectUri, liker });
     },
 
     /** D8: liking requires a signed-in DID; toggling is per artist. */
     async toggle(actorDid: string, subjectUri: string, subjectCid: string): Promise<LikeState> {
       const state = await this.state(subjectUri, actorDid);
-      return (await as(actorDid).call(state.liked ? "unlike" : "like", {
-        subjectUri,
-        subjectCid,
-      })) as LikeState;
+      const actor = as(actorDid);
+      return state.liked ? actor.unlike({ subjectUri }) : actor.like({ subjectUri, subjectCid });
     },
   };
 
@@ -292,12 +285,7 @@ export function create(
       hidden: number;
       likes: number;
     }> {
-      return (await appActor.call("summaries", {})) as {
-        sections: number;
-        corpses: number;
-        hidden: number;
-        likes: number;
-      };
+      return app.summaries({});
     },
 
     async hide(
@@ -306,12 +294,12 @@ export function create(
       uri: string,
       undoes = "",
     ): Promise<string[]> {
-      const result = (await as(adminDid).call("setHidden", {
+      const result = await as(adminDid).setHidden({
         collection,
         uri,
         hidden: true,
         by: adminDid,
-      })) as { changed: string[] };
+      });
       await recordAction(adminDid, {
         action: "hide",
         collection,
@@ -328,12 +316,12 @@ export function create(
       uri: string,
       undoes = "",
     ): Promise<string[]> {
-      const result = (await as(adminDid).call("setHidden", {
+      const result = await as(adminDid).setHidden({
         collection,
         uri,
         hidden: false,
         by: adminDid,
-      })) as { changed: string[] };
+      });
       await recordAction(adminDid, {
         action: "unhide",
         collection,
@@ -350,10 +338,7 @@ export function create(
       collection: Collections.Collection,
       uri: string,
     ): Promise<boolean> {
-      const result = (await appActor.call("removeItem", { collection, uri })) as {
-        deleted: boolean;
-        recordDeleted: boolean;
-      };
+      const result = await app.removeItem({ collection, uri });
       if (result.deleted)
         await recordAction(adminDid, { action: "delete", collection, ids: [uri] });
       return result.deleted;
@@ -361,7 +346,7 @@ export function create(
 
     /** D8: only the frozen legacy counts are cleared; like records are untouched. */
     async resetLegacyLikes(adminDid: string): Promise<number> {
-      const result = (await as(adminDid).call("resetLegacyLikes", {})) as { updated: number };
+      const result = await as(adminDid).resetLegacyLikes({});
       await recordAction(adminDid, { action: "reset-likes" });
       return result.updated;
     },
@@ -382,7 +367,7 @@ export function create(
       }[];
       unused: string[];
     }> {
-      const sections = (await appActor.call("listSections", {
+      const sections = await app.listSections({
         offset: 0,
         limit: 100_000,
         sort: "date",
@@ -390,17 +375,14 @@ export function create(
         did: "",
         artist: "",
         includeHidden: true,
-      })) as GalleryPageOf<SectionIndex>;
-      const corpses = (await appActor.call("listCorpses", {
+      });
+      const corpses = await app.listCorpses({
         offset: 0,
         limit: 100_000,
         sort: "date",
         includeHidden: true,
-      })) as GalleryPageOf<CorpseIndex>;
-      const broken = (await appActor.call("integrity", {})) as {
-        corpse: CorpseIndex;
-        panels: Record<Collections.SectionType, { ref: { uri: string }; state: string }>;
-      }[];
+      });
+      const broken = await app.integrity({});
       const used = new Set(corpses.items.flatMap((corpse) => Object.values(corpse.refs ?? {})));
       return {
         sections: sections.items.length,
@@ -423,7 +405,7 @@ export function create(
 
     /** Records an admin deleted from the index but not from their owner's repo. */
     async deleted(): Promise<string[]> {
-      return (await appActor.call("deletedUris", {})) as string[];
+      return app.deletedUris({});
     },
 
     /** Phase 6: put a repo record's section in the index, unless an admin deleted it. */
@@ -437,7 +419,7 @@ export function create(
       drawingJson: string;
       createdAt: string;
     }): Promise<boolean> {
-      return ((await appActor.call("ingestSection", input)) as { ingested: boolean }).ingested;
+      return (await app.ingestSection(input)).ingested;
     },
 
     async ingestCorpse(input: {
@@ -453,7 +435,7 @@ export function create(
       botUri: string;
       botCid: string;
     }): Promise<boolean> {
-      return ((await appActor.call("ingestCorpse", input)) as { ingested: boolean }).ingested;
+      return (await app.ingestCorpse(input)).ingested;
     },
 
     async ingestLike(input: {
@@ -464,57 +446,47 @@ export function create(
       subjectCid: string;
       createdAt: string;
     }): Promise<void> {
-      await appActor.call("ingestLike", input);
+      await app.ingestLike(input);
     },
 
     /** Drop the DID's index rows in a record collection that a complete walk did not see. */
     async pruneUnseen(did: string, collection: string, seen: readonly string[]): Promise<string[]> {
-      return (
-        (await appActor.call("pruneUnseen", {
-          did,
-          collection,
-          seenJson: JSON.stringify(seen),
-        })) as { removed: string[] }
-      ).removed;
+      return (await app.pruneUnseen({ did, collection, seen })).removed;
     },
 
     /** DIDs that have written to their own repo through this site. */
     async artists(): Promise<string[]> {
-      return (await appActor.call("knownArtists", {})) as string[];
+      return app.knownArtists({});
     },
 
     recordAction,
 
     async audit(limit = 50): Promise<readonly AuditRow[]> {
-      return (await appActor.call("recentAudit", { limit })) as readonly AuditRow[];
+      return app.recentAudit({ limit });
     },
 
     async auditEntry(id: string): Promise<AuditRow | null> {
-      return (await appActor.call("getAudit", { id })) as AuditRow | null;
+      return app.getAudit({ id });
     },
 
     async markUndone(id: string, undoneBy: string): Promise<boolean> {
-      return (await appActor.call("markAuditUndone", { id, undoneBy })) as boolean;
+      return app.markAuditUndone({ id, undoneBy });
     },
   };
 
   /** Phase 8: the one-time import writes through these, always as the app. */
   const Import = {
-    snapshot: async (): Promise<ImportSnapshot> =>
-      (await appActor.call("importSnapshot", {})) as ImportSnapshot,
+    snapshot: async (): Promise<ImportSnapshot> => app.importSnapshot({}),
 
-    section: async (input: ImportSectionInput): Promise<ImportWritten> =>
-      (await appActor.call("importSection", input)) as ImportWritten,
+    section: async (input: ImportSectionInput): Promise<ImportWritten> => app.importSection(input),
 
-    corpse: async (input: ImportCorpseInput): Promise<ImportWritten> =>
-      (await appActor.call("importCorpse", input)) as ImportWritten,
+    corpse: async (input: ImportCorpseInput): Promise<ImportWritten> => app.importCorpse(input),
 
     state: async (input: ImportItemState & { uri: string }): Promise<void> => {
-      await appActor.call("importItemState", input);
+      await app.importItemState(input);
     },
 
-    audit: async (input: ImportAuditInput): Promise<boolean> =>
-      (await appActor.call("importAudit", input)) as boolean,
+    audit: async (input: ImportAuditInput): Promise<boolean> => app.importAudit(input),
   };
 
   return { Sections, Corpses, Likes, Admin, Import };
