@@ -1,6 +1,7 @@
 import { Backend, Client, Pds } from "@ecc/core/server";
 import {
   cidForBlob,
+  assertValidRecordWrite,
   cidForRecord,
   createMemoryRepo,
   type Did,
@@ -20,7 +21,11 @@ export interface ClubRepo {
 }
 
 export function clubRepo(): ClubRepo {
-  const repo = createMemoryRepo(APP as Did, { cid: cidForRecord, blobCid: cidForBlob });
+  const repo = createMemoryRepo(APP as Did, {
+    cid: cidForRecord,
+    blobCid: cidForBlob,
+    validateRecord: assertValidRecordWrite,
+  });
   const club: ClubRepo = {
     repo,
     attempts: { publishes: 0 },

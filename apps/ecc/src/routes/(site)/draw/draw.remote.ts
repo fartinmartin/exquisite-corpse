@@ -70,7 +70,7 @@ export const saveDrawing = command(SaveInput, async (input) => {
   const event = getRequestEvent();
   // Signed in, the section goes into the artist's own repo and carries no typed
   // name (the byline is their handle). A guest draws into the app's repo.
-  const actor = await getActor(event.cookies);
+  const actor = await getActor(event);
   const artist = actor
     ? ""
     : input.artist.trim() || event.cookies.get(GUEST_HANDLE_COOKIE) || "anonymous";

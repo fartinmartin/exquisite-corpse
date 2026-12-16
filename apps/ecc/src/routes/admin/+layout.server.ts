@@ -7,8 +7,8 @@ import type { LayoutServerLoad } from "./$types";
  * a guest. The admin pages show a sign-in page to everyone but the first; the
  * remote functions refuse them regardless (`requireAdmin`).
  */
-export const load: LayoutServerLoad = async ({ cookies }) => {
-  const actor = await getActor(cookies);
+export const load: LayoutServerLoad = async (event) => {
+  const actor = await getActor(event);
   const authed = actor !== undefined && adminDids().has(actor.did);
   return { authed, signedInAs: actor && !authed ? actor.did : null };
 };

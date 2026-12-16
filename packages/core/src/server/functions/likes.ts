@@ -23,7 +23,6 @@ export function likes(appDid: string, now: () => string) {
           subject: { uri: input.subjectUri, cid: input.subjectCid },
           createdAt,
         };
-        Records.assertValidEccRecord(Collections.LIKE_COLLECTION, record);
         const published = await ctx.atproto.publish({
           kind: "repo",
           repo: actor.did,

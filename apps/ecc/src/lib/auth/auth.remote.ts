@@ -3,7 +3,8 @@ import { invalid, redirect } from "@sveltejs/kit";
 import { form, getRequestEvent } from "$app/server";
 import { OAuth } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
-import { clearViewerHint, safeReturn, setBinding } from "./cookies.server.ts";
+import { clearViewerHint } from "./cookies.server.ts";
+import { safeReturn } from "./return-path.ts";
 
 /**
  * Sign out: revoke the grant and every loom session for the account, clear the
@@ -12,13 +13,11 @@ import { clearViewerHint, safeReturn, setBinding } from "./cookies.server.ts";
  * you out, and it works without JavaScript.
  */
 export const logout = form(v.object({ return: v.optional(v.string()) }), async (data) => {
-  const { cookies } = getRequestEvent();
-  const session = cookies.get(OAuth.SESSION_COOKIE);
-  if (session) {
-    const { oauth } = await getLoom();
-    await oauth.signOut(session).catch(() => {});
-  }
-  cookies.delete(OAuth.SESSION_COOKIE, { path: "/" });
+  const { cookies, url } = getRequestEvent();
+  const { oauth } = await getLoom();
+  // The browser is signed out whatever happens; a failed revocation is only logged.
+  const failure = await OAuth.browserFlow(oauth).end(cookies, url);
+  if (failure) console.warn("sign-out:", failure.message, failure.cause);
   clearViewerHint(cookies);
   redirect(303, safeReturn(data.return));
 });
@@ -35,17 +34,13 @@ export const login = form(
 
     const { cookies, url } = getRequestEvent();
     const { oauth } = await getLoom();
-    const binding = OAuth.createOAuthBinding();
-    setBinding(cookies, url, binding);
-
-    const authorization = await oauth.authorize(handle, {
-      binding,
-      state: safeReturn(data.return),
+    const authorization = await OAuth.browserFlow(oauth).begin(cookies, {
+      url,
+      handle,
+      returnTo: safeReturn(data.return),
     });
-    if (authorization instanceof Error) {
-      cookies.delete(OAuth.BINDING_COOKIE, { path: "/" });
+    if (authorization instanceof Error)
       invalid(issue.handle(`couldn't start sign-in for ${handle}`));
-    }
     // the PDS's authorize page is on another origin; SvelteKit 3 refuses that without `external`
     redirect(303, authorization.toString(), { external: true });
   },

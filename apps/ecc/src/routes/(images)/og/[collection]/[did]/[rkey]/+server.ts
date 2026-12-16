@@ -28,7 +28,12 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   const cached = version ? await readCached(key) : null;
   if (cached) return image(cached, { ...headers, "x-og-source": "blob" });
 
-  const source = await renderSource(collection, params.did, params.rkey, await isAdmin(cookies));
+  const source = await renderSource(
+    collection,
+    params.did,
+    params.rkey,
+    await isAdmin({ cookies, url }),
+  );
   if (source === null) error(404, "not found");
   const { panels, hidden } = source;
 

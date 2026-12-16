@@ -1,36 +1,10 @@
 import type { Cookies } from "@sveltejs/kit";
 import { OAuth } from "@ecc/core/server";
 
-/** A sign-in flow is only valid for this long, in this browser. */
-export const BINDING_MAX_AGE = 10 * 60;
-/**
- * The session cookie lives as long as the loom session behind it: 180 days with
- * a confidential client (`ECC_OAUTH_PRIVATE_KEY`), 14 days (the public-client
- * cap) without. The store TTL uses the same function.
- */
-export const SESSION_MAX_AGE = OAuth.sessionLifetimeMsFromEnv(process.env) / 1000;
+/** The viewer hint lives as long as the session cookie it describes. */
+const SESSION_MAX_AGE = OAuth.sessionLifetimeMsFromEnv(process.env) / 1000;
 
 const secure = (url: URL) => url.protocol === "https:";
-
-export function setBinding(cookies: Cookies, url: URL, binding: string): void {
-  cookies.set(OAuth.BINDING_COOKIE, binding, {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secure(url),
-    maxAge: BINDING_MAX_AGE,
-  });
-}
-
-export function setSession(cookies: Cookies, url: URL, sessionId: string): void {
-  cookies.set(OAuth.SESSION_COOKIE, sessionId, {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: secure(url),
-    maxAge: SESSION_MAX_AGE,
-  });
-}
 
 /**
  * The viewer hint: the handle only, readable by the page so the header can show
@@ -53,5 +27,3 @@ export function setViewerHint(cookies: Cookies, url: URL, handle: string): void 
 export function clearViewerHint(cookies: Cookies): void {
   cookies.delete(VIEWER_HINT_COOKIE, { path: "/" });
 }
-
-export { safeReturn } from "./return-path.ts";

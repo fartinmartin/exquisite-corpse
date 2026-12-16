@@ -40,6 +40,7 @@ function sharedDatabase(url: string): Backend.PoolDatabase {
 export async function openBackend(mode: BootMode): Promise<AppLoom> {
   const store = Backend.chooseStore(process.env);
   const db = store.kind === "postgres" ? sharedDatabase(store.url) : undefined;
+  const config = OAuth.configFromEnv(process.env);
 
   // With `ECC_SERVICE_PDS` the app's records live on a real PDS (Vivarium
   // locally), written with the server's own credential (L1).
@@ -47,6 +48,7 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
   const appRepo = service
     ? Pds.appRepo({
         service,
+        telemetry: config.telemetry,
         token: Pds.appPasswordSession({
           service,
           identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
@@ -60,7 +62,7 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
 
   const keyset = await OAuth.keysetFromEnv(process.env);
   const oauth = OAuth.create({
-    ...OAuth.configFromEnv(process.env),
+    ...config,
     ...(keyset ? { keyset } : {}),
     ...(db ? { db } : {}),
   });
@@ -70,13 +72,13 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
           appDid: APP_DID,
           db,
           auth: oauth,
-          personal: OAuth.personalRepos(oauth),
+          personal: OAuth.personalRepos(oauth, config),
           appRepo,
         })
       : await Backend.createMemory({
           appDid: APP_DID,
           auth: oauth,
-          personal: OAuth.personalRepos(oauth),
+          personal: OAuth.personalRepos(oauth, config),
           ...(appRepo ? { appRepo } : {}),
         });
   const client = Client.create(backend.backend, { appDid: APP_DID });

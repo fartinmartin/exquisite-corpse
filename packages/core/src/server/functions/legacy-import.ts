@@ -37,7 +37,6 @@ export function legacyImport(appDid: string) {
 
       const blob = await ctx.atproto.uploadBlob({ data: bytes, type: "application/json" });
       const record = Records.sectionRecord(fields, blob);
-      Records.assertValidEccRecord(Collections.SECTION_COLLECTION, record);
       const published = await ctx.atproto.publish({
         kind: "repo",
         repo: actor.did,
@@ -96,7 +95,6 @@ export function legacyImport(appDid: string) {
         mid: { uri: input.midUri, cid: input.midCid },
         bot: { uri: input.botUri, cid: input.botCid },
       });
-      Records.assertValidEccRecord(Collections.CORPSE_COLLECTION, record);
       const published = await ctx.atproto.publish({
         kind: "repo",
         repo: actor.did,

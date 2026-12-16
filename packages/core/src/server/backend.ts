@@ -2,6 +2,7 @@ export * as Backend from "./backend.js";
 
 import {
   cidForBlob,
+  assertValidRecordWrite,
   cidForRecord,
   createBackend,
   createMemoryGroups,
@@ -148,7 +149,11 @@ export async function createMemory(options: MemoryOptions): Promise<Memory> {
     let repo = repos.get(did);
     if (repo === undefined) {
       // The CIDs a real PDS would compute, so strongRefs hold up.
-      repo = createMemoryRepo(did as Did, { cid: cidForRecord, blobCid: cidForBlob });
+      repo = createMemoryRepo(did as Did, {
+        cid: cidForRecord,
+        blobCid: cidForBlob,
+        validateRecord: assertValidRecordWrite,
+      });
       repos.set(did, repo);
     }
     return repo;

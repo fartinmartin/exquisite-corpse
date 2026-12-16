@@ -57,7 +57,7 @@ async function isExempt(event: Parameters<Handle>[0]["event"]): Promise<boolean>
     pathname === "/oauth/callback" ||
     pathname === "/api/budget" ||
     pathname.startsWith("/thumbs/") ||
-    (await isAdmin(event.cookies))
+    (await isAdmin(event))
   );
 }
 
