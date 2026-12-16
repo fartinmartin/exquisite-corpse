@@ -55,6 +55,9 @@ importers:
       '@netlify/cache':
         specifier: ^4.2.2
         version: 4.2.2
+      '@opentelemetry/api':
+        specifier: ~1.9.0
+        version: 1.9.1
       errore:
         specifier: ^0.14.1
         version: 0.14.1
