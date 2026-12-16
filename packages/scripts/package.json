@@ -20,14 +20,14 @@
     "@ecc/core": "workspace:*",
     "@ecc/firestore": "workspace:*",
     "@ecc/lexicons": "workspace:*",
-    "@loom-sdk/app": "0.1.0-alpha.3",
+    "@loom-sdk/app": "0.1.0-alpha.4",
     "firebase-admin": "^14.5.1",
     "pg": "^8.23.1",
     "valibot": "^1.5.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "@loom-sdk/atproto": "0.1.0-alpha.3",
+    "@loom-sdk/atproto": "0.1.0-alpha.4",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
