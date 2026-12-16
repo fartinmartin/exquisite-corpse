@@ -19,6 +19,7 @@ minimumReleaseAgeExclude:
   - "@loom-sdk/stores@0.1.0-alpha.0 || 0.1.0-alpha.1 || 0.1.0-alpha.2 || 0.1.0-alpha.3 || 0.1.0-alpha.4"
   - "@loom-sdk/workers@0.1.0-alpha.0 || 0.1.0-alpha.1 || 0.1.0-alpha.2 || 0.1.0-alpha.3 || 0.1.0-alpha.4"
 catalog:
+  "@opentelemetry/api": ~1.9.0
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
 overrides:

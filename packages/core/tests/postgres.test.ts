@@ -1,5 +1,6 @@
 import {
   cidForBlob,
+  assertValidRecordWrite,
   cidForRecord,
   createMemoryRepo,
   postgresOAuthStores,
@@ -25,7 +26,11 @@ function repos() {
   const repoFor = (did: string): MemoryRepo => {
     let repo = map.get(did);
     if (repo === undefined) {
-      repo = createMemoryRepo(did as Did, { cid: cidForRecord, blobCid: cidForBlob });
+      repo = createMemoryRepo(did as Did, {
+        cid: cidForRecord,
+        blobCid: cidForBlob,
+        validateRecord: assertValidRecordWrite,
+      });
       map.set(did, repo);
     }
     return repo;

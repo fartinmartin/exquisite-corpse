@@ -2,14 +2,15 @@ export * as OAuth from "./oauth.js";
 
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { JoseKey } from "@atproto/oauth-client-node";
-import { createTaggedError } from "errore";
+import type { Key } from "@atproto/oauth-client-node";
 import {
   actorFromCookies,
   atprotoIdentity,
   atprotoOAuth,
   clearSessionCookie,
+  createBrowserOAuthFlow,
   createOAuthBinding,
+  keysetFromJwks,
   memoryOAuthStores,
   oauthRepoResolver,
   postgresOAuthStores,
@@ -54,46 +55,36 @@ export function sessionLifetimeMsFromEnv(
 }
 
 /**
- * `ECC_OAUTH_PRIVATE_KEY` is set but is not a usable ES256 private JWK. The
- * message never contains the value, and the parser's own error is dropped
- * because it can quote the input.
- */
-export class OAuthKeyConfigError extends createTaggedError({
-  name: "OAuthKeyConfigError",
-  message: "ECC_OAUTH_PRIVATE_KEY is not usable: $reason",
-}) {}
-
-/**
  * The confidential client's signing keys from `ECC_OAUTH_PRIVATE_KEY`: a JSON
  * ES256 private JWK with a `kid`. Unset or blank is a public client
  * (`undefined`). Rotation is additive: put the new key first and publish the old
  * public key until old grants expire (loom's identity guide).
+ *
+ * @throws OAuthConfigError for a malformed key; its message never quotes the key.
  */
 export async function keysetFromEnv(
   env: Readonly<Record<string, string | undefined>>,
-): Promise<JoseKey[] | undefined> {
+): Promise<Key[] | undefined> {
   const raw = env.ECC_OAUTH_PRIVATE_KEY?.trim();
-  if (!raw) return undefined;
-  let jwk: unknown;
-  try {
-    jwk = JSON.parse(raw);
-  } catch {
-    throw new OAuthKeyConfigError({ reason: "it is not valid JSON" });
-  }
-  if (typeof jwk !== "object" || jwk === null || Array.isArray(jwk))
-    throw new OAuthKeyConfigError({ reason: "it is not a JSON object" });
-  const key = jwk as Record<string, unknown>;
-  if (key.kty !== "EC" || key.crv !== "P-256")
-    throw new OAuthKeyConfigError({ reason: 'it must be an ES256 key (kty "EC", crv "P-256")' });
-  if (typeof key.d !== "string" || key.d === "")
-    throw new OAuthKeyConfigError({ reason: "it has no private part (`d`)" });
-  if (typeof key.kid !== "string" || key.kid === "")
-    throw new OAuthKeyConfigError({ reason: "it has no `kid`" });
-  try {
-    return [await JoseKey.fromImportable({ ...key, alg: "ES256", use: "sig" } as never)];
-  } catch {
-    throw new OAuthKeyConfigError({ reason: "the key could not be imported" });
-  }
+  return raw ? keysetFromJwks(raw) : undefined;
+}
+
+/**
+ * The cookie half of sign-in with ECC's cookie names: begin, complete and end,
+ * each returning a `BrowserFlowError` rather than throwing. Over https the
+ * session cookie is `__Host-ecc_session`; over the `127.0.0.1` loopback it is
+ * `ecc_session`. The session cookie lives as long as the loom session behind it.
+ */
+export function browserFlow(
+  oauth: Instance | undefined,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+) {
+  return createBrowserOAuthFlow({
+    oauth,
+    sessionCookie: SESSION_COOKIE,
+    bindingCookie: BINDING_COOKIE,
+    sessionMaxAge: sessionLifetimeMsFromEnv(env) / 1000,
+  });
 }
 
 export { actorFromCookies, createOAuthBinding, clearSessionCookie };
@@ -128,11 +119,12 @@ export interface Config {
    * Signing keys for a confidential client (`private_key_jwt`); see
    * `keysetFromEnv`. Absent: a public client.
    */
-  readonly keyset?: readonly JoseKey[];
+  readonly keyset?: readonly Key[];
   /** Allows loopback and `http:` endpoints. Local development only. */
   readonly development?: boolean;
   /** Transport for DID, PAR and token requests; a test or Vivarium rewrites plc.directory here. */
   readonly fetch?: typeof fetch;
+  readonly telemetry?: Parameters<typeof atprotoOAuth>[0]["telemetry"];
 }
 
 /**
@@ -169,19 +161,8 @@ export function configFromEnv(env: Readonly<Record<string, string | undefined>>)
     ...(secret ? { secret, dbPath: env.ECC_OAUTH_DB ?? ".data/oauth.sqlite" } : {}),
     development: !configured,
     ...(env.ECC_PLC_URL ? { fetch: vivariumTransport(env.ECC_PLC_URL) } : {}),
+    ...(env.ECC_PUBLISH_TELEMETRY === "1" ? { telemetry: true } : {}),
   };
-}
-
-/**
- * The client metadata to serve. Loom's `oauth.metadata` omits `grant_types`, so
- * a server reads the default (`authorization_code` only) and refuses refresh
- * ("refresh_token" grant type is not allowed for this client). Declare it here
- * until loom does (ask L16); remove this override then. Loom's own client does
- * not need it: refreshing is gated by the stored refresh token, not by the
- * local metadata.
- */
-export function clientMetadata(oauth: Instance) {
-  return { ...oauth.metadata, grant_types: ["authorization_code", "refresh_token"] };
 }
 
 export function create(config: Config): Instance {
@@ -215,6 +196,7 @@ export function create(config: Config): Instance {
     ...(config.keyset === undefined ? {} : { keyset: [...config.keyset] }),
     ...(config.development ? { development: true } : {}),
     ...(config.fetch === undefined ? {} : { fetch: config.fetch }),
+    telemetry: config.telemetry,
   });
 }
 
@@ -253,8 +235,11 @@ export function vivariumTransport(box: string, base: typeof fetch = fetch): type
  * restore the app. The resolver drops a DID's cached repo when that account
  * signs out or in again (loom L12), so the default TTL is fine.
  */
-export function personalRepos(oauth: Instance): RepoResolver {
-  return oauthRepoResolver({ client: oauth.client });
+export function personalRepos(
+  oauth: Instance,
+  options: Pick<Config, "telemetry"> = {},
+): RepoResolver {
+  return oauthRepoResolver({ client: oauth.client, telemetry: options.telemetry });
 }
 
 /** Cached handle ↔ DID lookups (L9). */

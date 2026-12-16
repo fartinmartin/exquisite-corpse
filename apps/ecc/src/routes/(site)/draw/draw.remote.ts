@@ -71,7 +71,7 @@ export const saveDrawing = command(SaveInput, async (input) => {
   const event = getRequestEvent();
   // Signed in, the section goes into the artist's own repo and carries no typed
   // name (the byline is their handle). A guest draws into the app's repo.
-  const actor = await getActor(event.cookies);
+  const actor = await getActor(event);
   if (!actor && GuestSession.enabled && (await GuestSession.read(event.cookies)) === undefined) {
     error(403, "start a new drawing to refresh your guest session");
   }

@@ -6,6 +6,9 @@ settings:
 
 catalogs:
   default:
+    '@opentelemetry/api':
+      specifier: ~1.9.0
+      version: 1.9.1
     vite:
       specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
       version: 8.3.8001
@@ -56,7 +59,7 @@ importers:
         specifier: ^4.2.2
         version: 4.2.2
       '@opentelemetry/api':
-        specifier: ~1.9.0
+        specifier: 'catalog:'
         version: 1.9.1
       errore:
         specifier: ^0.14.1
@@ -172,6 +175,15 @@ importers:
       '@napi-rs/canvas':
         specifier: ^1.2.1
         version: 1.2.1
+      '@opentelemetry/api':
+        specifier: 'catalog:'
+        version: 1.9.1
+      '@opentelemetry/context-async-hooks':
+        specifier: 2.12.0
+        version: 2.12.0(@opentelemetry/api@1.9.1)
+      '@opentelemetry/sdk-trace-base':
+        specifier: 2.12.1
+        version: 2.12.1(@opentelemetry/api@1.9.1)
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
@@ -180,7 +192,7 @@ importers:
         version: 6.0.3
       vite-plus:
         specifier: 'catalog:'
-        version: 1.8.0(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)
+        version: 1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)
 
   packages/firestore:
     dependencies:
@@ -979,6 +991,12 @@ packages:
     peerDependencies:
       '@opentelemetry/api': '>=1.0.0 <1.10.0'
 
+  '@opentelemetry/core@2.12.1':
+    resolution: {integrity: sha512-3hr6Pj0/G0oVgIGb97IVcw9BjZ6eudonKjrmQxw7JquyU/XmVbJelkmyoU0sT/OvHGkv+r1tcrwv8MbSX7aKHw==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.0.0 <1.10.0'
+
   '@opentelemetry/instrumentation@0.223.2':
     resolution: {integrity: sha512-2tRpOgQ91+wC2/h6IDt+dsQNuUlfUR+CVwABceAEtiWtON9JumZR6YQcYCsisNRTX942TnCjPDuBI0xxGgVLHQ==}
     engines: {node: ^18.19.0 || >=20.6.0}
@@ -991,10 +1009,22 @@ packages:
     peerDependencies:
       '@opentelemetry/api': '>=1.3.0 <1.10.0'
 
+  '@opentelemetry/resources@2.12.1':
+    resolution: {integrity: sha512-IwrNcuLCvnJAnNLkXxx0Uw+rjBkVW6VGQrhd7PanNf0LavOzkTk9sDAjdqegM7p/VdxefNRrii6d+wBRJfz35g==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+
   '@opentelemetry/sdk-trace-base@2.12.0':
     resolution: {integrity: sha512-JOERgZCxRM06FEJ5kEWxlSRChah6MmXDx3KwCruqEv/iEyLkTokCSemf2y1w8oIHtfrr8EVTpzebq/31vn2Cpg==}
     engines: {node: ^18.19.0 || >=20.6.0}
     deprecated: Use @opentelemetry/sdk-trace package
+    peerDependencies:
+      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+
+  '@opentelemetry/sdk-trace-base@2.12.1':
+    resolution: {integrity: sha512-CMrcqFxTikYmYQCuHToBO4kQvWIseRk2ztzWidTd7VutIxj1rljvJZCZnFPJEGNOS7FvaSmRL21Jeuu3/wrCAQ==}
+    engines: {node: ^18.19.0 || >=20.6.0}
     peerDependencies:
       '@opentelemetry/api': '>=1.3.0 <1.10.0'
 
@@ -1007,6 +1037,12 @@ packages:
 
   '@opentelemetry/sdk-trace@2.12.0':
     resolution: {integrity: sha512-ImVuRQ6faOsTi1Wna88s2avgrrf/iDgXPigIeynkUhjstMuoQUDOJXgkez2j1mlU4btjXcXBGa+q7qKFYR3GsA==}
+    engines: {node: ^18.19.0 || >=20.6.0}
+    peerDependencies:
+      '@opentelemetry/api': '>=1.3.0 <1.10.0'
+
+  '@opentelemetry/sdk-trace@2.12.1':
+    resolution: {integrity: sha512-vANdmCYnn+Ka/alBKxwICMl4Koa+aQBlRC9zAZy+Ig1Obbo3RZt2oiyv+8/gET5rrBBYrO3YniPcXfwZrN01rg==}
     engines: {node: ^18.19.0 || >=20.6.0}
     peerDependencies:
       '@opentelemetry/api': '>=1.3.0 <1.10.0'
@@ -3794,6 +3830,11 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/semantic-conventions': 1.45.0
 
+  '@opentelemetry/core@2.12.1(@opentelemetry/api@1.9.1)':
+    dependencies:
+      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/semantic-conventions': 1.45.0
+
   '@opentelemetry/instrumentation@0.223.2(@opentelemetry/api@1.9.1)(supports-color@7.2.0)':
     dependencies:
       '@opentelemetry/api': 1.9.1
@@ -3809,12 +3850,26 @@ snapshots:
       '@opentelemetry/core': 2.12.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/semantic-conventions': 1.45.0
 
+  '@opentelemetry/resources@2.12.1(@opentelemetry/api@1.9.1)':
+    dependencies:
+      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/core': 2.12.1(@opentelemetry/api@1.9.1)
+      '@opentelemetry/semantic-conventions': 1.45.0
+
   '@opentelemetry/sdk-trace-base@2.12.0(@opentelemetry/api@1.9.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/core': 2.12.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/resources': 2.12.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-trace': 2.12.0(@opentelemetry/api@1.9.1)
+      '@opentelemetry/semantic-conventions': 1.45.0
+
+  '@opentelemetry/sdk-trace-base@2.12.1(@opentelemetry/api@1.9.1)':
+    dependencies:
+      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/core': 2.12.1(@opentelemetry/api@1.9.1)
+      '@opentelemetry/resources': 2.12.1(@opentelemetry/api@1.9.1)
+      '@opentelemetry/sdk-trace': 2.12.1(@opentelemetry/api@1.9.1)
       '@opentelemetry/semantic-conventions': 1.45.0
 
   '@opentelemetry/sdk-trace-node@2.12.0(@opentelemetry/api@1.9.1)':
@@ -3829,6 +3884,13 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/core': 2.12.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/resources': 2.12.0(@opentelemetry/api@1.9.1)
+      '@opentelemetry/semantic-conventions': 1.45.0
+
+  '@opentelemetry/sdk-trace@2.12.1(@opentelemetry/api@1.9.1)':
+    dependencies:
+      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/core': 2.12.1(@opentelemetry/api@1.9.1)
+      '@opentelemetry/resources': 2.12.1(@opentelemetry/api@1.9.1)
       '@opentelemetry/semantic-conventions': 1.45.0
 
   '@opentelemetry/semantic-conventions@1.45.0': {}
@@ -4273,7 +4335,7 @@ snapshots:
       '@testing-library/dom': 10.4.2
       '@testing-library/user-event': 14.6.15(@testing-library/dom@10.4.2)
       '@vitest/browser': 5.1.1(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)(vitest@5.1.1)
-      vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3))(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3))(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
       - '@types/node'
@@ -4374,7 +4436,7 @@ snapshots:
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3))(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3))(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
       ws: 8.23.2
     transitivePeerDependencies:
       - '@arethetypeswrong/core'
@@ -5437,6 +5499,32 @@ snapshots:
       svelte: 5.60.2
       vite-plus: 1.8.0(@opentelemetry/api@1.10.0)(@types/node@26.6.10)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)
 
+  oxfmt@0.79.0(svelte@5.60.2)(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)):
+    dependencies:
+      tinypool: 2.2.0
+    optionalDependencies:
+      '@oxfmt/binding-android-arm-eabi': 0.79.0
+      '@oxfmt/binding-android-arm64': 0.79.0
+      '@oxfmt/binding-darwin-arm64': 0.79.0
+      '@oxfmt/binding-darwin-x64': 0.79.0
+      '@oxfmt/binding-freebsd-x64': 0.79.0
+      '@oxfmt/binding-linux-arm-gnueabihf': 0.79.0
+      '@oxfmt/binding-linux-arm-musleabihf': 0.79.0
+      '@oxfmt/binding-linux-arm64-gnu': 0.79.0
+      '@oxfmt/binding-linux-arm64-musl': 0.79.0
+      '@oxfmt/binding-linux-ppc64-gnu': 0.79.0
+      '@oxfmt/binding-linux-riscv64-gnu': 0.79.0
+      '@oxfmt/binding-linux-riscv64-musl': 0.79.0
+      '@oxfmt/binding-linux-s390x-gnu': 0.79.0
+      '@oxfmt/binding-linux-x64-gnu': 0.79.0
+      '@oxfmt/binding-linux-x64-musl': 0.79.0
+      '@oxfmt/binding-openharmony-arm64': 0.79.0
+      '@oxfmt/binding-win32-arm64-msvc': 0.79.0
+      '@oxfmt/binding-win32-ia32-msvc': 0.79.0
+      '@oxfmt/binding-win32-x64-msvc': 0.79.0
+      svelte: 5.60.2
+      vite-plus: 1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)
+
   oxfmt@0.79.0(svelte@5.60.2)(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@26.6.10)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)):
     dependencies:
       tinypool: 2.2.0
@@ -5531,6 +5619,29 @@ snapshots:
       '@oxlint/binding-win32-ia32-msvc': 1.94.0
       '@oxlint/binding-win32-x64-msvc': 1.94.0
       vite-plus: 1.8.0(@opentelemetry/api@1.10.0)(@types/node@26.6.10)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)
+
+  oxlint@1.94.0(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)):
+    optionalDependencies:
+      '@oxlint/binding-android-arm-eabi': 1.94.0
+      '@oxlint/binding-android-arm64': 1.94.0
+      '@oxlint/binding-darwin-arm64': 1.94.0
+      '@oxlint/binding-darwin-x64': 1.94.0
+      '@oxlint/binding-freebsd-x64': 1.94.0
+      '@oxlint/binding-linux-arm-gnueabihf': 1.94.0
+      '@oxlint/binding-linux-arm-musleabihf': 1.94.0
+      '@oxlint/binding-linux-arm64-gnu': 1.94.0
+      '@oxlint/binding-linux-arm64-musl': 1.94.0
+      '@oxlint/binding-linux-ppc64-gnu': 1.94.0
+      '@oxlint/binding-linux-riscv64-gnu': 1.94.0
+      '@oxlint/binding-linux-riscv64-musl': 1.94.0
+      '@oxlint/binding-linux-s390x-gnu': 1.94.0
+      '@oxlint/binding-linux-x64-gnu': 1.94.0
+      '@oxlint/binding-linux-x64-musl': 1.94.0
+      '@oxlint/binding-openharmony-arm64': 1.94.0
+      '@oxlint/binding-win32-arm64-msvc': 1.94.0
+      '@oxlint/binding-win32-ia32-msvc': 1.94.0
+      '@oxlint/binding-win32-x64-msvc': 1.94.0
+      vite-plus: 1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)
 
   oxlint@1.94.0(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@26.6.10)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3)):
     optionalDependencies:
@@ -6095,6 +6206,68 @@ snapshots:
       - vue-tsc
       - yaml
 
+  vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3):
+    dependencies:
+      '@oxc-project/runtime': 0.159.0
+      '@oxc-project/types': 0.159.0
+      '@oxlint/plugins': 1.94.0
+      '@vitest/browser': 5.1.1(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)(vitest@5.1.1)
+      '@vitest/browser-preview': 5.1.1(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)(vitest@5.1.1)
+      '@vitest/mocker': 5.1.1(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
+      '@vitest/pretty-format': 5.1.1
+      '@vitest/snapshot': 5.1.1
+      '@vitest/spy': 5.1.1
+      '@vitest/utils': 5.1.1
+      oxfmt: 0.79.0(svelte@5.60.2)(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3))
+      oxlint: 1.94.0(vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3))
+      tsrs: 7.1.0-beta.tsrs4
+      vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)'
+      vitest: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3))(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
+    optionalDependencies:
+      '@voidzero-dev/vite-plus-darwin-arm64': 1.8.0
+      '@voidzero-dev/vite-plus-darwin-x64': 1.8.0
+      '@voidzero-dev/vite-plus-linux-arm64-gnu': 1.8.0
+      '@voidzero-dev/vite-plus-linux-arm64-musl': 1.8.0
+      '@voidzero-dev/vite-plus-linux-x64-gnu': 1.8.0
+      '@voidzero-dev/vite-plus-linux-x64-musl': 1.8.0
+      '@voidzero-dev/vite-plus-win32-arm64-msvc': 1.8.0
+      '@voidzero-dev/vite-plus-win32-x64-msvc': 1.8.0
+    transitivePeerDependencies:
+      - '@arethetypeswrong/core'
+      - '@astrojs/compiler-rs'
+      - '@edge-runtime/vm'
+      - '@opentelemetry/api'
+      - '@types/node'
+      - '@typescript/native-preview'
+      - '@vitejs/devtools'
+      - '@vitest/coverage-istanbul'
+      - '@vitest/coverage-v8'
+      - '@vitest/ui'
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - bufferutil
+      - esbuild
+      - happy-dom
+      - jiti
+      - jsdom
+      - less
+      - msw
+      - oxlint-tsgolint
+      - publint
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - svelte
+      - terser
+      - tsx
+      - typescript
+      - unplugin-unused
+      - unrun
+      - utf-8-validate
+      - vue-tsc
+      - yaml
+
   vite-plus@1.8.0(@opentelemetry/api@1.9.1)(@types/node@26.6.10)(@vitest/ui@5.1.1)(esbuild@0.28.2)(sass@1.108.2)(svelte@5.60.2)(tsx@4.23.15)(typescript@6.0.3):
     dependencies:
       '@oxc-project/runtime': 0.159.0
@@ -6273,6 +6446,50 @@ snapshots:
       '@opentelemetry/api': 1.10.0
       '@types/node': 26.6.10
       '@vitest/browser-preview': 5.1.1(@types/node@26.6.10)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)(vitest@5.1.1)
+      '@vitest/ui': 5.1.1(vitest@5.1.1)
+    transitivePeerDependencies:
+      - '@arethetypeswrong/core'
+      - '@typescript/native-preview'
+      - '@vitejs/devtools'
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - esbuild
+      - jiti
+      - less
+      - msw
+      - publint
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - terser
+      - tsx
+      - typescript
+      - unplugin-unused
+      - unrun
+      - vue-tsc
+      - yaml
+
+  vitest@5.1.1(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3))(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.1(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.4.5
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.5
+      tinyexec: 1.5.1
+      tinyglobby: 0.2.17
+      vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)'
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
+      '@types/node': 24.19.4
+      '@vitest/browser-preview': 5.1.1(@types/node@24.19.4)(esbuild@0.28.2)(sass@1.108.2)(tsx@4.23.15)(typescript@6.0.3)(vitest@5.1.1)
       '@vitest/ui': 5.1.1(vitest@5.1.1)
     transitivePeerDependencies:
       - '@arethetypeswrong/core'

@@ -59,7 +59,7 @@ async function isExempt(event: Parameters<Handle>[0]["event"]): Promise<boolean>
     pathname === "/oauth/callback" ||
     pathname === "/api/budget" ||
     pathname.startsWith("/thumbs/") ||
-    (await isAdmin(event.cookies))
+    (await isAdmin(event))
   );
 }
 
@@ -106,7 +106,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       GuestSession.enabled &&
       event.request.method === "GET" &&
       new URL(event.request.url).pathname === "/draw" &&
-      !(await getActor(event.cookies))
+      !(await getActor(event))
     ) {
       await GuestSession.ensure(event.cookies, event.url);
     }

@@ -14,11 +14,11 @@ export const RECORD_LEXICONS: Record<string, unknown> = {
 };
 
 /**
- * Checks a record against its published lexicon before it is written, so a bad
- * record fails here (also on the in-memory backend) rather than as a PDS
- * rejection at flush time. The publish calls also carry `lexicon`, which the
- * real repo write path enforces. The corpse and like lexicons ref
- * `com.atproto.repo.strongRef`, so its document goes along.
+ * Checks a record read back from a repo (a rebuild) against its published
+ * lexicon. Writes need no call of their own: the publish calls carry `lexicon`,
+ * and the PDS repo and the memory repo (`validateRecord`) both enforce it. The
+ * corpse and like lexicons ref `com.atproto.repo.strongRef`, so its document
+ * goes along.
  *
  * @throws ValidationError
  */

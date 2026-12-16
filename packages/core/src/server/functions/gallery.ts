@@ -39,7 +39,6 @@ export function gallery(options: Options, now: () => string) {
         { type, title: input.title, artist: input.artist, createdAt },
         blob,
       );
-      Records.assertValidEccRecord(Collections.SECTION_COLLECTION, record);
       const published = await ctx.atproto.publish({
         kind: "repo",
         repo: actor.did,
@@ -88,7 +87,6 @@ export function gallery(options: Options, now: () => string) {
         title: input.title,
         createdAt,
       });
-      Records.assertValidEccRecord(Collections.CORPSE_COLLECTION, record);
       const published = await ctx.atproto.publish({
         kind: "repo",
         repo: actor.did,

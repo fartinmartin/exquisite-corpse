@@ -17,7 +17,7 @@ export const corpseTarget = (uri: string) => ({
 
 export async function context() {
   const event = getRequestEvent();
-  const did = await requireAdmin(event.cookies);
+  const did = await requireAdmin(event);
   return { event, did };
 }
 

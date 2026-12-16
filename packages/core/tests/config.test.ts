@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
+import { OAuthConfigError } from "@loom-sdk/app";
 import { Backend, OAuth } from "../src/server/index.js";
 
 const SITE = "https://exquisitecorpse.club";
@@ -114,7 +115,7 @@ function privateJwk(extra: Record<string, unknown> = {}): string {
 
 describe("the served client metadata", () => {
   it("declares refresh_token as a public client, with no keys", () => {
-    const served = OAuth.clientMetadata(OAuth.create(OAuth.configFromEnv(PRODUCTION)));
+    const served = OAuth.create(OAuth.configFromEnv(PRODUCTION)).metadata;
     expect(served.grant_types).toEqual(["authorization_code", "refresh_token"]);
     expect(served.token_endpoint_auth_method).toBe("none");
     expect(served).not.toHaveProperty("jwks");
@@ -125,7 +126,7 @@ describe("the served client metadata", () => {
     const env = { ...PRODUCTION, ECC_OAUTH_PRIVATE_KEY: privateJwk() };
     const keyset = await OAuth.keysetFromEnv(env);
     const oauth = OAuth.create({ ...OAuth.configFromEnv(env), ...(keyset ? { keyset } : {}) });
-    const served = OAuth.clientMetadata(oauth) as ReturnType<typeof OAuth.clientMetadata> & {
+    const served = oauth.metadata as typeof oauth.metadata & {
       jwks: { keys: Record<string, unknown>[] };
     };
     expect(served.token_endpoint_auth_method).toBe("private_key_jwt");
@@ -161,10 +162,8 @@ describe("ECC_OAUTH_PRIVATE_KEY", () => {
       const failure = await OAuth.keysetFromEnv({ ECC_OAUTH_PRIVATE_KEY: value }).catch(
         (error: unknown) => error,
       );
-      expect(failure).toBeInstanceOf(OAuth.OAuthKeyConfigError);
-      const error = failure as OAuth.OAuthKeyConfigError;
-      expect(error._tag).toBe("OAuthKeyConfigError");
-      expect(error.message).toContain("ECC_OAUTH_PRIVATE_KEY");
+      expect(failure).toBeInstanceOf(OAuthConfigError);
+      const error = failure as OAuthConfigError;
       expect(error.message).not.toContain(secret);
       expect(error.cause).toBeUndefined();
     }

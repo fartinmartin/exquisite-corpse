@@ -10,8 +10,8 @@ import { createPoolDatabase, type PostgresPool } from "@loom-sdk/app";
  * pinned by construction and tests must not interleave requests. What it does
  * not cover: network, TLS, Neon's pooler, and `pg`'s driver.
  */
-export async function openPglite() {
-  const pglite = new PGlite();
+export async function openPglite(dataDir?: string) {
+  const pglite = new PGlite(dataDir);
   await pglite.waitReady;
   const run = async (text: string, params?: unknown[]) => {
     // No parameters: the simple protocol, which allows the multi-statement DDL loom runs.

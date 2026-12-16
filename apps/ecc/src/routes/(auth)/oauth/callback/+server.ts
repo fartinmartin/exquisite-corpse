@@ -2,28 +2,29 @@ import { Shapes } from "@ecc/core";
 import { error } from "@sveltejs/kit";
 import { OAuth } from "@ecc/core/server";
 import { getLoom, handleForDid, warmHandles } from "#lib/server/loom.ts";
-import { safeReturn, setSession, setViewerHint } from "#lib/auth/cookies.server.ts";
+import { setViewerHint } from "#lib/auth/cookies.server.ts";
+import { safeReturn } from "#lib/auth/return-path.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
-  const binding = cookies.get(OAuth.BINDING_COOKIE);
-  if (binding === undefined) error(400, "this sign-in didn't start in this browser. try again");
-
   const { oauth } = await getLoom();
-  const signedIn = await oauth.callback(url.searchParams, { binding });
-  cookies.delete(OAuth.BINDING_COOKIE, { path: "/" });
+  const signedIn = await OAuth.browserFlow(oauth).complete(cookies, {
+    url,
+    params: url.searchParams,
+  });
   if (signedIn instanceof Error) {
+    if (signedIn.code === "not_started")
+      error(400, "this sign-in didn't start in this browser. try again");
     // A person who pressed "deny" lands here too.
     error(400, "sign-in didn't go through");
   }
 
   // The browser only ever holds a loom session token, never an atproto token.
-  setSession(cookies, url, signedIn.sessionId);
   // A UI hint so the header can show the account on first paint (see `setViewerHint`).
   await warmHandles([signedIn.did]).catch(() => {});
   const handle = handleForDid(signedIn.did);
   if (handle !== signedIn.did) setViewerHint(cookies, url, handle);
-  return landOn(safeReturn(signedIn.state));
+  return landOn(safeReturn(signedIn.returnTo));
 };
 
 /**

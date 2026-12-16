@@ -1,6 +1,13 @@
 export * as Pds from "./pds.js";
 
-import { assertValidLexiconDoc, pdsRepo, type Atproto, type Did } from "@loom-sdk/app";
+import {
+  assertValidLexiconDoc,
+  pdsRepo,
+  walkRepos,
+  type Atproto,
+  type Did,
+  type PdsOptions,
+} from "@loom-sdk/app";
 import type { Client } from "./client.js";
 import { Collections } from "./collections.js";
 import { Records } from "./records.js";
@@ -9,16 +16,12 @@ import { Records } from "./records.js";
 export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
 
 /** The app's repo on a PDS, written with the server's credential. */
-export function appRepo(options: {
-  service: string;
-  token: () => Promise<string>;
-  fetch?: typeof fetch;
-}): Atproto {
-  return pdsRepo({
-    service: options.service,
-    token: options.token,
-    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
-  });
+export function appRepo(
+  options: Pick<PdsOptions, "service" | "fetch" | "telemetry"> & {
+    readonly token: () => Promise<string>;
+  },
+): Atproto {
+  return pdsRepo(options);
 }
 
 /**
@@ -97,10 +100,11 @@ function blobLink(blob: BlobRef): string | undefined {
  * `deletions`, `artists`, `auditActions`) are never written or truncated, so
  * they survive a wipe of the record tables and apply to the rebuilt rows by
  * uri. Rows whose record is gone are removed, but only for a repo whose walk
- * finished.
+ * finished: one unreachable or deactivated repo is reported in `failed` and
+ * keeps its rows while the others rebuild.
  *
- * Hand-rolled over `repoIndex` because that read model projects into rows it
- * owns (`_loomIndex`); ECC's app-only data lives in tables of its own.
+ * `walkRepos` lists the repos; ECC keeps its own decoding, blob fetching and
+ * pruning because its app-only data lives in tables `repoIndex` does not own.
  */
 export async function rebuildIndex(options: RebuildOptions): Promise<RebuildReport> {
   const request = options.fetch ?? fetch;
@@ -108,76 +112,83 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
   const dids = [
     ...new Set([options.appDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])]),
   ];
-  const report = { sections: 0, corpses: 0, likes: 0 };
+  const counts = { sections: 0, corpses: 0, likes: 0 };
   const skipped: RebuildReport["skipped"] = [];
   const removed: string[] = [];
-  const failed: RebuildReport["failed"] = [];
+  const failed = new Map<string, string>();
+  const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+  // A DID whose PDS cannot be resolved fails on its own, like any other repo.
+  const sources: { did: Did; repo: Pick<Atproto, "list"> }[] = [];
   for (const did of dids) {
-    const repo: Pick<Atproto, "list"> =
-      did === options.appDid
-        ? options.appRepo
-        : pdsRepo({ service: await options.pdsFor(did), fetch: request });
-    const seen: Record<string, string[]> = {
-      [Collections.SECTION_COLLECTION]: [],
-      [Collections.CORPSE_COLLECTION]: [],
-      [Collections.LIKE_COLLECTION]: [],
-    };
     try {
-      for (const collection of Object.keys(seen)) {
-        let cursor: string | undefined;
-        do {
-          const page = await repo.list({
-            repo: did as Did,
-            collection,
-            limit: 100,
-            ...(cursor === undefined ? {} : { cursor }),
-          });
-          for (const entry of page.records) {
-            const rkey = entry.uri.split("/").pop() ?? "";
-            const cid = entry.cid ?? "";
-            seen[collection]!.push(entry.uri);
-            try {
-              Records.assertValidEccRecord(collection, entry.value);
-              if (
-                await ingest(options, {
-                  request,
-                  did,
-                  rkey,
-                  cid,
-                  collection,
-                  record: entry.value as Record<string, unknown>,
-                })
-              ) {
-                report[
-                  collection === Collections.SECTION_COLLECTION
-                    ? "sections"
-                    : collection === Collections.CORPSE_COLLECTION
-                      ? "corpses"
-                      : "likes"
-                ] += 1;
-              } else {
-                skipped.push({ uri: entry.uri, reason: "deleted by an admin" });
-              }
-            } catch (error) {
-              skipped.push({
-                uri: entry.uri,
-                reason: error instanceof Error ? error.message : String(error),
-              });
-            }
-          }
-          cursor = page.cursor;
-        } while (cursor !== undefined);
-      }
+      sources.push({
+        did: did as Did,
+        repo:
+          did === options.appDid
+            ? options.appRepo
+            : pdsRepo({ service: await options.pdsFor(did), fetch: request }),
+      });
     } catch (error) {
-      failed.push({ did, error: error instanceof Error ? error.message : String(error) });
-      continue;
-    }
-    for (const [collection, uris] of Object.entries(seen)) {
-      removed.push(...(await client.Admin.pruneUnseen(did, collection, uris)));
+      failed.set(did, message(error));
     }
   }
-  return { sources: dids, ...report, skipped, removed, failed };
+
+  for (const collection of [
+    Collections.SECTION_COLLECTION,
+    Collections.CORPSE_COLLECTION,
+    Collections.LIKE_COLLECTION,
+  ]) {
+    const seen = new Map<string, string[]>();
+    const walk = await walkRepos({
+      sources,
+      collection,
+      onRecord: async ({ did, uri, cid, value }) => {
+        const uris = seen.get(did) ?? [];
+        uris.push(uri);
+        seen.set(did, uris);
+        try {
+          Records.assertValidEccRecord(collection, value);
+          const ingested = await ingest(options, {
+            request,
+            did,
+            rkey: uri.split("/").pop() ?? "",
+            cid: cid ?? "",
+            collection,
+            record: value as Record<string, unknown>,
+          });
+          if (ingested) counts[tally(collection)] += 1;
+          else skipped.push({ uri, reason: "deleted by an admin" });
+        } catch (error) {
+          skipped.push({ uri, reason: message(error) });
+        }
+      },
+    });
+    for (const repo of walk.repos) {
+      if (repo.ok) {
+        removed.push(
+          ...(await client.Admin.pruneUnseen(repo.did, collection, seen.get(repo.did) ?? [])),
+        );
+      } else if (!failed.has(repo.did)) {
+        failed.set(repo.did, message(repo.error));
+      }
+    }
+  }
+  return {
+    sources: dids,
+    ...counts,
+    skipped,
+    removed,
+    failed: [...failed].map(([did, error]) => ({ did, error })),
+  };
+}
+
+function tally(collection: string): "sections" | "corpses" | "likes" {
+  return collection === Collections.SECTION_COLLECTION
+    ? "sections"
+    : collection === Collections.CORPSE_COLLECTION
+      ? "corpses"
+      : "likes";
 }
 
 async function ingest(
