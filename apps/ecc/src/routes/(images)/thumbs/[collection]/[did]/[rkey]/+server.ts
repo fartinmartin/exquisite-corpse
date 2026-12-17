@@ -11,7 +11,7 @@ import type { RequestHandler } from "./$types";
  * versioned by the record CID. Lookup order: CDN → Blobs → render.
  * CDN/Blob keys carry the version, so a versioned response is immutable.
  */
-export const GET: RequestHandler = async ({ params, url, cookies }) => {
+export const GET: RequestHandler = async ({ params, url, cookies, request }) => {
   const collection =
     params.collection === "sections"
       ? "sections"
@@ -36,7 +36,7 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
     collection,
     did: params.did,
     rkey: params.rkey,
-    admin: await isAdmin({ cookies, url }),
+    admin: await isAdmin({ cookies, request }),
   });
   if (source === null) error(404, "not found");
   const { panels, hidden } = source;
