@@ -51,24 +51,29 @@ export function moderation(appDid: string, now: () => string) {
     handler: async (ctx, input): Promise<{ deleted: boolean; recordDeleted: boolean }> => {
       const collection = checkCollection(input.collection);
 
+      const nsid =
+        collection === "sections" ? Collections.SECTION_COLLECTION : Collections.CORPSE_COLLECTION;
+      const table =
+        collection === "sections"
+          ? {
+              find: (uri: string) => ctx.db.sections.where({ uri }).first(),
+              remove: (id: string) => ctx.db.sections.delete(asId<"sections">(id)),
+            }
+          : {
+              find: (uri: string) => ctx.db.corpses.where({ uri }).first(),
+              remove: (id: string) => ctx.db.corpses.delete(asId<"corpses">(id)),
+            };
+
       const removeRecord = async (did: string, rkey: string): Promise<boolean> => {
         if (did !== appDid) return false;
         const actor = await ctx.auth.requireActor();
         await ctx.atproto.publish({
           kind: "repo",
           repo: actor.did,
-          collection:
-            collection === "sections"
-              ? Collections.SECTION_COLLECTION
-              : Collections.CORPSE_COLLECTION,
+          collection: nsid,
           rkey,
           operation: "delete",
-          record: {
-            $type:
-              collection === "sections"
-                ? Collections.SECTION_COLLECTION
-                : Collections.CORPSE_COLLECTION,
-          },
+          record: { $type: nsid },
         });
         return true;
       };
@@ -89,21 +94,11 @@ export function moderation(appDid: string, now: () => string) {
         });
       };
 
-      if (collection === "sections") {
-        const row = await ctx.db.sections.where({ uri: input.uri }).first();
-        if (row === undefined) return { deleted: false, recordDeleted: false };
-        const recordDeleted = await removeRecord(row.did, row.rkey);
-        await remember(row, recordDeleted);
-        await ctx.db.sections.delete(row.id);
-        await saveState(ctx, row.uri, NO_STATE);
-        return { deleted: true, recordDeleted };
-      }
-
-      const row = await ctx.db.corpses.where({ uri: input.uri }).first();
+      const row = await table.find(input.uri);
       if (row === undefined) return { deleted: false, recordDeleted: false };
       const recordDeleted = await removeRecord(row.did, row.rkey);
       await remember(row, recordDeleted);
-      await ctx.db.corpses.delete(row.id);
+      await table.remove(row.id);
       await saveState(ctx, row.uri, NO_STATE);
       return { deleted: true, recordDeleted };
     },

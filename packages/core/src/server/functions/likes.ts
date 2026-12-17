@@ -82,9 +82,12 @@ export function likes(appDid: string, now: () => string) {
 }
 
 async function likeStateFor(ctx: Context, subjectUri: string, liker: string): Promise<LikeState> {
-  const rows = await ctx.db.likes.where({ subjectUri }).collect();
+  const [rows, state] = await Promise.all([
+    ctx.db.likes.where({ subjectUri }).collect(),
+    loadState(ctx, subjectUri),
+  ]);
   return {
-    likes: (await loadState(ctx, subjectUri)).legacyLikes + rows.length,
+    likes: state.legacyLikes + rows.length,
     liked: liker !== "" && rows.some((row) => row.did === liker),
   };
 }

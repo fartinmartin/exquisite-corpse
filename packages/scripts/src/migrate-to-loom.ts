@@ -21,7 +21,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { argv } from "./args.js";
+import { argv, ids } from "./args.js";
 import { Archive } from "./archive.js";
 import { Destination } from "./export/destination.js";
 import { Boot } from "./import/boot.js";
@@ -126,10 +126,7 @@ try {
         archive,
         appDid,
         client: opened.client,
-        only: values.only
-          .split(",")
-          .map((id) => id.trim())
-          .filter(Boolean),
+        only: ids(values.only)!,
         write,
         ...(values["confirm-account"] === undefined
           ? {}
@@ -153,10 +150,7 @@ try {
 
   let report: Run.Report;
   try {
-    const only = values.only
-      ?.split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
+    const only = ids(values.only);
     const limit = integer("limit", values.limit, 1);
     report = await Migrate.execute({
       archive,

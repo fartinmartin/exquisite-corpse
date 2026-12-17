@@ -76,15 +76,20 @@ export async function panelRows(
 
   const panels = {} as Record<SectionType, CorpsePanel>;
   const found = new Map<string, { row: Model.SectionRow; state: ItemState }>();
+  const [corpseState] = await Promise.all([
+    loadState(ctx, row.uri),
+    ...Collections.SECTION_TYPES.map(async (type) => {
+      const section = await ctx.db.sections.where({ uri: refs[type].uri }).first();
+      if (section !== undefined)
+        found.set(section.uri, { row: section, state: await loadState(ctx, section.uri) });
+    }),
+  ]);
   for (const type of Collections.SECTION_TYPES) {
-    const section = await ctx.db.sections.where({ uri: refs[type].uri }).first();
-    if (section !== undefined)
-      found.set(section.uri, { row: section, state: await loadState(ctx, section.uri) });
     panels[type] = panel(refs[type], found.get(refs[type].uri), includeHidden);
   }
 
   return {
-    ...toCorpse(row, await loadState(ctx, row.uri)),
+    ...toCorpse(row, corpseState),
     panelKey: panelKey(row, (uri) => found.get(uri)),
     panels,
   };

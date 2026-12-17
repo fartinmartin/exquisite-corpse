@@ -149,6 +149,24 @@ export function create(
     });
   }
 
+  async function setHidden(
+    adminDid: string,
+    collection: Collections.Collection,
+    uri: string,
+    hidden: boolean,
+    undoes: string,
+  ): Promise<string[]> {
+    const result = await as(adminDid).setHidden({ collection, uri, hidden, by: adminDid });
+    await recordAction(adminDid, {
+      action: hidden ? "hide" : "unhide",
+      collection,
+      ids: uri === "" ? [] : [uri],
+      cascaded: result.changed,
+      undoes,
+    });
+    return result.changed;
+  }
+
   /** The section lands in the actor's repo, the corpse in the app's. */
   async function tryDraw(actorDid: string, input: DrawInput): Promise<Drawn | DrawError> {
     const { siblings = {}, ...drawing } = input;
@@ -288,49 +306,11 @@ export function create(
       return app.summaries({});
     },
 
-    async hide(
-      adminDid: string,
-      collection: Collections.Collection,
-      uri: string,
-      undoes = "",
-    ): Promise<string[]> {
-      const result = await as(adminDid).setHidden({
-        collection,
-        uri,
-        hidden: true,
-        by: adminDid,
-      });
-      await recordAction(adminDid, {
-        action: "hide",
-        collection,
-        ids: uri === "" ? [] : [uri],
-        cascaded: result.changed,
-        undoes,
-      });
-      return result.changed;
-    },
+    hide: (adminDid: string, collection: Collections.Collection, uri: string, undoes = "") =>
+      setHidden(adminDid, collection, uri, true, undoes),
 
-    async unhide(
-      adminDid: string,
-      collection: Collections.Collection,
-      uri: string,
-      undoes = "",
-    ): Promise<string[]> {
-      const result = await as(adminDid).setHidden({
-        collection,
-        uri,
-        hidden: false,
-        by: adminDid,
-      });
-      await recordAction(adminDid, {
-        action: "unhide",
-        collection,
-        ids: uri === "" ? [] : [uri],
-        cascaded: result.changed,
-        undoes,
-      });
-      return result.changed;
-    },
+    unhide: (adminDid: string, collection: Collections.Collection, uri: string, undoes = "") =>
+      setHidden(adminDid, collection, uri, false, undoes),
 
     /** D4: the index row always goes; the app's record goes with it. */
     async remove(

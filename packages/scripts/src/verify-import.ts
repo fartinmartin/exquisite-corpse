@@ -9,7 +9,7 @@
  * Exit code: 0 verified, 1 not.
  */
 import { parseArgs } from "node:util";
-import { argv } from "./args.js";
+import { argv, ids } from "./args.js";
 import { Archive } from "./archive.js";
 import { Boot } from "./import/boot.js";
 import { Config } from "./import/config.js";
@@ -58,10 +58,7 @@ try {
   console.log(`sample seed ${seed} (repeat with --seed ${seed})`);
   const opened = await Boot.open(settings, { write: false });
   try {
-    const only = values.only
-      ?.split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
+    const only = ids(values.only);
     const report = await Verify.verify(
       { client: opened.client, appDid: settings.appDid, service: settings.service! },
       {
