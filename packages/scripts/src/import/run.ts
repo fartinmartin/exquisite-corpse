@@ -235,7 +235,17 @@ export async function run(options: Options): Promise<Report> {
     }
   };
 
-  const lineFor = (kind: string, id: string, what: string, extra = "") =>
+  const lineFor = ({
+    kind,
+    id,
+    what,
+    extra = "",
+  }: {
+    kind: string;
+    id: string;
+    what: string;
+    extra?: string;
+  }) =>
     `${position()} ${dryRun ? "would " : ""}${kind} ${id} ${what}${extra === "" ? "" : ` ${extra}`}`;
 
   // ---------------------------------------------------------------- sections
@@ -259,7 +269,7 @@ export async function run(options: Options): Promise<Report> {
         }
         record(
           { kind: "section", id: section.id, outcome: "state-updated" },
-          lineFor("section", section.id, "state updated"),
+          lineFor({ kind: "section", id: section.id, what: "state updated" }),
         );
         continue;
       }
@@ -269,7 +279,11 @@ export async function run(options: Options): Promise<Report> {
           id: section.id,
           outcome: decision === "unchanged" ? "unchanged" : "skipped-existing",
         },
-        lineFor("section", section.id, decision === "unchanged" ? "unchanged" : "exists, skipped"),
+        lineFor({
+          kind: "section",
+          id: section.id,
+          what: decision === "unchanged" ? "unchanged" : "exists, skipped",
+        }),
       );
       continue;
     }
@@ -279,12 +293,12 @@ export async function run(options: Options): Promise<Report> {
     if (writer === undefined) {
       record(
         { kind: "section", id: section.id, outcome },
-        lineFor(
-          "section",
-          section.id,
-          outcome === "created" ? "create" : "update",
-          kb(section.bytes),
-        ),
+        lineFor({
+          kind: "section",
+          id: section.id,
+          what: outcome === "created" ? "create" : "update",
+          extra: kb(section.bytes),
+        }),
       );
       writes += 1;
       continue;
@@ -314,7 +328,7 @@ export async function run(options: Options): Promise<Report> {
     }
     record(
       { kind: "section", id: section.id, outcome },
-      lineFor("section", section.id, outcome, kb(section.bytes)),
+      lineFor({ kind: "section", id: section.id, what: outcome, extra: kb(section.bytes) }),
     );
     await afterWrite(Budget.COST.section);
   }
@@ -360,7 +374,7 @@ export async function run(options: Options): Promise<Report> {
         }
         record(
           { kind: "corpse", id: corpse.id, outcome: "state-updated" },
-          lineFor("corpse", corpse.id, "state updated"),
+          lineFor({ kind: "corpse", id: corpse.id, what: "state updated" }),
         );
         continue;
       }
@@ -370,12 +384,12 @@ export async function run(options: Options): Promise<Report> {
           id: corpse.id,
           outcome: decision === "unchanged" ? "unchanged" : "skipped-existing",
         },
-        lineFor(
-          "corpse",
-          corpse.id,
-          decision === "unchanged" ? "unchanged" : "exists, skipped",
+        lineFor({
+          kind: "corpse",
+          id: corpse.id,
+          what: decision === "unchanged" ? "unchanged" : "exists, skipped",
           extra,
-        ),
+        }),
       );
       continue;
     }
@@ -385,7 +399,12 @@ export async function run(options: Options): Promise<Report> {
     if (writer === undefined) {
       record(
         { kind: "corpse", id: corpse.id, outcome },
-        lineFor("corpse", corpse.id, outcome === "created" ? "create" : "update", extra),
+        lineFor({
+          kind: "corpse",
+          id: corpse.id,
+          what: outcome === "created" ? "create" : "update",
+          extra,
+        }),
       );
       writes += 1;
       continue;
@@ -412,7 +431,7 @@ export async function run(options: Options): Promise<Report> {
     }
     record(
       { kind: "corpse", id: corpse.id, outcome },
-      lineFor("corpse", corpse.id, outcome, extra),
+      lineFor({ kind: "corpse", id: corpse.id, what: outcome, extra }),
     );
     await afterWrite(Budget.COST.corpse);
   }
@@ -431,7 +450,7 @@ export async function run(options: Options): Promise<Report> {
     if (same) {
       record(
         { kind: "audit", id: entry.id, outcome: "unchanged" },
-        lineFor("audit", entry.id, "unchanged"),
+        lineFor({ kind: "audit", id: entry.id, what: "unchanged" }),
       );
       continue;
     }
@@ -441,12 +460,12 @@ export async function run(options: Options): Promise<Report> {
     }
     record(
       { kind: "audit", id: entry.id, outcome: existing === undefined ? "created" : "updated" },
-      lineFor(
-        "audit",
-        entry.id,
-        existing === undefined ? "create" : "update",
-        `${entry.input.action}`,
-      ),
+      lineFor({
+        kind: "audit",
+        id: entry.id,
+        what: existing === undefined ? "create" : "update",
+        extra: `${entry.input.action}`,
+      }),
     );
   }
 

@@ -222,7 +222,7 @@ describe("deleting an artist's section", () => {
   it("does not remember a app record, and a rebuild keeps hidden and likes", async () => {
     const { client } = await setup();
     const kept = (await client.Sections.list({ limit: 1 })).items[0]!;
-    await client.Admin.hide(ADMIN, "sections", kept.uri);
+    await client.Admin.hide(ADMIN, { collection: "sections", uri: kept.uri });
     await client.Admin.ingestSection({
       did: kept.did,
       rkey: kept.rkey,
@@ -306,14 +306,14 @@ describe("moderation", () => {
     const sectionUri = detail.panels.top.section!.uri;
 
     const featured = await client.Corpses.forSection(sectionUri);
-    const changed = await client.Admin.hide(ADMIN, "sections", sectionUri);
+    const changed = await client.Admin.hide(ADMIN, { collection: "sections", uri: sectionUri });
     // The corpses only: the section itself isn't counted as part of its cascade.
     expect(changed.sort()).toEqual(featured.map((item) => item.uri).sort());
     expect(changed).toContain(corpse.uri);
     expect(await client.Corpses.detail(corpse.uri)).toBeNull();
     expect(await client.Corpses.detail(corpse.uri, true)).not.toBeNull();
 
-    await client.Admin.unhide(ADMIN, "sections", sectionUri);
+    await client.Admin.unhide(ADMIN, { collection: "sections", uri: sectionUri });
     expect(await client.Corpses.detail(corpse.uri)).not.toBeNull();
 
     const audit = await client.Admin.audit();
@@ -371,8 +371,8 @@ describe("hidden and deleted drawings", () => {
     const { client } = await setup();
     const { corpse, top } = await featured(client);
 
-    await client.Admin.hide(ADMIN, "sections", top.uri);
-    await client.Admin.unhide(ADMIN, "corpses", corpse.uri);
+    await client.Admin.hide(ADMIN, { collection: "sections", uri: top.uri });
+    await client.Admin.unhide(ADMIN, { collection: "corpses", uri: corpse.uri });
 
     const detail = (await client.Corpses.detail(corpse.uri))!;
     expect(detail.panels.top).toEqual({ ref: expect.anything(), state: "missing" });

@@ -72,9 +72,12 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     await client.Likes.toggle(LIKER, guest.section.uri, guest.section.cid);
 
     // app-only data: moderation (with its cascade), legacy likes, a delete that leaves the record, the audit log
-    const cascaded = await client.Admin.hide(ADMIN, "sections", hiddenOne.section.uri);
+    const cascaded = await client.Admin.hide(ADMIN, {
+      collection: "sections",
+      uri: hiddenOne.section.uri,
+    });
     expect(cascaded.length).toBeGreaterThan(0);
-    await client.Admin.hide(ADMIN, "corpses", bot.corpse.uri);
+    await client.Admin.hide(ADMIN, { collection: "corpses", uri: bot.corpse.uri });
     await env.store.transaction(async (tx) => {
       for (const [uri, legacyLikes] of [
         [guest.section.uri, 7],
@@ -148,7 +151,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
       artist: "Gus",
       drawingJson: drawing("top", 6),
     });
-    await sourceClient.Admin.hide(ADMIN, "sections", section.uri);
+    await sourceClient.Admin.hide(ADMIN, { collection: "sections", uri: section.uri });
 
     // a new index whose app-only table already has the state (restored from a backup, say)
     const fresh = await Backend.createMemory({ appDid: APP, appRepo: source.repos.get(APP)! });

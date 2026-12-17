@@ -34,7 +34,7 @@
             <li>
               <CopyId
                 id={item.corpseId}
-                onopen={() => goto(browseHref("corpses", item.corpseId))}
+                onopen={() => goto(browseHref("corpses", { id: item.corpseId }))}
               />
               <small>
                 {item.type} →
@@ -53,7 +53,7 @@
         </p>
         <ul>
           {#each report.unused as id (id)}
-            <li><CopyId {id} onopen={() => goto(browseHref("sections", id))} /></li>
+            <li><CopyId {id} onopen={() => goto(browseHref("sections", { id }))} /></li>
           {/each}
         </ul>
       {/if}

@@ -8,9 +8,7 @@ export function requireCid(published: { uri: string; cid?: string }): string {
 
 export async function rememberArtist(
   ctx: Context,
-  did: string,
-  appDid: string,
-  at: string,
+  { did, appDid, at }: { did: string; appDid: string; at: string },
 ): Promise<void> {
   if (did === appDid) return;
   const known = did as `did:${string}`;

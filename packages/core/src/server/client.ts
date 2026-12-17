@@ -38,6 +38,13 @@ export interface Drawn {
   corpse: CorpseIndex;
 }
 
+/** What `hide` and `unhide` act on; `undoes` names the audit entry being reversed. */
+export interface HideTarget {
+  readonly collection: Collections.Collection;
+  readonly uri: string;
+  readonly undoes?: string;
+}
+
 export interface AuditInput {
   action: AuditAction;
   collection?: Collections.Collection;
@@ -108,7 +115,7 @@ export function create(
 
   async function assemble(
     section: SectionIndex,
-    shown: Partial<Record<Collections.SectionType, SectionIndex>> = {},
+    { shown = {} }: { shown?: Partial<Record<Collections.SectionType, SectionIndex>> } = {},
   ): Promise<CorpseIndex> {
     const refs: Partial<Record<Collections.SectionType, SectionIndex>> = {
       [section.type]: section,
@@ -151,10 +158,12 @@ export function create(
 
   async function setHidden(
     adminDid: string,
-    collection: Collections.Collection,
-    uri: string,
-    hidden: boolean,
-    undoes: string,
+    {
+      collection,
+      uri,
+      hidden,
+      undoes,
+    }: { collection: Collections.Collection; uri: string; hidden: boolean; undoes: string },
   ): Promise<string[]> {
     const result = await as(adminDid).setHidden({ collection, uri, hidden, by: adminDid });
     await recordAction(adminDid, {
@@ -180,7 +189,7 @@ export function create(
         throw cause;
       });
     if (section instanceof Functions.DrawingTooLargeError) return section;
-    const corpse = await assemble(section, shown);
+    const corpse = await assemble(section, { shown });
     return { section, corpse };
   }
 
@@ -306,11 +315,11 @@ export function create(
       return app.summaries({});
     },
 
-    hide: (adminDid: string, collection: Collections.Collection, uri: string, undoes = "") =>
-      setHidden(adminDid, collection, uri, true, undoes),
+    hide: (adminDid: string, target: HideTarget) =>
+      setHidden(adminDid, { undoes: "", ...target, hidden: true }),
 
-    unhide: (adminDid: string, collection: Collections.Collection, uri: string, undoes = "") =>
-      setHidden(adminDid, collection, uri, false, undoes),
+    unhide: (adminDid: string, target: HideTarget) =>
+      setHidden(adminDid, { undoes: "", ...target, hidden: false }),
 
     /** D4: the index row always goes; the app's record goes with it. */
     async remove(

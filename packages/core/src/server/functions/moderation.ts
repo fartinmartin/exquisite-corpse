@@ -81,7 +81,7 @@ export function moderation(appDid: string, now: () => string) {
       /** The record is still in its owner's repo: remember, so a rebuild doesn't bring the row back. */
       const remember = async (
         row: { uri: string; did: `did:${string}` },
-        recordDeleted: boolean,
+        { recordDeleted }: { recordDeleted: boolean },
       ) => {
         if (recordDeleted) return;
         const actor = await ctx.auth.requireActor();
@@ -97,7 +97,7 @@ export function moderation(appDid: string, now: () => string) {
       const row = await table.find(input.uri);
       if (row === undefined) return { deleted: false, recordDeleted: false };
       const recordDeleted = await removeRecord(row.did, row.rkey);
-      await remember(row, recordDeleted);
+      await remember(row, { recordDeleted });
       await table.remove(row.id);
       await saveState(ctx, row.uri, NO_STATE);
       return { deleted: true, recordDeleted };
@@ -198,7 +198,7 @@ export function moderation(appDid: string, now: () => string) {
       const rows = await ctx.db.corpses.query({ where: {} }).collect();
       const broken: { corpse: CorpseIndex; panels: CorpseWithPanels["panels"] }[] = [];
       for (const row of rows) {
-        const withPanels = await panelRows(ctx, row, true);
+        const withPanels = await panelRows(ctx, row, { includeHidden: true });
         if (Collections.SECTION_TYPES.some((type) => withPanels.panels[type].state !== "present")) {
           broken.push({
             corpse: toCorpse(row, await loadState(ctx, row.uri)),

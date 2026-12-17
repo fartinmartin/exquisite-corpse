@@ -112,7 +112,10 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
       artist: "Gus",
       drawingJson: drawing("top", 1),
     });
-    const cascade = await client.Admin.hide(ADMIN, "sections", guest.section.uri);
+    const cascade = await client.Admin.hide(ADMIN, {
+      collection: "sections",
+      uri: guest.section.uri,
+    });
     expect(cascade).toContain(guest.corpse.uri);
     await env.store.transaction(async (tx) => {
       await tx.put("itemState", {
@@ -160,7 +163,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
       artist: "Gus",
       drawingJson: drawing("bot", 3),
     });
-    await first.client.Admin.hide(ADMIN, "sections", section.uri);
+    await first.client.Admin.hide(ADMIN, { collection: "sections", uri: section.uri });
 
     // a cold start on another function instance: new backend, same database
     const second = await setup(first.pg);

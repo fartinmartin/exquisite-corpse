@@ -12,7 +12,7 @@ import type { Model } from "../model.js";
 import { loadState, loadStates, NO_STATE, stateOf, type ItemState } from "./item-state.js";
 import type { Context } from "./types.js";
 
-export function toSection(row: Model.SectionRow, state: ItemState = NO_STATE): SectionIndex {
+export function toSection(row: Model.SectionRow, state: ItemState): SectionIndex {
   return {
     did: row.did,
     rkey: row.rkey,
@@ -29,7 +29,7 @@ export function toSection(row: Model.SectionRow, state: ItemState = NO_STATE): S
   };
 }
 
-export function toCorpse(row: Model.CorpseRow, state: ItemState = NO_STATE): CorpseIndex {
+export function toCorpse(row: Model.CorpseRow, state: ItemState): CorpseIndex {
   return {
     refs: { top: row.topUri, mid: row.midUri, bot: row.botUri },
     did: row.did,
@@ -66,7 +66,7 @@ export async function toCorpses(
 export async function panelRows(
   ctx: Context,
   row: Model.CorpseRow,
-  includeHidden: boolean,
+  { includeHidden }: { includeHidden: boolean },
 ): Promise<CorpseWithPanels> {
   const refs = {
     top: { uri: row.topUri, cid: row.topCid },
@@ -85,7 +85,7 @@ export async function panelRows(
     }),
   ]);
   for (const type of Collections.SECTION_TYPES) {
-    panels[type] = panel(refs[type], found.get(refs[type].uri), includeHidden);
+    panels[type] = panel(refs[type], { found: found.get(refs[type].uri), includeHidden });
   }
 
   return {
@@ -112,8 +112,10 @@ function panelKey(
 
 function panel(
   ref: { uri: string; cid: string },
-  found: { row: Model.SectionRow; state: ItemState } | undefined,
-  includeHidden: boolean,
+  {
+    found,
+    includeHidden,
+  }: { found: { row: Model.SectionRow; state: ItemState } | undefined; includeHidden: boolean },
 ): CorpsePanel {
   if (found === undefined || (found.state.hidden && !includeHidden))
     return { ref, state: "missing" };

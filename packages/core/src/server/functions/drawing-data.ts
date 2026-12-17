@@ -14,7 +14,10 @@ export function checkType(value: string): SectionType {
   return value;
 }
 
-export function parseDrawing(json: string, source: "editor" | "blob" = "editor"): DrawingData {
+export function parseDrawing(
+  json: string,
+  { source = "editor" }: { source?: "editor" | "blob" } = {},
+): DrawingData {
   let value: unknown;
   try {
     value = JSON.parse(json);

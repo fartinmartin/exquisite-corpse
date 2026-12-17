@@ -46,7 +46,7 @@
               <CopyId
                 {id}
                 onopen={collection && entry.action !== "delete"
-                  ? () => goto(browseHref(collection, id))
+                  ? () => goto(browseHref(collection, { id }))
                   : undefined}
               />
             {/each}

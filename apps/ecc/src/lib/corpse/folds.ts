@@ -67,7 +67,7 @@ export function hash(text: string): number {
 }
 
 /** A small, stable tilt for a thing on the desk. */
-export function tiltFor(id: string, range = 3): number {
+export function tiltFor(id: string, { range = 3 }: { range?: number } = {}): number {
   return (prng(hash(id))() * 2 - 1) * range;
 }
 

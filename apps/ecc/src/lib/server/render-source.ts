@@ -17,12 +17,17 @@ export interface RenderSource {
  * public sees them, even for admins, because the result is shared; admins also
  * get hidden items.
  */
-export async function renderSource(
-  collection: Collection,
-  did: string,
-  rkey: string,
-  admin: boolean,
-): Promise<RenderSource | null> {
+export async function renderSource({
+  collection,
+  did,
+  rkey,
+  admin,
+}: {
+  collection: Collection;
+  did: string;
+  rkey: string;
+  admin: boolean;
+}): Promise<RenderSource | null> {
   const { client } = await getLoom();
   const uri = Collections.uri(
     did,

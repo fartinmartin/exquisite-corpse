@@ -29,7 +29,7 @@ export function rebuild() {
         type: checkType(input.type),
         title: input.title,
         artist: input.artist,
-        drawingJson: JSON.stringify(parseDrawing(input.drawingJson, "blob")),
+        drawingJson: JSON.stringify(parseDrawing(input.drawingJson, { source: "blob" })),
         createdAt: input.createdAt,
       };
       const existing = await ctx.db.sections.where({ uri }).first();

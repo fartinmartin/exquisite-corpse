@@ -163,7 +163,7 @@
     else selected.add(id);
   }
 
-  async function hideMany(ids: string[], hidden: boolean) {
+  async function hideMany({ ids, hidden }: { ids: string[]; hidden: boolean }) {
     if (ids.length === 0) return;
     busy = true;
     message = null;
@@ -193,13 +193,10 @@
     if (selected.size > 0) {
       const chosen = source.filter((item) => selected.has(item.id));
       const hide = chosen.some((item) => !item.hidden);
-      return hideMany(
-        chosen.map((item) => item.id),
-        hide,
-      );
+      return hideMany({ ids: chosen.map((item) => item.id), hidden: hide });
     }
     const item = shown[focus];
-    if (item) return hideMany([item.id], !item.hidden);
+    if (item) return hideMany({ ids: [item.id], hidden: !item.hidden });
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -410,11 +407,15 @@
   <section class="paper bulk">
     <div class="row">
       <strong>{selected.size} selected</strong>
-      <button class="stamp" disabled={busy} onclick={() => hideMany([...selected], true)}
-        >hide</button
+      <button
+        class="stamp"
+        disabled={busy}
+        onclick={() => hideMany({ ids: [...selected], hidden: true })}>hide</button
       >
-      <button class="stamp good" disabled={busy} onclick={() => hideMany([...selected], false)}
-        >unhide</button
+      <button
+        class="stamp good"
+        disabled={busy}
+        onclick={() => hideMany({ ids: [...selected], hidden: false })}>unhide</button
       >
       <button class="stamp" onclick={() => selected.clear()}>clear</button>
     </div>

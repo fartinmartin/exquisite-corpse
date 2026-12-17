@@ -57,8 +57,7 @@ export const HideInput = v.object({
 
 export async function applyHidden(
   admin: string,
-  { collection, ids, hidden }: v.InferOutput<typeof HideInput>,
-  undoes = "",
+  { collection, ids, hidden, undoes = "" }: v.InferOutput<typeof HideInput> & { undoes?: string },
 ): Promise<string[]> {
   const { client } = await getLoom();
   const cascaded: string[] = [];
@@ -67,8 +66,8 @@ export async function applyHidden(
     const uri = await uriFor(collection, id);
     targets.push({ collection, id, did: didOf(uri) });
     const changed = hidden
-      ? await client.Admin.hide(admin, collection, uri, undoes)
-      : await client.Admin.unhide(admin, collection, uri, undoes);
+      ? await client.Admin.hide(admin, { collection, uri, undoes })
+      : await client.Admin.unhide(admin, { collection, uri, undoes });
     cascaded.push(...changed);
   }
 

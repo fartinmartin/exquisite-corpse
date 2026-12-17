@@ -77,7 +77,7 @@ export async function keysetFromEnv(
  */
 export function browserFlow(
   oauth: Instance | undefined,
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  { env = process.env }: { env?: Readonly<Record<string, string | undefined>> } = {},
 ) {
   return createBrowserOAuthFlow({
     oauth,
@@ -209,7 +209,10 @@ export function create(config: Config): Instance {
  * Everything else passes through. Give it to both `atprotoOAuth` and
  * `atprotoIdentity`.
  */
-export function vivariumTransport(box: string, base: typeof fetch = fetch): typeof fetch {
+export function vivariumTransport(
+  box: string,
+  { base = fetch }: { base?: typeof fetch } = {},
+): typeof fetch {
   const origin = box.replace(/\/+$/, "");
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);

@@ -4,7 +4,7 @@ import { Collections } from "../collections.js";
 import { Model } from "../model.js";
 import { Records } from "../records.js";
 import { checkType, drawingBytes, parseDrawing } from "./drawing-data.js";
-import { loadState, loadStates, stateOf, type States } from "./item-state.js";
+import { loadState, loadStates, NO_STATE, stateOf, type States } from "./item-state.js";
 import { rememberArtist, requireCid } from "./record-writes.js";
 import type { Context, Options } from "./types.js";
 import { panelRows, toCorpse, toCorpses, toSection } from "./views.js";
@@ -48,7 +48,7 @@ export function gallery(options: Options, now: () => string) {
         lexicon: Records.RECORD_LEXICONS[Collections.SECTION_COLLECTION],
       });
 
-      await rememberArtist(ctx, actor.did, options.appDid, createdAt);
+      await rememberArtist(ctx, { did: actor.did, appDid: options.appDid, at: createdAt });
       const row = await ctx.db.sections.insert({
         id: asId<"sections">(rkey),
         did: actor.did,
@@ -62,7 +62,7 @@ export function gallery(options: Options, now: () => string) {
         createdAt,
       });
 
-      return toSection(row);
+      return toSection(row, NO_STATE);
     },
   });
 
@@ -112,7 +112,7 @@ export function gallery(options: Options, now: () => string) {
         botCid: input.botCid,
       });
 
-      return toCorpse(row);
+      return toCorpse(row, NO_STATE);
     },
   });
 
@@ -133,7 +133,7 @@ export function gallery(options: Options, now: () => string) {
       const row = await ctx.db.corpses.where({ uri: input.uri }).first();
       if (row === undefined) return null;
       if ((await loadState(ctx, row.uri)).hidden && !input.includeHidden) return null;
-      return panelRows(ctx, row, input.includeHidden);
+      return panelRows(ctx, row, { includeHidden: input.includeHidden });
     },
   });
 

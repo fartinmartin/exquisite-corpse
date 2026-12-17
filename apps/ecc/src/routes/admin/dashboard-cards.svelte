@@ -13,7 +13,7 @@
     <p class="card-note">{data.sections.length} sections ▪ {data.corpses.length} corpses</p>
     <div class="thumbs">
       {#each newest as item (item.id)}
-        <a href={browseHref("corpses", item.id)}
+        <a href={browseHref("corpses", { id: item.id })}
           ><img
             src={adminThumb("corpses", item)}
             alt={item.title}

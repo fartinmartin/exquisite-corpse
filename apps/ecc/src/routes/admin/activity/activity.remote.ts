@@ -21,7 +21,7 @@ export const undoAction = command(v.string(), async (id) => {
   const collection = entry.collection as "sections" | "corpses";
   const ids = (JSON.parse(entry.idsJson) as string[]).map(rkeyOf);
   const hidden = entry.action === "unhide";
-  await applyHidden(did, { collection, ids, hidden }, entry.id);
+  await applyHidden(did, { collection, ids, hidden, undoes: entry.id });
   await summaries().refresh();
 
   const latest = (await client.Admin.audit(1))[0];

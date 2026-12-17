@@ -40,7 +40,7 @@ export function legacyImport(appDid: string) {
       const actor = await requireApp(ctx);
       const type = checkType(input.type);
       const bytes = drawingBytes(input.drawingJson);
-      const drawingJson = JSON.stringify(parseDrawing(input.drawingJson, "blob"));
+      const drawingJson = JSON.stringify(parseDrawing(input.drawingJson, { source: "blob" }));
       const fields = { type, title: input.title, artist: input.artist, createdAt: input.createdAt };
 
       const blob = await ctx.atproto.uploadBlob({ data: bytes, type: "application/json" });

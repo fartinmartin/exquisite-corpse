@@ -31,7 +31,7 @@ export function likes(appDid: string, now: () => string) {
           record,
           lexicon: Records.RECORD_LEXICONS[Collections.LIKE_COLLECTION],
         });
-        await rememberArtist(ctx, actor.did, appDid, createdAt);
+        await rememberArtist(ctx, { did: actor.did, appDid, at: createdAt });
         await ctx.db.likes.insert({
           id: asId<"likes">(rkey),
           did: actor.did,

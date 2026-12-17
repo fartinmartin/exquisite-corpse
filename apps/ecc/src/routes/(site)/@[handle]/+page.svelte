@@ -25,7 +25,7 @@
   {#if artist.sections.length}
     <ul class="sections">
       {#each artist.sections as section (section.id)}
-        <li style:--tilt="{tiltFor(section.id, 2)}deg">
+        <li style:--tilt="{tiltFor(section.id, { range: 2 })}deg">
           <a href={section.href}>
             <img
               src={thumbUrl("sections", section)}

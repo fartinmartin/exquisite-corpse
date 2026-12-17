@@ -222,11 +222,11 @@ describe.skipIf(VIVARIUM_URL === undefined)(
 
       // 5. hide touches no record; delete removes only app records
       const admin = "did:plc:adminexquisitecorpse000";
-      await client.Admin.hide(admin, "sections", guest.section.uri);
+      await client.Admin.hide(admin, { collection: "sections", uri: guest.section.uri });
       expect(
         await record(appAccount.did, Collections.SECTION_COLLECTION, guest.section.rkey),
       ).toBeDefined();
-      await client.Admin.unhide(admin, "sections", guest.section.uri);
+      await client.Admin.unhide(admin, { collection: "sections", uri: guest.section.uri });
 
       await client.Admin.remove(admin, "sections", own.section.uri);
       expect(
@@ -279,7 +279,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       // app-only data on the live index, which an in-place rebuild must keep
       const admin = "did:plc:adminexquisitecorpse000";
       const hidden = before.sections.find((section) => section.title === "app bottom")!;
-      await client.Admin.hide(admin, "sections", hidden.uri);
+      await client.Admin.hide(admin, { collection: "sections", uri: hidden.uri });
 
       // in place: nothing changes, hidden and the like survive
       const again = await Pds.rebuildIndex({
@@ -317,7 +317,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       expect((await freshClient.Sections.detail(hidden.uri, true))?.hidden).toBe(false);
       expect(await freshClient.Admin.artists()).toEqual([]);
 
-      await client.Admin.unhide(admin, "sections", hidden.uri);
+      await client.Admin.unhide(admin, { collection: "sections", uri: hidden.uri });
 
       // a section deleted in the artist's repo, another edited there
       const token = await sessionToken(artist);
