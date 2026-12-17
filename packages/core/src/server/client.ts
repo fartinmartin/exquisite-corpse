@@ -429,8 +429,8 @@ export function create(
       subjectUri: string;
       subjectCid: string;
       createdAt: string;
-    }): Promise<void> {
-      await app.ingestLike(input);
+    }): Promise<boolean> {
+      return (await app.ingestLike(input)).ingested;
     },
 
     /** Drop the DID's index rows in a record collection that a complete walk did not see. */

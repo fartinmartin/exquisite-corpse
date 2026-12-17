@@ -29,7 +29,7 @@ import { Collections } from "./collections.js";
  * Pass these to every loom call that reads or writes the cookies.
  */
 export const SESSION_COOKIE = "ecc_session";
-export const BINDING_COOKIE = "ecc_oauth_binding";
+const BINDING_COOKIE = "ecc_oauth_binding";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -95,7 +95,7 @@ export type { Instance };
  * and upload the drawing's JSON blob. The corpse goes to the app's repo with
  * the server's own credential (L1), so the grant has no app scope.
  */
-export const REQUIRED_SCOPES = [
+const REQUIRED_SCOPES = [
   `repo:${Collections.SECTION_COLLECTION}`,
   `repo:${Collections.LIKE_COLLECTION}`,
   "blob:application/json",

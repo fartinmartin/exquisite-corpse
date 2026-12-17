@@ -134,11 +134,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
     }
   }
 
-  for (const collection of [
-    Collections.SECTION_COLLECTION,
-    Collections.CORPSE_COLLECTION,
-    Collections.LIKE_COLLECTION,
-  ]) {
+  for (const collection of Object.keys(INGEST)) {
     const seen = new Map<string, string[]>();
     const walk = await walkRepos({
       sources,
@@ -149,15 +145,14 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
         seen.set(did, uris);
         try {
           Records.assertValidEccRecord(collection, value);
-          const ingested = await ingest(options, {
+          const ingested = await INGEST[collection]!.run(options, {
             request,
             did,
             rkey: Collections.rkeyOf(uri),
             cid: cid ?? "",
-            collection,
             record: value as Record<string, unknown>,
           });
-          if (ingested) counts[tally(collection)] += 1;
+          if (ingested) counts[INGEST[collection]!.counts] += 1;
           else skipped.push({ uri, reason: "deleted by an admin" });
         } catch (error) {
           skipped.push({ uri, reason: Thrown.message(error) });
@@ -183,73 +178,63 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
   };
 }
 
-function tally(collection: string): "sections" | "corpses" | "likes" {
-  return collection === Collections.SECTION_COLLECTION
-    ? "sections"
-    : collection === Collections.CORPSE_COLLECTION
-      ? "corpses"
-      : "likes";
-}
+type IngestInput = {
+  request: typeof fetch;
+  did: string;
+  rkey: string;
+  cid: string;
+  record: Record<string, unknown>;
+};
 
-async function ingest(
-  options: RebuildOptions,
-  {
-    request,
+async function ingestSection(options: RebuildOptions, input: IngestInput): Promise<boolean> {
+  const { request, did, rkey, cid, record } = input;
+  const type = String(record.type);
+  if (!Collections.isSectionType(type)) throw new Error(`unknown section type ${type}`);
+  const link = blobLink(record.drawing as BlobRef);
+  if (link === undefined) throw new Error("the section's drawing is not a blob ref");
+  const url = new URL("/xrpc/com.atproto.sync.getBlob", await options.pdsFor(did));
+  url.searchParams.set("did", did);
+  url.searchParams.set("cid", link);
+  const response = await request(url);
+  if (!response.ok) throw new Error(`the drawing blob could not be fetched: ${response.status}`);
+  return options.client.Admin.ingestSection({
     did,
     rkey,
     cid,
-    collection,
-    record,
-  }: {
-    request: typeof fetch;
-    did: string;
-    rkey: string;
-    cid: string;
-    collection: string;
-    record: Record<string, unknown>;
-  },
+    type,
+    title: String(record.title),
+    artist: typeof record.artist === "string" ? record.artist : "",
+    drawingJson: await response.text(),
+    createdAt: String(record.createdAt),
+  });
+}
+
+async function ingestCorpse(
+  options: RebuildOptions,
+  { did, rkey, cid, record }: IngestInput,
 ): Promise<boolean> {
-  const { Admin } = options.client;
-  if (collection === Collections.SECTION_COLLECTION) {
-    const type = String(record.type);
-    if (!Collections.isSectionType(type)) throw new Error(`unknown section type ${type}`);
-    const blob = record.drawing as BlobRef;
-    const link = blobLink(blob);
-    if (link === undefined) throw new Error("the section's drawing is not a blob ref");
-    const url = new URL("/xrpc/com.atproto.sync.getBlob", await options.pdsFor(did));
-    url.searchParams.set("did", did);
-    url.searchParams.set("cid", link);
-    const response = await request(url);
-    if (!response.ok) throw new Error(`the drawing blob could not be fetched: ${response.status}`);
-    return Admin.ingestSection({
-      did,
-      rkey,
-      cid,
-      type,
-      title: String(record.title),
-      artist: typeof record.artist === "string" ? record.artist : "",
-      drawingJson: await response.text(),
-      createdAt: String(record.createdAt),
-    });
-  }
-  if (collection === Collections.CORPSE_COLLECTION) {
-    const ref = (key: string) => record[key] as { uri: string; cid: string };
-    return Admin.ingestCorpse({
-      did,
-      rkey,
-      cid,
-      title: String(record.title),
-      createdAt: String(record.createdAt),
-      topUri: ref("top").uri,
-      topCid: ref("top").cid,
-      midUri: ref("mid").uri,
-      midCid: ref("mid").cid,
-      botUri: ref("bot").uri,
-      botCid: ref("bot").cid,
-    });
-  }
+  const ref = (key: string) => record[key] as { uri: string; cid: string };
+  return options.client.Admin.ingestCorpse({
+    did,
+    rkey,
+    cid,
+    title: String(record.title),
+    createdAt: String(record.createdAt),
+    topUri: ref("top").uri,
+    topCid: ref("top").cid,
+    midUri: ref("mid").uri,
+    midCid: ref("mid").cid,
+    botUri: ref("bot").uri,
+    botCid: ref("bot").cid,
+  });
+}
+
+async function ingestLike(
+  options: RebuildOptions,
+  { did, rkey, cid, record }: IngestInput,
+): Promise<boolean> {
   const subject = record.subject as { uri: string; cid: string };
-  await Admin.ingestLike({
+  return options.client.Admin.ingestLike({
     did,
     rkey,
     cid,
@@ -257,5 +242,17 @@ async function ingest(
     subjectCid: subject.cid,
     createdAt: String(record.createdAt),
   });
-  return true;
 }
+
+/** How each record collection is ingested, and which count it adds to. */
+const INGEST: Record<
+  string,
+  {
+    counts: "sections" | "corpses" | "likes";
+    run: (options: RebuildOptions, input: IngestInput) => Promise<boolean>;
+  }
+> = {
+  [Collections.SECTION_COLLECTION]: { counts: "sections", run: ingestSection },
+  [Collections.CORPSE_COLLECTION]: { counts: "corpses", run: ingestCorpse },
+  [Collections.LIKE_COLLECTION]: { counts: "likes", run: ingestLike },
+};
