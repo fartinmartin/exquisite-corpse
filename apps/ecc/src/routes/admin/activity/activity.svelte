@@ -3,7 +3,7 @@
   import { recentActions } from "../admin.remote.ts";
   import { undoAction } from "./activity.remote.ts";
   import { browseHref } from "../admin-items.ts";
-  import { ACTION_LABELS } from "../labels.ts";
+  import { ACTION_LABELS, shortDid } from "../labels.ts";
   import CopyId from "../copy-id.svelte";
 
   /** How a "make-corpse" entry's detail names its source section. */
@@ -56,7 +56,7 @@
               >
             {/if}
             {#if entry.undoneBy}<small>undone</small>{/if}
-            <small class="by" title={entry.by}>by {entry.by}</small>
+            <small class="by" title={entry.by}>by {shortDid(entry.by)}</small>
           </span>
           {#if entry.undoable}
             <button class="stamp undo" disabled={busy !== null} onclick={() => undo(entry.id)}>
@@ -91,8 +91,6 @@
     flex-direction: column;
     gap: 6px;
     font-size: 0.8125rem;
-    max-height: 320px;
-    overflow-y: auto;
   }
 
   li {
@@ -132,7 +130,7 @@
   }
 
   .by {
-    overflow-wrap: anywhere;
+    margin-left: auto;
   }
 
   .undo {

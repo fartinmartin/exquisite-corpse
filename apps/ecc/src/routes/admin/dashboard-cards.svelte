@@ -32,8 +32,18 @@
     <ol class="mini">
       {#each recent.slice(0, 4) as entry (entry.id)}
         <li>
-          <time class="mono" datetime={entry.at}>{new Date(entry.at).toLocaleTimeString()}</time>
-          <span>{ACTION_LABELS[entry.action] ?? entry.action}</span>
+          <time class="mono" datetime={entry.at}
+            >{new Date(entry.at).toLocaleTimeString([], { timeStyle: "short" })}</time
+          >
+          <span title={entry.detail ?? undefined}>
+            {entry.undoes ? "undo: " : ""}{ACTION_LABELS[entry.action] ?? entry.action}
+            {#if entry.detail}{entry.detail}{/if}
+            {#if entry.ids.length}<code
+                >{entry.ids[0]!.slice(0, 8)}{entry.ids.length > 1
+                  ? ` +${entry.ids.length - 1}`
+                  : ""}</code
+              >{/if}
+          </span>
         </li>
       {:else}
         <li class="mono soft">nothing yet</li>
@@ -54,7 +64,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-    align-items: start;
+    align-items: stretch;
   }
 
   .card {
@@ -118,6 +128,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .mini code {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   .soft {

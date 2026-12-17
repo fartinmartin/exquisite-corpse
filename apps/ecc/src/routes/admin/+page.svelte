@@ -49,8 +49,10 @@
     });
   }
 
+  let resetPending = $state(false);
+
   function reset() {
-    if (!confirm("reset likes on every corpse and section?")) return;
+    resetPending = false;
     return run(async () => {
       const { updated } = await resetLikes();
       return `likes reset on ${updated} drawings`;
@@ -106,10 +108,7 @@
         <a class="stat" href="/admin/browse"
           ><span class="n">{counts.sections}</span><span class="k">sections</span></a
         >
-        <a
-          class="stat"
-          data-attention={counts.hidden > 0 ? "" : undefined}
-          href="/admin/browse?v=hidden"
+        <a class="stat" href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
         <a class="stat" href="/admin/browse?s=likes"
@@ -127,7 +126,13 @@
   <details class="paper tools">
     <summary class="mono">tools</summary>
     <div class="tools-row">
-      <button class="stamp danger" onclick={reset}>reset all likes</button>
+      {#if resetPending}
+        <p class="mono confirm-text">clear the Firestore-era like counts on every drawing?</p>
+        <button class="stamp danger" onclick={reset}>yes, reset</button>
+        <button class="stamp" onclick={() => (resetPending = false)}>no</button>
+      {:else}
+        <button class="stamp danger" onclick={() => (resetPending = true)}>reset all likes</button>
+      {/if}
     </div>
   </details>
 </div>
@@ -272,10 +277,6 @@
     color: var(--blue);
   }
 
-  .stat[data-attention] .n {
-    color: var(--red);
-  }
-
   .stat:focus-visible {
     outline: 2px dashed var(--blue);
     outline-offset: 3px;
@@ -298,9 +299,14 @@
     font-size: 0.75rem;
   }
 
+  .confirm-text {
+    margin: 0;
+  }
+
   .tools-row {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: 10px;
     margin-top: 12px;
   }
