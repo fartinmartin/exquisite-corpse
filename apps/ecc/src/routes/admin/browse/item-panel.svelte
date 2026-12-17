@@ -261,7 +261,7 @@
     flex-direction: column;
     gap: 12px;
     padding-top: 14px;
-    border-top: 2px dashed rgba(244, 78, 59, 0.5);
+    border-top: 1px solid rgba(244, 78, 59, 0.4);
   }
 
   .delete-preview h2 {

@@ -114,7 +114,6 @@
 
   .link {
     color: var(--blue);
-    text-decoration: underline dotted;
     cursor: pointer;
   }
 

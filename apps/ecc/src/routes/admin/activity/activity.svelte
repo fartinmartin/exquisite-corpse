@@ -94,7 +94,7 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 14px;
     font-size: 0.8125rem;
   }
 
@@ -103,12 +103,6 @@
     grid-template-columns: 10.5rem 1fr auto;
     gap: 12px;
     align-items: baseline;
-    padding-bottom: 6px;
-    border-bottom: 1px dashed var(--sky-line);
-  }
-
-  li:last-child {
-    border-bottom: none;
   }
 
   li[data-undone] span {

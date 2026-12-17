@@ -297,17 +297,24 @@
   </div>
 
   <div class="searchrow">
-    <input
-      id="admin-search"
-      type="search"
-      placeholder="search title, artist or id"
-      title="you can also paste a link to a section or corpse"
-      value={searchText}
-      oninput={(event) => searchFor(event.currentTarget.value)}
-    />
-    {#if searchText}
-      <button class="clear mono" onclick={() => searchFor("")}>clear</button>
-    {/if}
+    <div class="search">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="6.5" cy="6.5" r="4.5" />
+        <path d="M10 10l4 4" />
+      </svg>
+      <input
+        id="admin-search"
+        class="field"
+        type="search"
+        placeholder="search title, artist or id"
+        title="you can also paste a link to a section or corpse"
+        value={searchText}
+        oninput={(event) => searchFor(event.currentTarget.value)}
+      />
+      {#if searchText}
+        <button class="clear" aria-label="clear search" onclick={() => searchFor("")}>×</button>
+      {/if}
+    </div>
     <span class="mono shown">{items.length} shown</span>
   </div>
 
@@ -487,7 +494,8 @@
     padding: 12px 0 12px;
     margin-block: -12px 0;
     background: var(--paper);
-    border-bottom: 1px dashed var(--sky-line);
+    /* a soft edge, not a rule: it only shows once the grid slides under it */
+    box-shadow: 0 10px 8px -10px rgba(35, 31, 32, 0.18);
   }
 
   .bar {
@@ -565,7 +573,6 @@
     margin-left: auto;
     font-size: 0.6875rem;
     color: var(--ink-soft);
-    text-decoration: underline dotted;
     cursor: pointer;
   }
 
@@ -582,33 +589,51 @@
 
   .searchrow {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
-    margin-top: 8px;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
   }
 
-  input[type="search"] {
+  .search {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .search input {
     width: 100%;
-    padding: 6px 0;
-    font: inherit;
-    font-size: 0.9375rem;
-    border-bottom: 1.5px dashed var(--sky-line);
-    transition: border-color var(--duration-fast);
+    padding-inline: 36px 36px;
   }
 
-  input[type="search"]:focus {
-    outline: none;
-    border-color: var(--blue);
+  .search input::-webkit-search-cancel-button {
+    appearance: none;
   }
 
-  input[type="search"]::placeholder {
-    color: var(--ink-soft);
+  .icon {
+    position: absolute;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+
+  .search:focus-within .icon {
+    stroke: var(--blue);
   }
 
   .clear {
-    flex: none;
+    position: absolute;
+    right: 4px;
+    width: 32px;
+    height: 32px;
+    font-size: 1.25rem;
+    line-height: 1;
     color: var(--ink-soft);
-    text-decoration: underline dotted;
     cursor: pointer;
   }
 

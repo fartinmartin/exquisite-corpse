@@ -119,7 +119,7 @@
   .desk {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 40px;
   }
 
   .eyebrow {
@@ -130,8 +130,7 @@
   .rail {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    padding: 0 0 24px;
-    border-bottom: 1px dashed var(--sky-line);
+    padding: 0;
   }
 
   .cell {
@@ -142,8 +141,7 @@
   }
 
   .cell + .cell {
-    padding-left: 24px;
-    border-left: 1px dashed var(--sky-line);
+    padding-left: 32px;
   }
 
   .state {
@@ -208,8 +206,6 @@
     align-items: baseline;
     gap: 8px 10px;
     margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--sky-line);
   }
 
   .confirm p {
@@ -285,8 +281,6 @@
 
     .cell + .cell {
       padding: 16px 0 0;
-      border-left: 0;
-      border-top: 1px dashed var(--sky-line);
     }
   }
 </style>

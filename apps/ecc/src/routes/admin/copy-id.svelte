@@ -92,7 +92,6 @@
     font-family: var(--mono);
     font-size: 0.6875rem;
     letter-spacing: 0.01em;
-    text-decoration: underline dotted var(--sky-line);
     /* ids are case-sensitive; the site lowercases everything else */
     text-transform: none;
     overflow-wrap: anywhere;

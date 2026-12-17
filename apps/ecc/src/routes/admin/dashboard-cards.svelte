@@ -65,14 +65,13 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
     align-items: stretch;
-    padding-bottom: 24px;
   }
 
   .card {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 0 24px;
+    padding: 0 32px;
     min-width: 0;
   }
 
@@ -82,10 +81,6 @@
 
   .card:last-child {
     padding-right: 0;
-  }
-
-  .card + .card {
-    border-left: 1px dashed var(--sky-line);
   }
 
   .card-note {
@@ -168,12 +163,6 @@
     .card:first-child,
     .card:last-child {
       padding: 0;
-    }
-
-    .card + .card {
-      padding-top: 24px;
-      border-left: 0;
-      border-top: 1px dashed var(--sky-line);
     }
   }
 </style>

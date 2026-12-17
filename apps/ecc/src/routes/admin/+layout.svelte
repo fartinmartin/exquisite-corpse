@@ -47,7 +47,7 @@
     </main>
   {:else}
     <div class="desk">
-      <!-- the one sheet: pages inside it are sections of it, separated by dashed rules, never sheets on a sheet -->
+      <!-- the one sheet: pages inside it are sections of it, separated by space, never sheets on a sheet -->
       <div class="ledger paper">
         <aside>
           <nav aria-label="admin">
@@ -145,7 +145,6 @@
 
   aside {
     background: color-mix(in srgb, var(--sky) 45%, var(--paper));
-    border-right: 1px dashed var(--sky-line);
     padding: 24px 0;
   }
 
@@ -228,8 +227,6 @@
     /* the rail becomes a tab strip across the top of the sheet */
     aside {
       padding: 0;
-      border-right: 0;
-      border-bottom: 1px dashed var(--sky-line);
     }
 
     aside nav {

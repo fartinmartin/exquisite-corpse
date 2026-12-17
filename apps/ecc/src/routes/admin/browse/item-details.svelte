@@ -81,7 +81,6 @@
     font-family: var(--mono);
     font-size: 0.75rem;
     color: var(--ink);
-    text-decoration: underline dotted;
     cursor: pointer;
   }
 

@@ -59,7 +59,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 6px;
-    border: 1.5px dashed transparent;
+    border: 1.5px solid transparent;
     border-radius: 2px;
   }
 
