@@ -9,7 +9,7 @@ import type {
 } from "@ecc/lexicons";
 import { Collections } from "../collections.js";
 import type { Model } from "../model.js";
-import { loadState, loadStates, NO_STATE, stateOf, type ItemState } from "./item-state.js";
+import { loadState, NO_STATE, stateOf, type ItemState, type States } from "./item-state.js";
 import type { Context } from "./types.js";
 
 export function toSection(row: Model.SectionRow, state: ItemState): SectionIndex {
@@ -46,16 +46,19 @@ export function toCorpse(row: Model.CorpseRow, state: ItemState): CorpseIndex {
 
 /** A hash of what the public sees in each section: the section's CID, or nothing. */
 
+/** Corpses with their panel keys; only the sections these corpses use are read. */
 export async function toCorpses(
   ctx: Context,
   rows: readonly Model.CorpseRow[],
+  states: States,
 ): Promise<CorpseIndex[]> {
-  const states = await loadStates(ctx);
-  const sections = new Map(
-    (await ctx.db.sections.where({}).collect()).map((section) => [
-      section.uri,
-      { row: section, state: stateOf(states, section.uri) },
-    ]),
+  const uris = new Set(rows.flatMap((row) => [row.topUri, row.midUri, row.botUri]));
+  const sections = new Map<string, { row: Model.SectionRow; state: ItemState }>();
+  await Promise.all(
+    [...uris].map(async (uri) => {
+      const section = await ctx.db.sections.where({ uri }).first();
+      if (section !== undefined) sections.set(uri, { row: section, state: stateOf(states, uri) });
+    }),
   );
   return rows.map((row) => ({
     ...toCorpse(row, stateOf(states, row.uri)),

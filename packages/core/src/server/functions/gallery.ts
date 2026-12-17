@@ -185,7 +185,7 @@ export function gallery(options: Options, now: () => string) {
         states,
         input,
       );
-      const corpses = await toCorpses(ctx, rows);
+      const corpses = await toCorpses(ctx, rows, states);
       return {
         items: corpses.map((corpse, index) => ({ ...corpse, likes: total(rows[index]!) })),
         page,
@@ -244,6 +244,7 @@ export function gallery(options: Options, now: () => string) {
             (row.topUri === input.uri || row.midUri === input.uri || row.botUri === input.uri) &&
             (input.includeHidden || !stateOf(states, row.uri).hidden),
         ),
+        states,
       );
     },
   });
