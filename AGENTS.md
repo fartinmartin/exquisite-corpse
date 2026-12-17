@@ -15,7 +15,7 @@ Apps consume, packages provide.
 | `packages/firestore`  | `@ecc/firestore`  | Firestore domains, kept only for the Phase 8 import. The app no longer imports it. Server-only.           |
 | `packages/scripts`    | `@ecc/scripts`    | One-off tooling (import, integrity, fixtures). Run manually, never in a deploy.                           |
 
-`@loom-sdk/*` comes from npm (`0.1.0-alpha.3`), pinned in `packages/core/package.json`. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `core` → app (the app's `build` script does this).
+`@loom-sdk/*` comes from npm (`0.1.0-alpha.5`), pinned in `packages/core/package.json`. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `core` → app (the app's `build` script does this).
 
 ## Commands
 
