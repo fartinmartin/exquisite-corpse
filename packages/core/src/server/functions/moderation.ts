@@ -3,7 +3,7 @@ import type { CorpseIndex, CorpseWithPanels } from "@ecc/lexicons";
 import { Collections } from "../collections.js";
 import { Model } from "../model.js";
 import { loadState, loadStates, NO_STATE, saveState, stateOf } from "./item-state.js";
-import { panelRows, toCorpse } from "./views.js";
+import { corpsesUsing, panelRows, toCorpse, withPanels } from "./views.js";
 
 export function moderation(appDid: string, now: () => string) {
   /** `changed` is what the cascade touched, not the item itself. */
@@ -24,14 +24,9 @@ export function moderation(appDid: string, now: () => string) {
       if (row === undefined) return { changed };
       await saveState(ctx, row.uri, hide(input.hidden, input.by));
 
-      const all = await ctx.db.corpses.query({ where: {} }).collect();
-      const states = await loadStates(ctx);
       const cause = `section:${input.uri}`;
-      for (const corpse of all) {
-        const uses =
-          corpse.topUri === input.uri || corpse.midUri === input.uri || corpse.botUri === input.uri;
-        if (!uses) continue;
-        const state = stateOf(states, corpse.uri);
+      for (const corpse of await corpsesUsing(ctx, input.uri)) {
+        const state = await loadState(ctx, corpse.uri);
         if (input.hidden) {
           if (state.hidden) continue;
           await saveState(ctx, corpse.uri, { hidden: true, hiddenBy: cause });
@@ -183,9 +178,10 @@ export function moderation(appDid: string, now: () => string) {
     input: {},
     handler: async (ctx): Promise<{ updated: number }> => {
       let updated = 0;
-      for (const row of (await loadStates(ctx)).values()) {
+      const states = await loadStates(ctx);
+      for (const row of states.values()) {
         if (row.legacyLikes === 0) continue;
-        await saveState(ctx, row.uri, { legacyLikes: 0 });
+        await saveState(ctx, row.uri, { legacyLikes: 0 }, { states });
         updated += 1;
       }
       return { updated };
@@ -195,15 +191,22 @@ export function moderation(appDid: string, now: () => string) {
   const integrity = Model.app.query({
     input: {},
     handler: async (ctx) => {
-      const rows = await ctx.db.corpses.query({ where: {} }).collect();
+      const [corpses, sections, states] = await Promise.all([
+        ctx.db.corpses.query({ where: {} }).collect(),
+        ctx.db.sections.query({ where: {} }).collect(),
+        loadStates(ctx),
+      ]);
+      const found = new Map(
+        sections.map((row) => [row.uri, { row, state: stateOf(states, row.uri) }]),
+      );
       const broken: { corpse: CorpseIndex; panels: CorpseWithPanels["panels"] }[] = [];
-      for (const row of rows) {
-        const withPanels = await panelRows(ctx, row, { includeHidden: true });
-        if (Collections.SECTION_TYPES.some((type) => withPanels.panels[type].state !== "present")) {
-          broken.push({
-            corpse: toCorpse(row, await loadState(ctx, row.uri)),
-            panels: withPanels.panels,
-          });
+      for (const row of corpses) {
+        const checked = withPanels(row, stateOf(states, row.uri), {
+          find: (uri) => found.get(uri),
+          includeHidden: true,
+        });
+        if (Collections.SECTION_TYPES.some((type) => checked.panels[type].state !== "present")) {
+          broken.push({ corpse: toCorpse(row, stateOf(states, row.uri)), panels: checked.panels });
         }
       }
       return broken;

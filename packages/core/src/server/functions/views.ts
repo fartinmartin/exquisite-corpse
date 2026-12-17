@@ -66,42 +66,54 @@ export async function toCorpses(
   }));
 }
 
-export async function panelRows(
-  ctx: Context,
+type Found = { row: Model.SectionRow; state: ItemState };
+
+/** A corpse with its three panels, resolved against sections already read. */
+export function withPanels(
   row: Model.CorpseRow,
-  { includeHidden }: { includeHidden: boolean },
-): Promise<CorpseWithPanels> {
+  state: ItemState,
+  { find, includeHidden }: { find: (uri: string) => Found | undefined; includeHidden: boolean },
+): CorpseWithPanels {
   const refs = {
     top: { uri: row.topUri, cid: row.topCid },
     mid: { uri: row.midUri, cid: row.midCid },
     bot: { uri: row.botUri, cid: row.botCid },
   };
-
   const panels = {} as Record<SectionType, CorpsePanel>;
-  const found = new Map<string, { row: Model.SectionRow; state: ItemState }>();
-  const [corpseState] = await Promise.all([
-    loadState(ctx, row.uri),
-    ...Collections.SECTION_TYPES.map(async (type) => {
-      const section = await ctx.db.sections.where({ uri: refs[type].uri }).first();
-      if (section !== undefined)
-        found.set(section.uri, { row: section, state: await loadState(ctx, section.uri) });
-    }),
-  ]);
   for (const type of Collections.SECTION_TYPES) {
-    panels[type] = panel(refs[type], { found: found.get(refs[type].uri), includeHidden });
+    panels[type] = panel(refs[type], { found: find(refs[type].uri), includeHidden });
   }
-
-  return {
-    ...toCorpse(row, corpseState),
-    panelKey: panelKey(row, (uri) => found.get(uri)),
-    panels,
-  };
+  return { ...toCorpse(row, state), panelKey: panelKey(row, find), panels };
 }
 
-function panelKey(
+export async function panelRows(
+  ctx: Context,
   row: Model.CorpseRow,
-  find: (uri: string) => { row: Model.SectionRow; state: ItemState } | undefined,
-): string {
+  { includeHidden }: { includeHidden: boolean },
+): Promise<CorpseWithPanels> {
+  const found = new Map<string, Found>();
+  const [corpseState] = await Promise.all([
+    loadState(ctx, row.uri),
+    ...[row.topUri, row.midUri, row.botUri].map(async (uri) => {
+      const section = await ctx.db.sections.where({ uri }).first();
+      if (section !== undefined) found.set(uri, { row: section, state: await loadState(ctx, uri) });
+    }),
+  ]);
+  return withPanels(row, corpseState, { find: (uri) => found.get(uri), includeHidden });
+}
+
+/** The corpses that use a section as any of their three panels, newest first. */
+export async function corpsesUsing(ctx: Context, uri: string): Promise<Model.CorpseRow[]> {
+  const groups = await Promise.all([
+    ctx.db.corpses.where({ topUri: uri }).collect(),
+    ctx.db.corpses.where({ midUri: uri }).collect(),
+    ctx.db.corpses.where({ botUri: uri }).collect(),
+  ]);
+  const unique = new Map(groups.flat().map((row) => [row.uri, row]));
+  return [...unique.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+function panelKey(row: Model.CorpseRow, find: (uri: string) => Found | undefined): string {
   const seen = [
     [row.topUri, row.topCid],
     [row.midUri, row.midCid],
@@ -115,10 +127,7 @@ function panelKey(
 
 function panel(
   ref: { uri: string; cid: string },
-  {
-    found,
-    includeHidden,
-  }: { found: { row: Model.SectionRow; state: ItemState } | undefined; includeHidden: boolean },
+  { found, includeHidden }: { found: Found | undefined; includeHidden: boolean },
 ): CorpsePanel {
   if (found === undefined || (found.state.hidden && !includeHidden))
     return { ref, state: "missing" };

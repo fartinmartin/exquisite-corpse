@@ -538,3 +538,29 @@ describe("reads", () => {
     expect(changed.panels.top.section?.cid).toBe("bafyreichangedchangedchangedchangedchanged");
   });
 });
+
+describe("paging", () => {
+  it("pages by date around hidden items without gaps or repeats", async () => {
+    const { client } = await setup(10);
+    const everything = (await client.Sections.list({ limit: 100 })).items;
+    const all = (await client.Sections.list({ limit: 100, includeHidden: true })).items;
+    await client.Admin.hide(ADMIN, { collection: "sections", uri: everything[1]!.uri });
+    await client.Admin.hide(ADMIN, { collection: "sections", uri: everything[2]!.uri });
+
+    const visible = (await client.Sections.list({ limit: 100 })).items.map((item) => item.uri);
+    expect(visible).toEqual(
+      everything.filter((_, i) => i !== 1 && i !== 2).map((item) => item.uri),
+    );
+
+    const seen: string[] = [];
+    for (let offset = 0; ; offset += 3) {
+      const page = await client.Sections.list({ offset, limit: 3 });
+      seen.push(...page.items.map((item) => item.uri));
+      if (!page.hasMore) break;
+    }
+    expect(seen).toEqual(visible);
+
+    const withHidden = (await client.Sections.list({ limit: 100, includeHidden: true })).items;
+    expect(withHidden.map((item) => item.uri)).toEqual(all.map((item) => item.uri));
+  });
+});

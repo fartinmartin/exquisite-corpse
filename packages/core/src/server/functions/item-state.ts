@@ -32,9 +32,11 @@ export async function saveState(
   ctx: Context,
   uri: string,
   patch: Partial<ItemState>,
+  { states }: { states?: States } = {},
 ): Promise<void> {
   const id = asId<"itemState">(uri);
-  const existing = await ctx.db.itemState.get(id);
+  // `states` is a map the caller already loaded, which saves a read per row.
+  const existing = states === undefined ? await ctx.db.itemState.get(id) : states.get(uri);
   const next = { ...(existing ?? NO_STATE), ...patch };
   const isDefault = !next.hidden && next.hiddenBy === "" && next.legacyLikes === 0;
   if (isDefault) {
