@@ -24,6 +24,9 @@
   const VISIBILITIES: Visibility[] = ["all", "visible", "hidden"];
   const TYPES: (SectionType | "all")[] = ["all", "top", "mid", "bot"];
   const SORTS: Sort[] = ["newest", "likes"];
+  let barHeight = $state(0);
+  let showKeys = $state(false);
+
   const SHORTCUTS = "j/k move ▪ enter open ▪ x select ▪ h hide/unhide ▪ / search ▪ esc close";
 
   const params = $derived(page.url.searchParams);
@@ -262,7 +265,7 @@
 
 <svelte:window {onkeydown} />
 
-<section class="workbar">
+<section class="workbar" bind:clientHeight={barHeight}>
   <div class="bar">
     <div class="groups">
       <div class="group">
@@ -276,26 +279,8 @@
         {/each}
       </div>
 
-      <span class="divider"></span>
-
-      <div class="group">
-        {#each VISIBILITIES as option (option)}
-          <Chip
-            label={option}
-            count={option === "all"
-              ? counts.all
-              : option === "visible"
-                ? counts.visible
-                : counts.currentHidden}
-            active={visibility === option}
-            onclick={() => showVisibility(option)}
-          />
-        {/each}
-      </div>
-
-      <span class="divider"></span>
-
-      <div class="group">
+      <div class="group sorts" role="group" aria-label="sort">
+        <span class="mono label">sort</span>
         {#each SORTS as option (option)}
           <Chip label={option} active={sort === option} onclick={() => showSort(option)} />
         {/each}
@@ -315,31 +300,55 @@
     <input
       id="admin-search"
       type="search"
-      placeholder="search title, artist or id (or paste a link)"
+      placeholder="search title, artist or id"
+      title="you can also paste a link to a section or corpse"
       value={searchText}
       oninput={(event) => searchFor(event.currentTarget.value)}
     />
     {#if searchText}
       <button class="clear mono" onclick={() => searchFor("")}>clear</button>
     {/if}
+    <span class="mono shown">{items.length} shown</span>
   </div>
 
-  {#if collection === "sections"}
-    <div class="types">
-      {#each TYPES as option (option)}
+  <div class="refine">
+    <div class="group" role="group" aria-label="visibility">
+      {#each VISIBILITIES as option (option)}
         <Chip
           label={option}
-          count={counts[option]}
-          active={type === option}
-          onclick={() => showType(option)}
+          count={option === "all"
+            ? counts.all
+            : option === "visible"
+              ? counts.visible
+              : counts.currentHidden}
+          active={visibility === option}
+          onclick={() => showVisibility(option)}
         />
       {/each}
     </div>
-  {/if}
 
-  <p class="hint mono">
-    {items.length} shown <span class="keys">▪ {SHORTCUTS}</span>
-  </p>
+    {#if collection === "sections"}
+      <span class="divider"></span>
+      <div class="group" role="group" aria-label="type">
+        {#each TYPES as option (option)}
+          <Chip
+            label={option}
+            count={counts[option]}
+            active={type === option}
+            onclick={() => showType(option)}
+          />
+        {/each}
+      </div>
+    {/if}
+
+    <button class="keys-toggle mono" aria-expanded={showKeys} onclick={() => (showKeys = !showKeys)}
+      >shortcuts</button
+    >
+  </div>
+
+  {#if showKeys}
+    <p class="hint mono">{SHORTCUTS}</p>
+  {/if}
 </section>
 
 <Sheet open={sheet} title="filters" onclose={() => (sheet = false)}>
@@ -403,30 +412,11 @@
   <button class="stamp done" onclick={() => (sheet = false)}>done</button>
 </Sheet>
 
-{#if selected.size > 0}
-  <section class="bulk">
-    <div class="row">
-      <strong>{selected.size} selected</strong>
-      <button
-        class="stamp"
-        disabled={busy}
-        onclick={() => hideMany({ ids: [...selected], hidden: true })}>hide</button
-      >
-      <button
-        class="stamp good"
-        disabled={busy}
-        onclick={() => hideMany({ ids: [...selected], hidden: false })}>unhide</button
-      >
-      <button class="stamp" onclick={() => selected.clear()}>clear</button>
-    </div>
-  </section>
-{/if}
-
 {#if message}
   <p class="message" role="status">{message}</p>
 {/if}
 
-<div class="workspace" data-with-panel={openItem ? "" : undefined}>
+<div class="workspace" style:--bar-h="{barHeight}px" data-with-panel={openItem ? "" : undefined}>
   <div class="grid">
     {#each shown as item, index (item.id)}
       <ItemCard
@@ -470,9 +460,33 @@
   </div>
 {/if}
 
+{#if selected.size > 0}
+  <!-- a tray that floats over the grid, so selecting never shifts what is under it -->
+  <section class="bulk" aria-label="selection">
+    <strong>{selected.size} selected</strong>
+    <button
+      class="stamp"
+      disabled={busy}
+      onclick={() => hideMany({ ids: [...selected], hidden: true })}>hide</button
+    >
+    <button
+      class="stamp good"
+      disabled={busy}
+      onclick={() => hideMany({ ids: [...selected], hidden: false })}>unhide</button
+    >
+    <button class="stamp" onclick={() => selected.clear()}>clear</button>
+  </section>
+{/if}
+
 <style>
+  /* stays in reach while a long grid scrolls under it */
   .workbar {
-    padding: 0 0 16px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 12px 0 12px;
+    margin-block: -12px 0;
+    background: var(--paper);
     border-bottom: 1px dashed var(--sky-line);
   }
 
@@ -485,9 +499,17 @@
 
   .groups {
     display: none;
+    flex: 1;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 10px;
+  }
+
+  .sorts .label {
+    margin-right: 4px;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   .group {
@@ -526,6 +548,38 @@
     }
   }
 
+  .refine {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  @media (min-width: 880px) {
+    .refine {
+      display: flex;
+    }
+  }
+
+  .keys-toggle {
+    margin-left: auto;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+    text-decoration: underline dotted;
+    cursor: pointer;
+  }
+
+  .keys-toggle:hover,
+  .keys-toggle[aria-expanded="true"] {
+    color: var(--blue);
+  }
+
+  .shown {
+    flex: none;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+  }
+
   .searchrow {
     display: flex;
     align-items: baseline;
@@ -562,33 +616,10 @@
     color: var(--blue);
   }
 
-  .types {
-    display: none;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px;
-    margin-top: 4px;
-  }
-
-  @media (min-width: 880px) {
-    .types {
-      display: flex;
-    }
-  }
-
   .hint {
-    margin: 6px 0 0;
-    opacity: 0.7;
-  }
-
-  .keys {
-    display: none;
-  }
-
-  @media (min-width: 900px) {
-    .keys {
-      display: inline;
-    }
+    margin: 8px 0 0;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   .sheet-group {
@@ -615,19 +646,23 @@
   }
 
   .bulk {
+    position: sticky;
+    bottom: 16px;
+    z-index: 3;
+    align-self: flex-start;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 0;
-  }
-
-  .bulk .row {
-    gap: 12px;
+    gap: 10px 12px;
+    padding: 10px 16px;
+    background: var(--paper);
+    border: 2px solid var(--light-blue);
+    box-shadow: 2px 2px 0 0 var(--blue);
   }
 
   .bulk strong {
     font-weight: 500;
+    font-size: 0.8125rem;
   }
 
   .message {
@@ -670,6 +705,14 @@
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
     gap: 14px;
     align-content: start;
+  }
+
+  /* two to a row on a phone */
+  @media (max-width: 600px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
   }
 
   .empty {

@@ -3,7 +3,7 @@
   import Seo from "#lib/seo.svelte";
   import type { SiteMode } from "#lib/site-mode.ts";
   import { browseHref } from "./admin-items.ts";
-  import { resetLikes, setSiteMode, siteMode, summaries } from "./admin.remote";
+  import { setSiteMode, siteMode, summaries } from "./admin.remote";
 
   const MODES: { mode: SiteMode; hint: string }[] = [
     { mode: "open", hint: "anyone can draw" },
@@ -46,16 +46,6 @@
     return run(async () => {
       await setSiteMode(mode);
       return `the site is ${mode} now`;
-    });
-  }
-
-  let resetPending = $state(false);
-
-  function reset() {
-    resetPending = false;
-    return run(async () => {
-      const { updated } = await resetLikes();
-      return `likes reset on ${updated} drawings`;
     });
   }
 </script>
@@ -123,18 +113,6 @@
   {/if}
 
   <DashboardCards {data} />
-  <details class="tools">
-    <summary class="mono">tools</summary>
-    <div class="tools-row">
-      {#if resetPending}
-        <p class="mono confirm-text">clear the Firestore-era like counts on every drawing?</p>
-        <button class="stamp danger" onclick={reset}>yes, reset</button>
-        <button class="stamp" onclick={() => (resetPending = false)}>no</button>
-      {:else}
-        <button class="stamp danger" onclick={() => (resetPending = true)}>reset all likes</button>
-      {/if}
-    </div>
-  </details>
 </div>
 
 <style>
@@ -289,28 +267,6 @@
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--blue);
-  }
-
-  .tools {
-    padding: 16px 0 0;
-    border-top: 1px dashed var(--sky-line);
-  }
-
-  .tools summary {
-    cursor: pointer;
-    font-size: 0.75rem;
-  }
-
-  .confirm-text {
-    margin: 0;
-  }
-
-  .tools-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 10px;
-    margin-top: 12px;
   }
 
   .stamp.danger {

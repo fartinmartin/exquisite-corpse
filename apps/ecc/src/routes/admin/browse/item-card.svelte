@@ -44,7 +44,8 @@
     <input type="checkbox" checked={selected} onchange={toggle} />
     <span>
       {item.title}
-      {#if isSection(item)}<small>by {item.artist} ▪ {item.type}</small>{/if}
+      {#if isSection(item)}<small>{item.artist ? `by ${item.artist} ▪ ` : ""}{item.type}</small
+        >{/if}
       <small>{new Date(item.date).toLocaleDateString()} ▪ ♥ {item.likes}</small>
     </span>
   </label>
@@ -52,6 +53,8 @@
 
 <style>
   .card {
+    /* the sticky toolbar must not cover a card that keyboard focus scrolls to */
+    scroll-margin-top: calc(var(--bar-h, 0px) + 12px);
     display: flex;
     flex-direction: column;
     gap: 4px;
