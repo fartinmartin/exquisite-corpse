@@ -1,4 +1,5 @@
 import { getRequestEvent } from "$app/server";
+import { Collections } from "@ecc/core/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { requireAdmin } from "#lib/server/admin.ts";
@@ -7,8 +8,8 @@ import { getLoom, warmHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView } from "#lib/server/loom-views.ts";
 import type { Corpse, Section } from "#lib/types.ts";
 
-export const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
-const didOf = (uri: string): string => uri.split("/")[2] ?? "";
+export const rkeyOf = Collections.rkeyOf;
+const didOf = Collections.didOf;
 export const corpseTarget = (uri: string) => ({
   collection: "corpses" as const,
   id: rkeyOf(uri),

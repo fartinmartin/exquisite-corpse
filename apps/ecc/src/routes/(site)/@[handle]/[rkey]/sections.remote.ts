@@ -10,7 +10,7 @@ const SectionTarget = v.object({ handle: v.string(), rkey: v.string() });
 async function uriFor(handle: string, rkey: string): Promise<string> {
   const did = await didForHandle(handle);
   if (did === null) error(404, "artist not found");
-  return `at://${did}/${Collections.SECTION_COLLECTION}/${rkey}`;
+  return Collections.uri(did, Collections.SECTION_COLLECTION, rkey);
 }
 
 /** Public section page data, by handle + rkey. Per-visitor like state comes from `getLikeState`. */

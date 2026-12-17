@@ -22,7 +22,7 @@ export function rebuild() {
     },
     handler: async (ctx, input): Promise<{ ingested: boolean }> => {
       const did = input.did as `did:${string}`;
-      const uri = `at://${did}/${Collections.SECTION_COLLECTION}/${input.rkey}`;
+      const uri = Collections.uri(did, Collections.SECTION_COLLECTION, input.rkey);
       if ((await ctx.db.deletions.where({ uri }).first()) !== undefined) return { ingested: false };
       const fields = {
         cid: input.cid,
@@ -65,7 +65,7 @@ export function rebuild() {
     },
     handler: async (ctx, input): Promise<{ ingested: boolean }> => {
       const did = input.did as `did:${string}`;
-      const uri = `at://${did}/${Collections.CORPSE_COLLECTION}/${input.rkey}`;
+      const uri = Collections.uri(did, Collections.CORPSE_COLLECTION, input.rkey);
       if ((await ctx.db.deletions.where({ uri }).first()) !== undefined) return { ingested: false };
       const { did: _did, rkey: _rkey, ...fields } = input;
       const existing = await ctx.db.corpses.where({ uri }).first();
@@ -95,7 +95,7 @@ export function rebuild() {
     },
     handler: async (ctx, input): Promise<{ ingested: boolean }> => {
       const did = input.did as `did:${string}`;
-      const uri = `at://${did}/${Collections.LIKE_COLLECTION}/${input.rkey}`;
+      const uri = Collections.uri(did, Collections.LIKE_COLLECTION, input.rkey);
       const { did: _did, rkey: _rkey, ...fields } = input;
       const existing = await ctx.db.likes.where({ uri }).first();
       if (existing !== undefined) {

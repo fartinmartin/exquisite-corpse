@@ -24,7 +24,11 @@ export async function renderSource(
   admin: boolean,
 ): Promise<RenderSource | null> {
   const { client } = await getLoom();
-  const uri = `at://${did}/${collection === "sections" ? Collections.SECTION_COLLECTION : Collections.CORPSE_COLLECTION}/${rkey}`;
+  const uri = Collections.uri(
+    did,
+    collection === "sections" ? Collections.SECTION_COLLECTION : Collections.CORPSE_COLLECTION,
+    rkey,
+  );
 
   if (collection === "sections") {
     const section =

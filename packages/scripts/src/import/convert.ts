@@ -73,9 +73,9 @@ export interface AuditCandidate {
 }
 
 export const sectionUri = (appDid: string, id: string) =>
-  `at://${appDid}/${Collections.SECTION_COLLECTION}/${id}`;
+  Collections.uri(appDid, Collections.SECTION_COLLECTION, id);
 export const corpseUri = (appDid: string, id: string) =>
-  `at://${appDid}/${Collections.CORPSE_COLLECTION}/${id}`;
+  Collections.uri(appDid, Collections.CORPSE_COLLECTION, id);
 
 /** What a record key may be (atproto `key: any`); Firestore ids are 20 letters and digits. */
 export function validRkey(id: string): boolean {

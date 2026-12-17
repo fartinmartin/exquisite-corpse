@@ -10,6 +10,7 @@ import {
 } from "@loom-sdk/app";
 import type { Client } from "./client.js";
 import { Collections } from "./collections.js";
+import { Errors } from "./errors.js";
 import { Records } from "./records.js";
 
 /** The app's self-renewing app-password credential, from loom (L15). */
@@ -116,7 +117,6 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
   const skipped: RebuildReport["skipped"] = [];
   const removed: string[] = [];
   const failed = new Map<string, string>();
-  const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
   // A DID whose PDS cannot be resolved fails on its own, like any other repo.
   const sources: { did: Did; repo: Pick<Atproto, "list"> }[] = [];
@@ -130,7 +130,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
             : pdsRepo({ service: await options.pdsFor(did), fetch: request }),
       });
     } catch (error) {
-      failed.set(did, message(error));
+      failed.set(did, Errors.message(error));
     }
   }
 
@@ -152,7 +152,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
           const ingested = await ingest(options, {
             request,
             did,
-            rkey: uri.split("/").pop() ?? "",
+            rkey: Collections.rkeyOf(uri),
             cid: cid ?? "",
             collection,
             record: value as Record<string, unknown>,
@@ -160,7 +160,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
           if (ingested) counts[tally(collection)] += 1;
           else skipped.push({ uri, reason: "deleted by an admin" });
         } catch (error) {
-          skipped.push({ uri, reason: message(error) });
+          skipped.push({ uri, reason: Errors.message(error) });
         }
       },
     });
@@ -170,7 +170,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
           ...(await client.Admin.pruneUnseen(repo.did, collection, seen.get(repo.did) ?? [])),
         );
       } else if (!failed.has(repo.did)) {
-        failed.set(repo.did, message(repo.error));
+        failed.set(repo.did, Errors.message(repo.error));
       }
     }
   }

@@ -20,3 +20,18 @@ export function isSectionType(value: string): value is SectionType {
 export function isCollection(value: string): value is Collection {
   return (COLLECTIONS as readonly string[]).includes(value);
 }
+
+/** `at://did/collection/rkey`. */
+export function uri(did: string, collection: string, rkey: string): string {
+  return `at://${did}/${collection}/${rkey}`;
+}
+
+/** The record key, the last segment of an AT-URI. */
+export function rkeyOf(recordUri: string): string {
+  return recordUri.split("/").at(-1) ?? "";
+}
+
+/** The repo DID, the authority of an AT-URI. */
+export function didOf(recordUri: string): string {
+  return recordUri.split("/")[2] ?? "";
+}

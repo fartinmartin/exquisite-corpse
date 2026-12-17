@@ -2,6 +2,7 @@ export * as Undo from "./undo.js";
 
 import type { Client } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
+import { Convert } from "./convert.js";
 import { Config } from "./config.js";
 import { Plan } from "./plan.js";
 import { Run } from "./run.js";
@@ -67,7 +68,7 @@ export async function undo(options: Options): Promise<Result[]> {
         (corpse) =>
           !selectedCorpses.has(corpse.id) &&
           Object.values(corpse.sections).includes(sectionId) &&
-          snapshot.corpses.has(`at://${options.appDid}/club.exquisitecorpse.corpse/${corpse.id}`),
+          snapshot.corpses.has(Convert.corpseUri(options.appDid, corpse.id)),
       )
       .map((corpse) => corpse.id);
 

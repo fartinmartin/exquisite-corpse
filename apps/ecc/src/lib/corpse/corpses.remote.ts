@@ -9,7 +9,7 @@ import { corpseWithSections, warmPanels } from "#lib/server/loom-views.ts";
 export const getCorpse = query(v.string(), async (rkey) => {
   const { client, appDid } = await getLoom();
   const corpse = await client.Corpses.detail(
-    `at://${appDid}/${Collections.CORPSE_COLLECTION}/${rkey}`,
+    Collections.uri(appDid, Collections.CORPSE_COLLECTION, rkey),
   );
   if (corpse === null) error(404, "corpse not found");
   await warmPanels(corpse);
@@ -23,7 +23,7 @@ export const getCorpse = query(v.string(), async (rkey) => {
 export const anotherCorpseId = command(v.optional(v.string()), async (current) => {
   const { client, appDid } = await getLoom();
   const picked = await client.Corpses.random(
-    current ? `at://${appDid}/${Collections.CORPSE_COLLECTION}/${current}` : "",
+    current ? Collections.uri(appDid, Collections.CORPSE_COLLECTION, current) : "",
   );
   if (picked === null) error(404, "no other corpses yet");
   return picked.rkey;

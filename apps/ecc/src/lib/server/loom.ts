@@ -1,4 +1,4 @@
-import { OAuth } from "@ecc/core/server";
+import { Collections, OAuth } from "@ecc/core/server";
 import { APP_DID, APP_HANDLE, identity, openBackend, type AppLoom } from "./loom-backend.ts";
 
 export { APP_DID, APP_HANDLE, type AppLoom };
@@ -49,5 +49,5 @@ export function appUri(
   collection: "club.exquisitecorpse.section" | "club.exquisitecorpse.corpse",
   rkey: string,
 ): string {
-  return `at://${APP_DID}/${collection}/${rkey}`;
+  return Collections.uri(APP_DID, collection, rkey);
 }

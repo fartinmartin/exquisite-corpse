@@ -6,6 +6,7 @@ import type {
   SectionWithDrawing,
   SectionType,
 } from "#lib/types.ts";
+import { Collections } from "@ecc/core/server";
 import { TYPES } from "#lib/corpse/types.ts";
 import { APP_DID, handleForDid, warmHandles } from "#lib/server/loom.ts";
 
@@ -13,7 +14,7 @@ function sectionHref(did: string, rkey: string): string {
   return `/@${handleForDid(did)}/${rkey}`;
 }
 
-const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
+const rkeyOf = Collections.rkeyOf;
 
 export function sectionView(section: SectionIndex): Section {
   return {

@@ -1,6 +1,6 @@
 export * as Run from "./run.js";
 
-import { type Client, Records } from "@ecc/core/server";
+import { type Client, Errors, Records } from "@ecc/core/server";
 import { Budget } from "./budget.js";
 import type { Convert } from "./convert.js";
 import { Plan } from "./plan.js";
@@ -227,7 +227,7 @@ export async function run(options: Options): Promise<Report> {
         results.push({ kind, id, outcome: "rate-limited" });
         log(`rate limited at ${kind} ${id}: the PDS refused more writes`);
       } else {
-        const detail = error instanceof Error ? error.message : String(error);
+        const detail = Errors.message(error);
         results.push({ kind, id, outcome: "failed", detail });
         log(`FAILED ${kind} ${id}: ${detail}`);
       }
