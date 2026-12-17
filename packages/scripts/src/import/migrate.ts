@@ -45,7 +45,7 @@ export async function execute(options: Options): Promise<Run.Report> {
     appDid: options.appDid,
   });
   if (options.write && options.client === undefined)
-    throw new Config.ConfigError("a write run needs a backend");
+    throw new Config.ConfigError({ reason: "a write run needs a backend" });
 
   const log = options.log ?? (() => {});
   const clock = options.clock ?? Budget.systemClock;

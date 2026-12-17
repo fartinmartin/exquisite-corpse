@@ -10,7 +10,7 @@ import {
 } from "@loom-sdk/app";
 import type { Client } from "./client.js";
 import { Collections } from "./collections.js";
-import { Errors } from "./errors.js";
+import { Thrown } from "./thrown.js";
 import { Records } from "./records.js";
 
 /** The app's self-renewing app-password credential, from loom (L15). */
@@ -130,7 +130,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
             : pdsRepo({ service: await options.pdsFor(did), fetch: request }),
       });
     } catch (error) {
-      failed.set(did, Errors.message(error));
+      failed.set(did, Thrown.message(error));
     }
   }
 
@@ -160,7 +160,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
           if (ingested) counts[tally(collection)] += 1;
           else skipped.push({ uri, reason: "deleted by an admin" });
         } catch (error) {
-          skipped.push({ uri, reason: Errors.message(error) });
+          skipped.push({ uri, reason: Thrown.message(error) });
         }
       },
     });
@@ -170,7 +170,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
           ...(await client.Admin.pruneUnseen(repo.did, collection, seen.get(repo.did) ?? [])),
         );
       } else if (!failed.has(repo.did)) {
-        failed.set(repo.did, Errors.message(repo.error));
+        failed.set(repo.did, Thrown.message(repo.error));
       }
     }
   }

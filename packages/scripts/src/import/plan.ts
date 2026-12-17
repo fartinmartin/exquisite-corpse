@@ -4,6 +4,7 @@ import { cidForBlob } from "@loom-sdk/app";
 import { Collections, type Records } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Convert } from "./convert.js";
+import * as errore from "errore";
 
 /**
  * What an archive turns into: every section, corpse and audit entry that can
@@ -38,12 +39,10 @@ export interface Plan {
   readonly partial: boolean;
 }
 
-export class UnknownIdsError extends Error {
-  override readonly name = "UnknownIdsError";
-  constructor(readonly ids: readonly string[]) {
-    super(`not a section or corpse id in the archive: ${ids.join(", ")}`);
-  }
-}
+export class UnknownIdsError extends errore.createTaggedError({
+  name: "UnknownIdsError",
+  message: "not a section or corpse id in the archive: $ids",
+}) {}
 
 const byDate = <T extends { createdAt: string; id: string }>(a: T, b: T) =>
   a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
@@ -56,7 +55,7 @@ export async function build(archive: Archive.Data, options: Options): Promise<Pl
   const only = options.only === undefined ? undefined : new Set(options.only);
   if (only !== undefined) {
     const unknown = [...only].filter((id) => !sectionIds.has(id) && !corpseIds.has(id));
-    if (unknown.length > 0) throw new UnknownIdsError(unknown);
+    if (unknown.length > 0) throw new UnknownIdsError({ ids: unknown.join(", ") });
   }
   // A corpse brings the sections it points at, so one id is a whole, viewable item.
   const wanted = (id: string, kind: "section" | "corpse"): boolean => {

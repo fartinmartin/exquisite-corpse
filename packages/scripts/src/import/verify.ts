@@ -1,7 +1,7 @@
 export * as Verify from "./verify.js";
 
 import { LegacyBlob } from "@ecc/lexicons";
-import { type Client, Collections, Errors } from "@ecc/core/server";
+import { type Client, Collections, Thrown } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Plan } from "./plan.js";
 import { Run } from "./run.js";
@@ -284,7 +284,7 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
           problems.push("the index CID is not the record's");
       }
     } catch (error) {
-      problems.push(Errors.message(error));
+      problems.push(Thrown.message(error));
     }
     check({
       name: `round trip ${pick.kind} ${rkeyOf(pick.uri)}`,

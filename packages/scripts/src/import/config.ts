@@ -1,12 +1,14 @@
 export * as Config from "./config.js";
 
 import { Backend } from "@ecc/core/server";
+import * as errore from "errore";
 
 /** What the import and its verification need from the environment, and a clear refusal when it is missing. */
 
-export class ConfigError extends Error {
-  override readonly name = "ConfigError";
-}
+export class ConfigError extends errore.createTaggedError({
+  name: "ConfigError",
+  message: "$reason",
+}) {}
 
 export interface Settings {
   readonly databaseUrl: string;
@@ -48,18 +50,21 @@ export function read(env: Env, needs: Needs): Settings {
     if (!settings.password) missing.push("ECC_SERVICE_PASSWORD");
   }
   if (missing.length > 0)
-    throw new ConfigError(`missing in the environment: ${missing.join(", ")}`);
+    throw new ConfigError({ reason: `missing in the environment: ${missing.join(", ")}` });
 
   if (env.ECC_FIXTURES === "1")
-    throw new ConfigError("ECC_FIXTURES=1 is set: sample data must never reach a real database");
+    throw new ConfigError({
+      reason: "ECC_FIXTURES=1 is set: sample data must never reach a real database",
+    });
   if (!settings.appDid.startsWith("did:"))
-    throw new ConfigError(`ECC_SERVICE_DID is not a DID (it must start with "did:")`);
+    throw new ConfigError({ reason: `ECC_SERVICE_DID is not a DID (it must start with "did:")` });
   return settings;
 }
 
-export class ConfirmError extends Error {
-  override readonly name = "ConfirmError";
-}
+export class ConfirmError extends errore.createTaggedError({
+  name: "ConfirmError",
+  message: "$reason",
+}) {}
 
 /**
  * `--write` only runs against the account the owner names. The flag has to be
@@ -72,13 +77,13 @@ export function assertConfirmed(options: {
 }): void {
   if (!options.write) return;
   if (options.confirmAccount === undefined)
-    throw new ConfirmError(
-      `--write needs --confirm-account ${options.appDid} (the configured ECC_SERVICE_DID)`,
-    );
+    throw new ConfirmError({
+      reason: `--write needs --confirm-account ${options.appDid} (the configured ECC_SERVICE_DID)`,
+    });
   if (options.confirmAccount !== options.appDid)
-    throw new ConfirmError(
-      `--confirm-account ${options.confirmAccount} is not the configured ECC_SERVICE_DID (${options.appDid}); nothing was written`,
-    );
+    throw new ConfirmError({
+      reason: `--confirm-account ${options.confirmAccount} is not the configured ECC_SERVICE_DID (${options.appDid}); nothing was written`,
+    });
 }
 
 /** The DID a PDS access token is for (`sub` of the JWT), or undefined if it is not a JWT. */
@@ -102,7 +107,7 @@ export function tokenDid(token: string): string | undefined {
 export function assertSession(token: string, appDid: string): void {
   const did = tokenDid(token);
   if (did !== appDid)
-    throw new ConfirmError(
-      `the PDS signed in as ${did ?? "an account it did not name"}, not the configured ECC_SERVICE_DID (${appDid}); nothing was written`,
-    );
+    throw new ConfirmError({
+      reason: `the PDS signed in as ${did ?? "an account it did not name"}, not the configured ECC_SERVICE_DID (${appDid}); nothing was written`,
+    });
 }

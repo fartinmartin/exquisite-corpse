@@ -21,6 +21,7 @@
     "@ecc/firestore": "workspace:*",
     "@ecc/lexicons": "workspace:*",
     "@loom-sdk/app": "0.1.0-alpha.5",
+    "errore": "^0.14.1",
     "firebase-admin": "^14.5.1",
     "pg": "^8.23.1",
     "valibot": "^1.5.0"

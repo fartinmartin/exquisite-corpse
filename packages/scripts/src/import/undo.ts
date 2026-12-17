@@ -6,6 +6,7 @@ import { Convert } from "./convert.js";
 import { Config } from "./config.js";
 import { Plan } from "./plan.js";
 import { Run } from "./run.js";
+import * as errore from "errore";
 
 /**
  * Takes a rehearsal back: deletes the records (and index rows) the import put
@@ -17,9 +18,10 @@ import { Run } from "./run.js";
 
 export const MAX_ITEMS = 20;
 
-export class UndoError extends Error {
-  override readonly name = "UndoError";
-}
+export class UndoError extends errore.createTaggedError({
+  name: "UndoError",
+  message: "$reason",
+}) {}
 
 export type Outcome = "deleted" | "would-delete" | "absent" | "kept";
 
@@ -46,11 +48,11 @@ export async function undo(options: Options): Promise<Result[]> {
     confirmAccount: options.confirmAccount,
     appDid: options.appDid,
   });
-  if (options.only.length === 0) throw new UndoError("--undo needs --only <ids>");
+  if (options.only.length === 0) throw new UndoError({ reason: "--undo needs --only <ids>" });
   if (options.only.length > MAX_ITEMS)
-    throw new UndoError(
-      `--undo takes at most ${MAX_ITEMS} ids (it is for a rehearsal; delete more from /admin)`,
-    );
+    throw new UndoError({
+      reason: `--undo takes at most ${MAX_ITEMS} ids (it is for a rehearsal; delete more from /admin)`,
+    });
   const log = options.log ?? (() => {});
 
   const plan = await Plan.build(options.archive, {

@@ -246,6 +246,9 @@ importers:
       '@loom-sdk/app':
         specifier: 0.1.0-alpha.5
         version: 0.1.0-alpha.5(effect@4.2.1)(ws@8.23.2)
+      errore:
+        specifier: ^0.14.1
+        version: 0.14.1
       firebase-admin:
         specifier: ^14.5.1
         version: 14.5.1(supports-color@7.2.0)
