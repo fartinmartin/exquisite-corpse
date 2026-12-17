@@ -73,7 +73,7 @@
     position: relative;
     display: inline-flex;
     align-items: baseline;
-    gap: 4px;
+    gap: var(--space-xs);
     max-width: 100%;
   }
 

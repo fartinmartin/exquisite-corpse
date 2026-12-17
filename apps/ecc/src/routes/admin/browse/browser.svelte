@@ -491,8 +491,8 @@
     position: sticky;
     top: 0;
     z-index: 3;
-    padding: 12px 0 12px;
-    margin-block: -12px 0;
+    padding: var(--space-md) 0;
+    margin-block: calc(var(--space-md) * -1) 0;
     background: var(--paper);
     /* a soft edge, not a rule: it only shows once the grid slides under it */
     box-shadow: 0 10px 8px -10px rgba(35, 31, 32, 0.18);
@@ -502,7 +502,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-md);
   }
 
   .groups {
@@ -511,11 +511,11 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-md);
   }
 
   .sorts .label {
-    margin-right: 4px;
+    margin-right: var(--space-xs);
     font-size: 0.6875rem;
     color: var(--ink-soft);
   }
@@ -524,7 +524,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px;
+    gap: var(--space-xs);
   }
 
   .divider {
@@ -535,7 +535,7 @@
   }
 
   .filters {
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.75rem;
     cursor: pointer;
   }
@@ -559,8 +559,8 @@
   .refine {
     display: none;
     align-items: center;
-    gap: 10px;
-    margin-top: 2px;
+    gap: var(--space-md);
+    margin-top: var(--space-xs);
   }
 
   @media (min-width: 880px) {
@@ -590,8 +590,8 @@
   .searchrow {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-top: 12px;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
   }
 
   .search {
@@ -642,7 +642,7 @@
   }
 
   .hint {
-    margin: 8px 0 0;
+    margin: var(--space-sm) 0 0;
     font-size: 0.6875rem;
     color: var(--ink-soft);
   }
@@ -650,7 +650,7 @@
   .sheet-group {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
   }
 
   .sheet-group .label {
@@ -660,12 +660,12 @@
   .sheet-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 8px;
+    gap: var(--space-xs) var(--space-sm);
   }
 
   .done {
     align-self: flex-start;
-    padding: 4px 14px;
+    padding: var(--space-xs) var(--space-lg);
     font-size: 0.8125rem;
     cursor: pointer;
   }
@@ -678,8 +678,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 12px;
-    padding: 10px 16px;
+    gap: var(--space-sm) var(--space-md);
+    padding: var(--space-md) var(--space-lg);
     background: var(--paper);
     border: 2px solid var(--light-blue);
     box-shadow: 2px 2px 0 0 var(--blue);
@@ -700,7 +700,7 @@
 
   .workspace {
     display: grid;
-    gap: 16px;
+    gap: var(--space-lg);
   }
 
   .workspace[data-with-panel] {
@@ -720,7 +720,7 @@
       z-index: 4;
       max-height: 82svh;
       overflow-y: auto;
-      padding: 24px 12px 12px;
+      padding: var(--space-xl) var(--space-md) var(--space-md);
       background: linear-gradient(to top, var(--sky) 55%, rgba(222, 235, 255, 0));
     }
   }
@@ -728,7 +728,7 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 14px;
+    gap: var(--space-lg);
     align-content: start;
   }
 
@@ -736,7 +736,7 @@
   @media (max-width: 600px) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      gap: var(--space-sm);
     }
   }
 
@@ -745,8 +745,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
-    padding: 16px 0;
+    gap: var(--space-lg);
+    padding: var(--space-lg) 0;
   }
 
   .empty p {
@@ -754,7 +754,7 @@
   }
 
   .empty .stamp {
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.75rem;
     cursor: pointer;
   }

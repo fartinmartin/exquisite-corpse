@@ -63,24 +63,15 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
+    gap: var(--space-xl) var(--space-2xl);
     align-items: stretch;
   }
 
   .card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 0 32px;
+    gap: var(--space-sm);
     min-width: 0;
-  }
-
-  .card:first-child {
-    padding-left: 0;
-  }
-
-  .card:last-child {
-    padding-right: 0;
   }
 
   .card-note {
@@ -93,7 +84,7 @@
   .thumbs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: var(--space-sm);
   }
 
   .thumbs img {
@@ -114,7 +105,7 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: var(--space-sm);
     margin: 0;
     font-size: 0.8125rem;
   }
@@ -122,7 +113,7 @@
   .mini li {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: var(--space-sm);
     min-width: 0;
   }
 
@@ -156,13 +147,6 @@
   @media (max-width: 1050px) {
     .cards {
       grid-template-columns: 1fr;
-      gap: 24px;
-    }
-
-    .card,
-    .card:first-child,
-    .card:last-child {
-      padding: 0;
     }
   }
 </style>

@@ -197,7 +197,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: 16px;
+    padding: var(--space-lg);
   }
 
   /* hidden reads as a red stamp on the whole sheet */
@@ -210,7 +210,7 @@
     display: flex;
     justify-content: space-between;
     align-items: start;
-    gap: 12px;
+    gap: var(--space-md);
   }
 
   h1 {
@@ -246,12 +246,12 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--space-sm);
   }
 
   .actions .stamp {
     flex: 1 1 auto;
-    padding: 4px 10px;
+    padding: var(--space-xs) 10px;
     font-size: 0.75rem;
     text-align: center;
   }
@@ -259,7 +259,7 @@
   .delete-preview {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-md);
     padding-top: 14px;
     border-top: 1px solid rgba(244, 78, 59, 0.4);
   }
@@ -273,7 +273,7 @@
   .preview-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 8px;
+    gap: var(--space-sm);
   }
 
   .preview-grid img {

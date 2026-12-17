@@ -82,11 +82,11 @@
   }
 
   .eyebrow {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-sm);
   }
 
   .status {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-sm);
     color: var(--red);
   }
 
@@ -94,14 +94,14 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-lg);
     font-size: 0.8125rem;
   }
 
   li {
     display: grid;
     grid-template-columns: 10.5rem 1fr auto;
-    gap: 12px;
+    gap: var(--space-md);
     align-items: baseline;
   }
 
@@ -118,7 +118,7 @@
   span {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 6px;
+    gap: 0 var(--space-sm);
     overflow-wrap: anywhere;
   }
 
@@ -135,7 +135,7 @@
   .undo {
     --r: 0deg;
     flex: none;
-    padding: 0 8px;
+    padding: 0 var(--space-sm);
     font-size: 0.6875rem;
     cursor: pointer;
   }

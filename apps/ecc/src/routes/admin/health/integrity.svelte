@@ -64,7 +64,7 @@
   .integrity {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-md);
     padding: 0;
   }
 
@@ -73,7 +73,7 @@
   }
 
   h2 {
-    margin-top: 6px;
+    margin-top: var(--space-sm);
     font-family: var(--mono);
     font-size: 0.75rem;
     font-weight: 500;
@@ -91,7 +91,7 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
     font-size: 0.8125rem;
     max-height: 200px;
     overflow-y: auto;
@@ -101,7 +101,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 8px;
+    gap: 0 var(--space-sm);
     overflow-wrap: anywhere;
   }
 
@@ -109,7 +109,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 8px;
+    gap: 0 var(--space-sm);
   }
 
   .link {
@@ -119,7 +119,7 @@
 
   .stamp {
     align-self: flex-start;
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.75rem;
     cursor: pointer;
   }

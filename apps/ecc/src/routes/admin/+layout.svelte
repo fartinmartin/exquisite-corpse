@@ -76,6 +76,18 @@
 <style>
   .admin-shell {
     --gutter: max(clamp(20px, 4vw, 32px), min(4vw, 48px));
+    /*
+     * One 4px scale for all admin spacing. Inside a control: xs. Between related
+     * items: sm and md. Between groups in a section: lg and xl. Around a section
+     * and the sheet: 2xl and 3xl. Nothing else.
+     */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 24px;
+    --space-2xl: 32px;
+    --space-3xl: 48px;
     display: flex;
     flex-direction: column;
     min-height: 100svh;
@@ -85,8 +97,8 @@
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 12px;
-    padding: 22px var(--gutter) 0;
+    gap: var(--space-md);
+    padding: var(--space-xl) var(--gutter) 0;
     position: relative;
     z-index: 1;
   }
@@ -112,7 +124,7 @@
     margin-left: auto;
     display: flex;
     align-items: baseline;
-    gap: 18px;
+    gap: var(--space-lg);
     font-family: var(--mono);
     font-size: 0.8125rem;
   }
@@ -132,7 +144,7 @@
     width: 100%;
     max-width: 1240px;
     margin-inline: auto;
-    padding: 24px var(--gutter) 48px;
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
     position: relative;
     z-index: 1;
   }
@@ -145,19 +157,19 @@
 
   aside {
     background: color-mix(in srgb, var(--sky) 45%, var(--paper));
-    padding: 24px 0;
+    padding: var(--space-xl) 0;
   }
 
   aside nav {
     position: sticky;
-    top: 24px;
+    top: var(--space-xl);
     display: flex;
     flex-direction: column;
   }
 
   /* whole rows, so the target is easy to hit; here is a tint and weight, not a stripe */
   aside a {
-    padding: 8px 20px;
+    padding: var(--space-sm) var(--space-lg);
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--ink-soft);
@@ -187,8 +199,8 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 24px;
-    padding: 24px 32px 40px;
+    gap: var(--space-xl);
+    padding: var(--space-xl) var(--space-2xl) var(--space-3xl);
   }
 
   .title h1 {
@@ -200,7 +212,7 @@
   }
 
   .hint {
-    margin: 4px 0 0;
+    margin: var(--space-xs) 0 0;
     font-size: 0.75rem;
     color: var(--ink-soft);
   }
@@ -210,13 +222,13 @@
     width: 100%;
     max-width: 1120px;
     margin-inline: auto;
-    padding: 26px var(--gutter) 80px;
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
   }
 
   @media (max-width: 800px) {
     .desk {
-      padding-top: 16px;
-      padding-inline: 12px;
+      padding-top: var(--space-lg);
+      padding-inline: var(--space-md);
     }
 
     .ledger {
@@ -239,12 +251,12 @@
       display: flex;
       align-items: center;
       min-height: 44px;
-      padding: 0 16px;
+      padding: 0 var(--space-lg);
       white-space: nowrap;
     }
 
     .ledger main {
-      padding: 20px 16px 32px;
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
     }
   }
 </style>

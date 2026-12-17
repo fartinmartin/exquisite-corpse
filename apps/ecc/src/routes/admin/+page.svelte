@@ -119,7 +119,7 @@
   .desk {
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: var(--space-2xl);
   }
 
   .eyebrow {
@@ -129,23 +129,24 @@
   /* one sheet, two jobs: where the site is, and what is in it */
   .rail {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    padding: 0;
+    /* the same three columns as the cards below, so the totals sit over "data check" */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xl) var(--space-2xl);
   }
 
   .cell {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
     min-width: 0;
   }
 
-  .cell + .cell {
-    padding-left: 32px;
+  .cell:first-child {
+    grid-column: span 2;
   }
 
   .state {
-    margin: 2px 0 2px;
+    margin: 0;
     font-size: 2.1rem;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -171,12 +172,12 @@
   .modes {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 10px;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
   }
 
   .mode-stamp {
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.8125rem;
     --r: -1.5deg;
     cursor: pointer;
@@ -204,8 +205,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px 10px;
-    margin-top: 10px;
+    gap: var(--space-sm) var(--space-md);
+    margin-top: var(--space-md);
   }
 
   .confirm p {
@@ -221,8 +222,8 @@
   .stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px 16px;
-    margin-top: 8px;
+    gap: var(--space-md) var(--space-lg);
+    margin-top: var(--space-sm);
   }
 
   .stat {
@@ -241,7 +242,7 @@
   }
 
   .stat .k {
-    margin-top: 2px;
+    margin-top: var(--space-xs);
     font-family: var(--mono);
     font-size: 0.6875rem;
     color: var(--ink-soft);
@@ -279,8 +280,8 @@
       grid-template-columns: 1fr;
     }
 
-    .cell + .cell {
-      padding: 16px 0 0;
+    .cell:first-child {
+      grid-column: auto;
     }
   }
 </style>

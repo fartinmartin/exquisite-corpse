@@ -57,8 +57,8 @@
     scroll-margin-top: calc(var(--bar-h, 0px) + 12px);
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 6px;
+    gap: var(--space-xs);
+    padding: var(--space-sm);
     border: 1.5px solid transparent;
     border-radius: 2px;
   }
@@ -100,7 +100,7 @@
 
   .caption {
     display: flex;
-    gap: 6px;
+    gap: var(--space-sm);
     align-items: start;
     font-size: 0.8125rem;
     overflow-wrap: anywhere;

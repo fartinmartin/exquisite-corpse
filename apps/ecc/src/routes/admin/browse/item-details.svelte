@@ -62,7 +62,7 @@
   dl {
     display: grid;
     grid-template-columns: max-content 1fr;
-    gap: 5px 12px;
+    gap: 5px var(--space-md);
     font-size: 0.8125rem;
   }
 
@@ -91,7 +91,7 @@
   .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
+    gap: var(--space-xs) var(--space-md);
     font-family: var(--mono);
     font-size: 0.75rem;
   }
