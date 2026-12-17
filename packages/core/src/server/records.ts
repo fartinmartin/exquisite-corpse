@@ -23,7 +23,9 @@ export const RECORD_LEXICONS: Record<string, unknown> = {
  * @throws ValidationError
  */
 export function assertValidEccRecord(collection: string, record: unknown): void {
-  assertValidRecord(RECORD_LEXICONS[collection], collection, record, {
+  assertValidRecord(RECORD_LEXICONS[collection], {
+    collection,
+    record,
     lexicons: [strongRefLexicon],
   });
 }

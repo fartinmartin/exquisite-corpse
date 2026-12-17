@@ -91,7 +91,7 @@ it.skipIf(VIVARIUM_URL === undefined)(
       const client = Client.create(backend, { appDid: app.did });
       const { section, corpse } = await tracer.startActiveSpan("ecc.draw", async (span) => {
         try {
-          const actor = await actorFromCookies(backend, cookie, OAuth.SESSION_COOKIE);
+          const actor = await actorFromCookies(backend, cookie, { name: OAuth.SESSION_COOKIE });
           expect(actor?.did).toBe(artist.did);
           return await client.Sections.draw(actor!.did, {
             type: "mid",

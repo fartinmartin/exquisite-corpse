@@ -182,11 +182,9 @@ describe.skipIf(VIVARIUM_URL === undefined)(
 
       // 3. a signed-in draw: the section is in the artist's repo, the corpse in the app's
       const { account, sessionId } = await signIn(oauth, "artist");
-      const actor = await actorFromCookies(
-        env.backend,
-        `${OAuth.SESSION_COOKIE}=${sessionId}`,
-        OAuth.SESSION_COOKIE,
-      );
+      const actor = await actorFromCookies(env.backend, `${OAuth.SESSION_COOKIE}=${sessionId}`, {
+        name: OAuth.SESSION_COOKIE,
+      });
       expect(actor?.did).toBe(account.did);
       const own = await client.Sections.draw(account.did, {
         type: "mid",

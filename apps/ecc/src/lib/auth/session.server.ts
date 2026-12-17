@@ -11,11 +11,9 @@ export async function getActor(
   { cookies, url }: SessionEvent = getRequestEvent(),
 ): Promise<{ did: string } | undefined> {
   const { backend } = await getLoom();
-  return OAuth.actorFromCookies(
-    backend,
-    cookies,
-    OAuth.browserFlow(undefined).sessionCookieName(url),
-  );
+  return OAuth.actorFromCookies(backend, cookies, {
+    name: OAuth.browserFlow(undefined).sessionCookieName(url),
+  });
 }
 
 /** Throws 401 for a guest. */

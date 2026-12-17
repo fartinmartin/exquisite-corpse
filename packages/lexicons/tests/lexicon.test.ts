@@ -32,9 +32,7 @@ const loom = (await import(pathToFileURL(loomEntry).href)) as {
   assertValidLexiconDoc(document: unknown, options?: { lexicons?: readonly unknown[] }): unknown;
   assertValidRecord(
     lexicon: unknown,
-    collection: string,
-    record: unknown,
-    options?: { lexicons?: readonly unknown[] },
+    input: { collection: string; record: unknown; lexicons?: readonly unknown[] },
   ): void;
   strongRefLexicon: unknown;
 };
@@ -143,9 +141,7 @@ describe("generated lexicon JSON", () => {
 const validate = (collection: string, record: unknown) =>
   loom.assertValidRecord(
     documents.find((document) => document.id === collection),
-    collection,
-    record,
-    withStrongRef,
+    { collection, record, ...withStrongRef },
   );
 
 describe("sample records built from a fixture drawing", () => {
@@ -199,7 +195,10 @@ describe("sample records built from a fixture drawing", () => {
 
   it("needs the strongRef document, and says so", () => {
     expect(() =>
-      loom.assertValidRecord(documents[1], "club.exquisitecorpse.corpse", corpseRecord),
+      loom.assertValidRecord(documents[1], {
+        collection: "club.exquisitecorpse.corpse",
+        record: corpseRecord,
+      }),
     ).toThrow(/strongRef/);
   });
 });
