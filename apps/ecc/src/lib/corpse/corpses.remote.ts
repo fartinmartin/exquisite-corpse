@@ -22,9 +22,9 @@ export const getCorpse = query(v.string(), async (rkey) => {
  */
 export const anotherCorpseId = command(v.optional(v.string()), async (current) => {
   const { client, appDid } = await getLoom();
-  const picked = await client.Corpses.random(
-    current ? Collections.uri(appDid, Collections.CORPSE_COLLECTION, current) : "",
-  );
+  const picked = await client.Corpses.random({
+    excludeUri: current ? Collections.uri(appDid, Collections.CORPSE_COLLECTION, current) : "",
+  });
   if (picked === null) error(404, "no other corpses yet");
   return picked.rkey;
 });

@@ -232,7 +232,7 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
       if (record === undefined) problems.push("the record is not in the repo");
       else if (pick.kind === "section") {
         const expected = sections.get(pick.uri)!;
-        const row = await deps.client.Sections.detail(pick.uri, true);
+        const row = await deps.client.Sections.detail(pick.uri, { includeHidden: true });
         const value = record.value as {
           title?: string;
           artist?: string;
@@ -261,7 +261,7 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
           problems.push("the index CID is not the record's");
       } else {
         const expected = expectedCorpses.get(pick.uri)!;
-        const row = await deps.client.Corpses.detail(pick.uri, true);
+        const row = await deps.client.Corpses.detail(pick.uri, { includeHidden: true });
         if (row === null) problems.push("no index row");
         const value = record.value as Record<string, { uri: string; cid: string } | string>;
         const tombstoned = new Set(expected.tombstones.map((tombstone) => tombstone.type));

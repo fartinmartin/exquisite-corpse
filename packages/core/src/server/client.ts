@@ -45,6 +45,21 @@ export interface HideTarget {
   readonly undoes?: string;
 }
 
+/** Whether a lookup may return a hidden item, as an admin's does. */
+export interface DetailOptions {
+  readonly includeHidden?: boolean;
+}
+
+/** What a gallery page asks for unless the caller says otherwise. */
+const PAGE = { offset: 0, limit: 12, sort: "date", includeHidden: false } as const;
+
+/** An input without its `undefined` fields, so a default is not overridden by a missing key. */
+function defined<T extends object>(input: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+}
+
 export interface AuditInput {
   action: AuditAction;
   collection?: Collections.Collection;
@@ -81,34 +96,23 @@ export function create(
   const as = (did: string) => backend.as({ did: did as Did }).client;
   const app = as(options.appDid);
 
-  async function sectionDetail(uri: string, includeHidden: boolean): Promise<SectionIndex | null> {
-    return app.getSection({ uri, includeHidden });
-  }
-
-  async function pickSibling(
-    type: Collections.SectionType,
-    excludeUri: string,
-  ): Promise<SectionIndex | null> {
-    return app.randomSibling({
-      type,
-      excludeUri,
-      includeHidden: false,
-    });
-  }
-
   /** The shown siblings that still exist and are visible; the rest are picked at random. */
   async function shownSiblings(
     own: Collections.SectionType,
     siblings: Siblings,
   ): Promise<Partial<Record<Collections.SectionType, SectionIndex>> | SiblingSectionError> {
+    const looked = await Promise.all(
+      Collections.SECTION_TYPES.map(async (type) => {
+        const uri = siblings[type];
+        if (type === own || uri === undefined) return undefined;
+        return { type, uri, section: await app.getSection({ uri, includeHidden: false }) };
+      }),
+    );
     const found: Partial<Record<Collections.SectionType, SectionIndex>> = {};
-    for (const type of Collections.SECTION_TYPES) {
-      const uri = siblings[type];
-      if (type === own || uri === undefined) continue;
-      const section = await sectionDetail(uri, false);
-      if (section === null) continue;
-      if (section.type !== type) return new SiblingSectionError({ uri });
-      found[type] = section;
+    for (const hit of looked) {
+      if (hit === undefined || hit.section === null) continue;
+      if (hit.section.type !== hit.type) return new SiblingSectionError({ uri: hit.uri });
+      found[hit.type] = hit.section;
     }
     return found;
   }
@@ -120,12 +124,16 @@ export function create(
     const refs: Partial<Record<Collections.SectionType, SectionIndex>> = {
       [section.type]: section,
     };
-    for (const type of Collections.SECTION_TYPES) {
-      if (type === section.type) continue;
-      // With nothing drawn for a section yet, this drawing fills it too, as the
-      // Firestore site did: the first draws still make a corpse.
-      refs[type] = shown[type] ?? (await pickSibling(type, section.uri)) ?? section;
-    }
+    // With nothing drawn for a section yet, this drawing fills it too, as the
+    // Firestore site did: the first draws still make a corpse.
+    await Promise.all(
+      Collections.SECTION_TYPES.filter((type) => type !== section.type).map(async (type) => {
+        refs[type] =
+          shown[type] ??
+          (await app.randomSibling({ type, excludeUri: section.uri, includeHidden: false })) ??
+          section;
+      }),
+    );
 
     const top = refs.top!;
     const mid = refs.mid!;
@@ -196,14 +204,8 @@ export function create(
   const Sections = {
     tryDraw,
 
-    /** Throwing form for existing callers; the app uses `tryDraw` to handle input errors. */
-    async draw(actorDid: string, input: DrawInput): Promise<Drawn> {
-      const result = await tryDraw(actorDid, input);
-      if (result instanceof Error) throw result;
-      return result;
-    },
-
-    detail: (uri: string, includeHidden = false) => sectionDetail(uri, includeHidden),
+    detail: (uri: string, { includeHidden = false }: DetailOptions = {}) =>
+      app.getSection({ uri, includeHidden }),
 
     async list(
       input: {
@@ -216,15 +218,7 @@ export function create(
         includeHidden?: boolean;
       } = {},
     ): Promise<GalleryPageOf<SectionIndex>> {
-      return app.listSections({
-        offset: input.offset ?? 0,
-        limit: input.limit ?? 12,
-        sort: input.sort ?? "date",
-        type: input.type ?? "",
-        did: input.did ?? "",
-        artist: input.artist ?? "",
-        includeHidden: input.includeHidden ?? false,
-      });
+      return app.listSections({ ...PAGE, type: "", did: "", artist: "", ...defined(input) });
     },
 
     /**
@@ -232,7 +226,10 @@ export function create(
      * repo holds every guest, so there the typed name tells them apart; an
      * unnamed one has no "others", as on the Firestore site.
      */
-    async moreBy(section: SectionIndex, limit = 6): Promise<SectionIndex[]> {
+    async moreBy(
+      section: SectionIndex,
+      { limit = 6 }: { limit?: number } = {},
+    ): Promise<SectionIndex[]> {
       const guest = section.did === options.appDid;
       if (guest && !section.artist) return [];
       const page = await this.list({
@@ -245,15 +242,18 @@ export function create(
     },
 
     /** A random visible section of one type. */
-    async random(type: Collections.SectionType, excludeUri = ""): Promise<SectionIndex | null> {
-      return pickSibling(type, excludeUri);
-    },
+    random: (
+      type: Collections.SectionType,
+      { excludeUri = "" }: { excludeUri?: string } = {},
+    ): Promise<SectionIndex | null> =>
+      app.randomSibling({ type, excludeUri, includeHidden: false }),
   };
 
   const Corpses = {
-    async detail(uri: string, includeHidden = false): Promise<CorpseWithPanels | null> {
-      return app.getCorpse({ uri, includeHidden });
-    },
+    detail: (
+      uri: string,
+      { includeHidden = false }: DetailOptions = {},
+    ): Promise<CorpseWithPanels | null> => app.getCorpse({ uri, includeHidden }),
 
     async list(
       input: {
@@ -263,33 +263,28 @@ export function create(
         includeHidden?: boolean;
       } = {},
     ): Promise<GalleryPageOf<CorpseIndex>> {
-      return app.listCorpses({
-        offset: input.offset ?? 0,
-        limit: input.limit ?? 12,
-        sort: input.sort ?? "date",
-        includeHidden: input.includeHidden ?? false,
-      });
+      return app.listCorpses({ ...PAGE, ...defined(input) });
     },
 
     /** Any visible corpse but `excludeUri`. */
-    async random(excludeUri = ""): Promise<CorpseIndex | null> {
-      return app.randomCorpse({ excludeUri });
-    },
+    random: ({ excludeUri = "" }: { excludeUri?: string } = {}): Promise<CorpseIndex | null> =>
+      app.randomCorpse({ excludeUri }),
 
     /**
      * Admin "make corpse": assemble around an existing section, always in the
      * app repo. A hidden section would show through a new corpse, so no.
      */
     async make(uri: string): Promise<CorpseIndex | null> {
-      const section = await sectionDetail(uri, true);
+      const section = await app.getSection({ uri, includeHidden: true });
       if (section === null || section.hidden) return null;
       return assemble(section);
     },
 
     /** Corpses that use this section, newest first. */
-    async forSection(uri: string, includeHidden = false): Promise<CorpseIndex[]> {
-      return app.corpsesForSection({ uri, includeHidden });
-    },
+    forSection: (
+      uri: string,
+      { includeHidden = false }: DetailOptions = {},
+    ): Promise<CorpseIndex[]> => app.corpsesForSection({ uri, includeHidden }),
   };
 
   const Likes = {

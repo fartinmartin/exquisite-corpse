@@ -2,6 +2,7 @@ import { actorFromCookies } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Collections, Fixtures, OAuth } from "../src/server/index.js";
 import { VIVARIUM_URL, approve, createAccount, vivariumFetch } from "./support/vivarium.js";
+import { drawSection } from "./support/draw.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const BINDING = "ecc-oauth-test-binding";
@@ -49,7 +50,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
     });
     expect(actor?.did).toBe(account.did);
 
-    const { section, corpse } = await client.Sections.draw(actor!.did, {
+    const { section, corpse } = await drawSection(client, actor!.did, {
       type: "mid",
       title: "signed middle",
       artist: "",
@@ -141,7 +142,7 @@ describe.skipIf(VIVARIUM_URL === undefined)("sign-in against Vivarium", () => {
       const actor = await actorFromCookies(env.backend, `${OAuth.SESSION_COOKIE}=${sessionId}`, {
         name: OAuth.SESSION_COOKIE,
       });
-      return client.Sections.draw(actor!.did, {
+      return drawSection(client, actor!.did, {
         type: "top",
         title: "again",
         artist: "",

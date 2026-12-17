@@ -13,6 +13,7 @@ import { expect, it } from "vite-plus/test";
 import { Backend, Client, Collections, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { openPglite } from "./support/pglite.js";
 import { VIVARIUM_URL, approve, createAccount, vivariumFetch, xrpc } from "./support/vivarium.js";
+import { drawSection } from "./support/draw.js";
 
 it.skipIf(VIVARIUM_URL === undefined)(
   "refreshes an expired persisted grant and traces the signed-in draw after a restart",
@@ -93,7 +94,7 @@ it.skipIf(VIVARIUM_URL === undefined)(
         try {
           const actor = await actorFromCookies(backend, cookie, { name: OAuth.SESSION_COOKIE });
           expect(actor?.did).toBe(artist.did);
-          return await client.Sections.draw(actor!.did, {
+          return await drawSection(client, actor!.did, {
             type: "mid",
             title: "drawn after refresh",
             artist: "",

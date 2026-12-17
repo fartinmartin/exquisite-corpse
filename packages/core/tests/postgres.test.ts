@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
 import { openPglite } from "./support/pglite.js";
+import { drawSection } from "./support/draw.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
@@ -70,7 +71,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
   it("runs the core flows: guest draw, signed-in draw, like and unlike", async () => {
     const { client, stores } = await setup();
 
-    const guest = await client.Sections.draw(APP, {
+    const guest = await drawSection(client, APP, {
       type: "top",
       title: "guest top",
       artist: "Gus",
@@ -79,7 +80,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     expect(guest.section.did).toBe(APP);
     expect(guest.corpse.did).toBe(APP);
 
-    const signedIn = await client.Sections.draw(ARTIST, {
+    const signedIn = await drawSection(client, ARTIST, {
       type: "mid",
       title: "artist middle",
       artist: "",
@@ -106,7 +107,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
 
   it("keeps hidden through a wipe and rebuild of the record tables", async () => {
     const { client, stores, env } = await setup();
-    const guest = await client.Sections.draw(APP, {
+    const guest = await drawSection(client, APP, {
       type: "top",
       title: "guest top",
       artist: "Gus",
@@ -143,11 +144,11 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     expect(report.failed).toEqual([]);
     expect(report.sections).toBe(1);
     expect(await client.Sections.detail(guest.section.uri)).toBeNull();
-    expect(await client.Sections.detail(guest.section.uri, true)).toMatchObject({
+    expect(await client.Sections.detail(guest.section.uri, { includeHidden: true })).toMatchObject({
       hidden: true,
       hiddenBy: ADMIN,
     });
-    expect(await client.Corpses.detail(guest.corpse.uri, true)).toMatchObject({
+    expect(await client.Corpses.detail(guest.corpse.uri, { includeHidden: true })).toMatchObject({
       hidden: true,
       legacyLikes: 9,
     });
@@ -157,7 +158,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
 
   it("is durable: a second backend over the same database sees the first one's rows", async () => {
     const first = await setup();
-    const { section } = await first.client.Sections.draw(APP, {
+    const { section } = await drawSection(first.client, APP, {
       type: "bot",
       title: "outlives the instance",
       artist: "Gus",
@@ -168,10 +169,12 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     // a cold start on another function instance: new backend, same database
     const second = await setup(first.pg);
     expect(await second.client.Sections.detail(section.uri)).toBeNull();
-    expect(await second.client.Sections.detail(section.uri, true)).toMatchObject({
-      title: "outlives the instance",
-      hidden: true,
-    });
+    expect(await second.client.Sections.detail(section.uri, { includeHidden: true })).toMatchObject(
+      {
+        title: "outlives the instance",
+        hidden: true,
+      },
+    );
     expect((await second.client.Admin.audit(10)).length).toBe(1);
   });
 

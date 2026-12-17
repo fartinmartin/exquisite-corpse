@@ -151,7 +151,9 @@ describe("the full import", () => {
     expect(recordsOf(env.club, Collections.SECTION_COLLECTION)).toHaveLength(IMPORTABLE_SECTIONS);
     expect(recordsOf(env.club, Collections.CORPSE_COLLECTION)).toHaveLength(IMPORTABLE_CORPSES + 1);
 
-    const detail = await env.client.Sections.detail(section(sectionId("top", 2)), true);
+    const detail = await env.client.Sections.detail(section(sectionId("top", 2)), {
+      includeHidden: true,
+    });
     expect(detail).toMatchObject({
       did: APP,
       rkey: sectionId("top", 2),
@@ -188,15 +190,21 @@ describe("the full import", () => {
 
     // hidden by hand, and the corpse it took with it
     expect(await env.client.Sections.detail(section(sectionId("mid", 0)))).toBeNull();
-    expect(await env.client.Sections.detail(section(sectionId("mid", 0)), true)).toMatchObject({
+    expect(
+      await env.client.Sections.detail(section(sectionId("mid", 0)), { includeHidden: true }),
+    ).toMatchObject({
       hidden: true,
       hiddenBy: APP,
     });
-    expect(await env.client.Corpses.detail(corpse(corpseId(0)), true)).toMatchObject({
+    expect(
+      await env.client.Corpses.detail(corpse(corpseId(0)), { includeHidden: true }),
+    ).toMatchObject({
       hidden: true,
       hiddenBy: `section:${section(sectionId("mid", 0))}`,
     });
-    expect(await env.client.Corpses.detail(corpse(corpseId(50)), true)).toMatchObject({
+    expect(
+      await env.client.Corpses.detail(corpse(corpseId(50)), { includeHidden: true }),
+    ).toMatchObject({
       hidden: true,
       hiddenBy: APP,
       legacyLikes: 1,
@@ -264,7 +272,9 @@ describe("a corpse whose section cannot be imported", () => {
   it("is never written with nothing to show", async () => {
     const env = await boot();
     await write(env, archive);
-    expect(await env.client.Corpses.detail(corpse(corpseId(53)), true)).toBeNull();
+    expect(
+      await env.client.Corpses.detail(corpse(corpseId(53)), { includeHidden: true }),
+    ).toBeNull();
   });
 });
 

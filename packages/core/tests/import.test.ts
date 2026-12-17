@@ -83,7 +83,7 @@ describe("import mutations", () => {
       commands: [["fill", [[10, 12, "#fedc00", 8]]]],
     });
     const section = await client.Import.section({ ...base, drawingJson: blob });
-    const before = await client.Sections.detail(section.uri, true);
+    const before = await client.Sections.detail(section.uri, { includeHidden: true });
     expect(before?.drawing.paths[0]).toEqual({
       mode: "fill",
       cap: "round",
@@ -100,13 +100,15 @@ describe("import mutations", () => {
       fetch: fakePds({ repos }),
     });
     expect(report).toMatchObject({ sections: 1, failed: [] });
-    expect(await fresh.client.Sections.detail(section.uri, true)).toEqual(before);
+    expect(await fresh.client.Sections.detail(section.uri, { includeHidden: true })).toEqual(
+      before,
+    );
   });
 
   it("agree with what a rebuild from the repo would index", async () => {
     const { client, repos } = await setup();
     const section = await client.Import.section({ ...base, hidden: true, hiddenBy: APP });
-    const before = await client.Sections.detail(section.uri, true);
+    const before = await client.Sections.detail(section.uri, { includeHidden: true });
     await client.Import.corpse({
       rkey: "legacyC",
       title: "c",
@@ -129,7 +131,7 @@ describe("import mutations", () => {
       fetch: fakePds({ repos }),
     });
     expect(report).toMatchObject({ sections: 1, corpses: 1, skipped: [], failed: [] });
-    expect(await client.Sections.detail(section.uri, true)).toEqual(before);
+    expect(await client.Sections.detail(section.uri, { includeHidden: true })).toEqual(before);
   });
 
   it("refuse anyone but the app", async () => {

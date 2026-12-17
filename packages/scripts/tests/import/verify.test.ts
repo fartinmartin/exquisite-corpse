@@ -5,6 +5,7 @@ import { Verify } from "../../src/import/verify.js";
 import { APP, corpseId, sectionId, syntheticArchive } from "../support/archive.js";
 import { fakePds } from "../support/fake-pds.js";
 import { clubRepo, memoryClient } from "../support/repos.js";
+import { drawSection } from "../support/draw.js";
 
 const archive = syntheticArchive();
 
@@ -121,7 +122,7 @@ describe("Verify.verify", () => {
 
   it("says what is in the index that the archive does not account for", async () => {
     const { club, client, deps } = await imported();
-    const draw = await client.Sections.draw(APP, {
+    const draw = await drawSection(client, APP, {
       type: "top",
       title: "drawn on the new site",
       artist: "Late",

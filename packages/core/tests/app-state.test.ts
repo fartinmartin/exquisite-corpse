@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
+import { drawSection } from "./support/draw.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
@@ -39,31 +40,31 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     const client = Client.create(env.backend, { appDid: APP, random: () => 0.5 });
 
     // guests draw into the app repo; an artist draws into their own
-    const guest = await client.Sections.draw(APP, {
+    const guest = await drawSection(client, APP, {
       type: "top",
       title: "guest top",
       artist: "Gus",
       drawingJson: drawing("top", 1),
     });
-    const hiddenOne = await client.Sections.draw(APP, {
+    const hiddenOne = await drawSection(client, APP, {
       type: "mid",
       title: "to hide",
       artist: "Gus",
       drawingJson: drawing("mid", 2),
     });
-    const bot = await client.Sections.draw(APP, {
+    const bot = await drawSection(client, APP, {
       type: "bot",
       title: "guest bottom",
       artist: "",
       drawingJson: drawing("bot", 3),
     });
-    const owned = await client.Sections.draw(ARTIST, {
+    const owned = await drawSection(client, ARTIST, {
       type: "mid",
       title: "artist middle",
       artist: "",
       drawingJson: drawing("mid", 4),
     });
-    const adminDeleted = await client.Sections.draw(ARTIST, {
+    const adminDeleted = await drawSection(client, ARTIST, {
       type: "bot",
       title: "artist bottom, deleted by admin",
       artist: "",
@@ -145,7 +146,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
   it("keeps hidden and legacy likes across a rebuild into a store that was never populated", async () => {
     const source = await Backend.createMemory({ appDid: APP });
     const sourceClient = Client.create(source.backend, { appDid: APP });
-    const { section } = await sourceClient.Sections.draw(APP, {
+    const { section } = await drawSection(sourceClient, APP, {
       type: "top",
       title: "kept",
       artist: "Gus",
@@ -173,7 +174,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
       fetch: fakePds(source),
     });
     expect(await client.Sections.detail(section.uri)).toBeNull();
-    expect(await client.Sections.detail(section.uri, true)).toMatchObject({
+    expect(await client.Sections.detail(section.uri, { includeHidden: true })).toMatchObject({
       hidden: true,
       hiddenBy: ADMIN,
       legacyLikes: 4,

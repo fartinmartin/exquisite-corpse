@@ -96,7 +96,7 @@ describe("Undo.undo", () => {
     expect(
       (await env.client.Corpses.detail(
         `at://${APP}/${Collections.CORPSE_COLLECTION}/${corpseId(50)}`,
-        true,
+        { includeHidden: true },
       ))!.panels.top.state,
     ).toBe("present");
   });

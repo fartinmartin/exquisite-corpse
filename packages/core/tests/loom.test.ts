@@ -2,6 +2,7 @@ import { cidForBlob, cidForRecord } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures } from "../src/server/index.js";
 import type { CorpseWithPanels, SectionIndex } from "@ecc/lexicons";
+import { drawSection } from "./support/draw.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
@@ -29,7 +30,7 @@ const repoNames = (repo: { records: readonly { uri: string; collection: string }
 describe("draws", () => {
   it("a guest draw publishes the section and corpse into the app repo", async () => {
     const { client, repos } = await setup();
-    const { section, corpse } = await client.Sections.draw(APP, {
+    const { section, corpse } = await drawSection(client, APP, {
       type: "top",
       title: "guest hat",
       artist: "anon-a",
@@ -56,7 +57,7 @@ describe("draws", () => {
 
   it("a signed-in draw puts the section in the artist repo and the corpse in the app repo", async () => {
     const { client, repos } = await setup();
-    const { section, corpse } = await client.Sections.draw(ARTIST, {
+    const { section, corpse } = await drawSection(client, ARTIST, {
       type: "mid",
       title: "artist middle",
       artist: "",
@@ -85,7 +86,7 @@ describe("the first draws", () => {
     const env = await Backend.createMemory({ appDid: APP });
     const client = Client.create(env.backend, { appDid: APP });
 
-    const { section, corpse } = await client.Sections.draw(APP, {
+    const { section, corpse } = await drawSection(client, APP, {
       type: "mid",
       title: "first",
       artist: "anon-a",
@@ -107,7 +108,7 @@ describe("siblings", () => {
     const mid = shown.filter((item) => item.type === "mid").at(-1)!;
     const bot = shown.filter((item) => item.type === "bot").at(-1)!;
 
-    const { corpse } = await client.Sections.draw(APP, {
+    const { corpse } = await drawSection(client, APP, {
       type: "top",
       title: "velvet",
       artist: "anon-a",
@@ -147,7 +148,7 @@ describe("validation", () => {
     const { client, repos } = await setup();
     const before = repos.get(APP)!.records.length;
     await expect(
-      client.Sections.draw(APP, {
+      drawSection(client, APP, {
         type: "top",
         title: "x".repeat(300),
         artist: "",
@@ -179,7 +180,7 @@ describe("drawing size", () => {
     ).resolves.toBeInstanceOf(Client.DrawingTooLargeError);
     expect(repos.get(APP)!.blobs.length).toBe(before);
     await expect(
-      client.Sections.draw(APP, {
+      drawSection(client, APP, {
         type: "top",
         title: "ok",
         artist: "",
@@ -199,9 +200,9 @@ describe("deleting an artist's section", () => {
 
   it("is remembered, so a rebuild does not bring the row back", async () => {
     const { client } = await setup();
-    const { section } = await client.Sections.draw(ARTIST, input(drawing("mid")));
+    const { section } = await drawSection(client, ARTIST, input(drawing("mid")));
     await client.Admin.remove(ADMIN, "sections", section.uri);
-    expect(await client.Sections.detail(section.uri, true)).toBeNull();
+    expect(await client.Sections.detail(section.uri, { includeHidden: true })).toBeNull();
     expect(await client.Admin.deleted()).toEqual([section.uri]);
 
     // Phase 6: the rebuild walks the artist's repo, where the record still is.
@@ -216,7 +217,7 @@ describe("deleting an artist's section", () => {
       createdAt: section.createdAt,
     });
     expect(again).toBe(false);
-    expect(await client.Sections.detail(section.uri, true)).toBeNull();
+    expect(await client.Sections.detail(section.uri, { includeHidden: true })).toBeNull();
   });
 
   it("does not remember a app record, and a rebuild keeps hidden and likes", async () => {
@@ -233,12 +234,12 @@ describe("deleting an artist's section", () => {
       drawingJson: JSON.stringify(kept.drawing),
       createdAt: kept.createdAt,
     });
-    const after = (await client.Sections.detail(kept.uri, true))!;
+    const after = (await client.Sections.detail(kept.uri, { includeHidden: true }))!;
     expect(after.title).toBe("renamed");
     expect(after.hidden).toBe(true);
     expect(after.legacyLikes).toBe(kept.legacyLikes);
 
-    const guest = await client.Sections.draw(APP, input(drawing("mid")));
+    const guest = await drawSection(client, APP, input(drawing("mid")));
     await client.Admin.remove(ADMIN, "sections", guest.section.uri);
     expect(await client.Admin.deleted()).toEqual([]);
   });
@@ -267,7 +268,7 @@ describe("record keys and CIDs", () => {
   it("writes TID rkeys and the CIDs a PDS would compute", async () => {
     const { client, repos } = await setup();
     const draw = () =>
-      client.Sections.draw(APP, {
+      drawSection(client, APP, {
         type: "top",
         title: "hat",
         artist: "",
@@ -311,7 +312,7 @@ describe("moderation", () => {
     expect(changed.sort()).toEqual(featured.map((item) => item.uri).sort());
     expect(changed).toContain(corpse.uri);
     expect(await client.Corpses.detail(corpse.uri)).toBeNull();
-    expect(await client.Corpses.detail(corpse.uri, true)).not.toBeNull();
+    expect(await client.Corpses.detail(corpse.uri, { includeHidden: true })).not.toBeNull();
 
     await client.Admin.unhide(ADMIN, { collection: "sections", uri: sectionUri });
     expect(await client.Corpses.detail(corpse.uri)).not.toBeNull();
@@ -322,7 +323,7 @@ describe("moderation", () => {
 
   it("delete removes only app records, never an artist's record", async () => {
     const { client, repos } = await setup();
-    const drawn = await client.Sections.draw(ARTIST, {
+    const drawn = await drawSection(client, ARTIST, {
       type: "bot",
       title: "artist bot",
       artist: "",
@@ -332,9 +333,9 @@ describe("moderation", () => {
     const removed = await client.Admin.remove(ADMIN, "sections", drawn.section.uri);
     expect(removed).toBe(true);
     expect(repoNames(repos.get(ARTIST))).toContain(drawn.section.uri);
-    expect(await client.Sections.detail(drawn.section.uri, true)).toBeNull();
+    expect(await client.Sections.detail(drawn.section.uri, { includeHidden: true })).toBeNull();
 
-    const guest = await client.Sections.draw(APP, {
+    const guest = await drawSection(client, APP, {
       type: "bot",
       title: "guest bot",
       artist: "anon-b",
@@ -377,7 +378,9 @@ describe("hidden and deleted drawings", () => {
     const detail = (await client.Corpses.detail(corpse.uri))!;
     expect(detail.panels.top).toEqual({ ref: expect.anything(), state: "missing" });
     expect(detail.panelKey).not.toBe(corpse.panelKey);
-    expect((await client.Corpses.detail(corpse.uri, true))!.panels.top.state).toBe("present");
+    expect(
+      (await client.Corpses.detail(corpse.uri, { includeHidden: true }))!.panels.top.state,
+    ).toBe("present");
     expect(await client.Corpses.make(top.uri)).toBeNull();
   });
 });
@@ -471,7 +474,7 @@ describe("random", () => {
 
     next = 0;
     const first = (await client.Corpses.random())!;
-    expect((await client.Corpses.random(first.uri))!.uri).not.toBe(first.uri);
+    expect((await client.Corpses.random({ excludeUri: first.uri }))!.uri).not.toBe(first.uri);
   });
 });
 
