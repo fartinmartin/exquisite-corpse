@@ -8,9 +8,8 @@
   let requested = $state(false);
 </script>
 
-<section class="paper" id="health">
+<section id="health">
   <div class="integrity">
-    <p class="mono eyebrow">data check</p>
     {#if !requested}
       <p class="note">checks that every corpse still shows all three of its sections. read-only.</p>
       <button class="stamp" onclick={() => (requested = true)}>run check</button>
@@ -66,7 +65,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 14px 16px 16px;
+    padding: 0;
   }
 
   .eyebrow {

@@ -8,7 +8,7 @@
 </script>
 
 <div class="cards">
-  <section class="paper card">
+  <section class="card">
     <p class="mono eyebrow">browse</p>
     <p class="card-note">{data.sections.length} sections ▪ {data.corpses.length} corpses</p>
     <div class="thumbs">
@@ -27,7 +27,7 @@
     <a class="squiggle more" href="/admin/browse">open the browser</a>
   </section>
 
-  <section class="paper card">
+  <section class="card">
     <p class="mono eyebrow">recent activity</p>
     <ol class="mini">
       {#each recent.slice(0, 4) as entry (entry.id)}
@@ -52,7 +52,7 @@
     <a class="squiggle more" href="/admin/activity">all activity</a>
   </section>
 
-  <section class="paper card">
+  <section class="card">
     <p class="mono eyebrow">data check</p>
     <p class="card-note">checks that every corpse has all three sections. read-only.</p>
     <a class="squiggle more" href="/admin/health">open the check</a>
@@ -63,16 +63,29 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 0;
     align-items: stretch;
+    padding-bottom: 24px;
   }
 
   .card {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 16px 18px 18px;
+    padding: 0 24px;
     min-width: 0;
+  }
+
+  .card:first-child {
+    padding-left: 0;
+  }
+
+  .card:last-child {
+    padding-right: 0;
+  }
+
+  .card + .card {
+    border-left: 1px dashed var(--sky-line);
   }
 
   .card-note {
@@ -147,13 +160,20 @@
   /* one sheet, two jobs: where the site is, and what is in it */
   @media (max-width: 1050px) {
     .cards {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  @media (max-width: 760px) {
-    .cards {
       grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .card,
+    .card:first-child,
+    .card:last-child {
+      padding: 0;
+    }
+
+    .card + .card {
+      padding-top: 24px;
+      border-left: 0;
+      border-top: 1px dashed var(--sky-line);
     }
   }
 </style>

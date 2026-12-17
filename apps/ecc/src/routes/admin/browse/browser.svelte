@@ -262,7 +262,7 @@
 
 <svelte:window {onkeydown} />
 
-<section class="paper workbar">
+<section class="workbar">
   <div class="bar">
     <div class="groups">
       <div class="group">
@@ -404,7 +404,7 @@
 </Sheet>
 
 {#if selected.size > 0}
-  <section class="paper bulk">
+  <section class="bulk">
     <div class="row">
       <strong>{selected.size} selected</strong>
       <button
@@ -423,7 +423,7 @@
 {/if}
 
 {#if message}
-  <p class="paper message" role="status">{message}</p>
+  <p class="message" role="status">{message}</p>
 {/if}
 
 <div class="workspace" data-with-panel={openItem ? "" : undefined}>
@@ -442,7 +442,7 @@
         toggle={() => toggleSelect(item.id)}
       />
     {:else}
-      <div class="paper empty">
+      <div class="empty">
         <p class="mono">nothing matches</p>
         <button class="stamp" onclick={clearFilters}>clear filters</button>
       </div>
@@ -472,7 +472,8 @@
 
 <style>
   .workbar {
-    padding: 14px 16px 16px;
+    padding: 0 0 16px;
+    border-bottom: 1px dashed var(--sky-line);
   }
 
   .bar {
@@ -618,7 +619,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
-    padding: 10px 16px;
+    padding: 0;
   }
 
   .bulk .row {
@@ -631,7 +632,7 @@
 
   .message {
     margin: 0;
-    padding: 10px 16px;
+    padding: 0;
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--blue);
@@ -677,7 +678,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 14px;
-    padding: 16px 18px;
+    padding: 16px 0;
   }
 
   .empty p {

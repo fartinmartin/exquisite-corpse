@@ -26,9 +26,12 @@
   }
 </script>
 
-<section class="paper activity" id="activity">
+<section class="activity" id="activity">
   <div class="activity">
-    <p class="mono eyebrow">recent activity ▪ {entries.length}</p>
+    <p class="mono eyebrow">
+      {entries.length}
+      {entries.length === 1 ? "entry" : "entries"}, newest first
+    </p>
     {#if message}<p class="mono status" role="status">{message}</p>{/if}
     <ol>
       {#each entries as entry (entry.id)}
@@ -73,7 +76,7 @@
 
 <style>
   .activity {
-    padding: 14px 16px 16px;
+    padding: 0;
   }
 
   .eyebrow {

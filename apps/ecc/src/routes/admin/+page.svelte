@@ -63,7 +63,7 @@
 <Seo title="admin" noindex />
 
 <div class="desk">
-  <section class="paper rail">
+  <section class="rail">
     <div class="cell mode-cell" data-mode={site.mode}>
       <p class="mono eyebrow">site</p>
       <p class="state">{site.mode}</p>
@@ -119,11 +119,11 @@
   </section>
 
   {#if message}
-    <p class="paper message" role="status">{message}</p>
+    <p class="message" role="status">{message}</p>
   {/if}
 
   <DashboardCards {data} />
-  <details class="paper tools">
+  <details class="tools">
     <summary class="mono">tools</summary>
     <div class="tools-row">
       {#if resetPending}
@@ -141,7 +141,7 @@
   .desk {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 24px;
   }
 
   .eyebrow {
@@ -152,18 +152,19 @@
   .rail {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    padding: 0;
+    padding: 0 0 24px;
+    border-bottom: 1px dashed var(--sky-line);
   }
 
   .cell {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding: 16px 18px;
+    gap: 4px;
     min-width: 0;
   }
 
   .cell + .cell {
+    padding-left: 24px;
     border-left: 1px dashed var(--sky-line);
   }
 
@@ -284,14 +285,15 @@
 
   .message {
     margin: 0;
-    padding: 10px 16px;
+    padding: 0;
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--blue);
   }
 
   .tools {
-    padding: 14px 18px 16px;
+    padding: 16px 0 0;
+    border-top: 1px dashed var(--sky-line);
   }
 
   .tools summary {
@@ -326,6 +328,7 @@
     }
 
     .cell + .cell {
+      padding: 16px 0 0;
       border-left: 0;
       border-top: 1px dashed var(--sky-line);
     }
