@@ -28,10 +28,12 @@
 
 <section class="activity" id="activity">
   <div class="activity">
-    <p class="mono eyebrow">
-      {entries.length}
-      {entries.length === 1 ? "entry" : "entries"}, newest first
-    </p>
+    {#if entries.length}
+      <p class="mono eyebrow">
+        {entries.length}
+        {entries.length === 1 ? "entry" : "entries"}, newest first
+      </p>
+    {/if}
     {#if message}<p class="mono status" role="status">{message}</p>{/if}
     <ol>
       {#each entries as entry (entry.id)}
@@ -68,7 +70,7 @@
           {/if}
         </li>
       {:else}
-        <li class="mono">nothing yet</li>
+        <li class="mono">nothing yet: hides, deletes and site-mode changes land here, with undo</li>
       {/each}
     </ol>
   </div>
