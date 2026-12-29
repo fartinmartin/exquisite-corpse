@@ -1,5 +1,5 @@
-import { attachVivarium, vivariumUrl } from "@loom-sdk/atproto/testing";
 import { appPasswordSession } from "@loom-sdk/app";
+import { attachVivarium, vivariumUrl } from "@loom-sdk/app/testing";
 import { Backend, Client, Pds } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
 import { Config } from "../../src/import/config.js";

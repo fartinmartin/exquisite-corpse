@@ -3,7 +3,7 @@ import {
   attachVivarium,
   vivariumUrl,
   type AttachedVivarium,
-} from "@loom-sdk/atproto/testing";
+} from "@loom-sdk/app/testing";
 
 /**
  * A running Vivarium (`pnpm run dev:pds` in the loom checkout) that OAuth tests

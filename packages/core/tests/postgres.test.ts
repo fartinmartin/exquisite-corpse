@@ -1,13 +1,7 @@
-import {
-  cidForBlob,
-  assertValidRecordWrite,
-  cidForRecord,
-  createMemoryRepo,
-  postgresOAuthStores,
-  type Did,
-  type MemoryRepo,
-  type RepoResolver,
-} from "@loom-sdk/app";
+import { postgresOAuthStores, type Did, type RepoResolver } from "@loom-sdk/app";
+import { createMemoryRepo, type MemoryRepo } from "@loom-sdk/app/adapters";
+import { assertValidRecordWrite } from "@loom-sdk/app/lexicons";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";

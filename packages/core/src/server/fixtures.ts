@@ -1,6 +1,7 @@
 export * as Fixtures from "./fixtures.js";
 
-import { cidForBlob, cidForRecord, type Store } from "@loom-sdk/app";
+import type { Store } from "@loom-sdk/app";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import type { DrawingData } from "@ecc/lexicons";
 import { Collections } from "./collections.js";
 import type { Model } from "./model.js";

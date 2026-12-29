@@ -1,4 +1,4 @@
-import type { MemoryRepo } from "@loom-sdk/app";
+import type { MemoryRepo } from "@loom-sdk/app/adapters";
 
 /** A PDS in front of memory repos: `listRecords` and `getBlob`, which is all a rebuild reads. */
 export function fakePds(env: { readonly repos: ReadonlyMap<string, MemoryRepo> }): typeof fetch {

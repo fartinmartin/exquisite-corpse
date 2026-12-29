@@ -1,27 +1,22 @@
 export * as Backend from "./backend.js";
 
 import {
-  cidForBlob,
-  assertValidRecordWrite,
-  cidForRecord,
   createBackend,
-  createMemoryGroups,
-  createMemoryRepo,
-  createMemorySpaces,
-  createMemoryStore,
   createPoolDatabase,
   denyAuth,
+  memoryAdapters,
   postgresAdapters,
-  serverAdapters,
   serviceRepoResolver,
   type Atproto,
   type Auth,
   type Backend as LoomBackend,
   type Did,
-  type MemoryRepo,
   type RepoResolver,
   type Store,
 } from "@loom-sdk/app";
+import { createMemoryRepo, type MemoryRepo } from "@loom-sdk/app/adapters";
+import { assertValidRecordWrite } from "@loom-sdk/app/lexicons";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import { Functions } from "./functions/index.js";
 import { Model } from "./model.js";
 
@@ -48,11 +43,6 @@ export interface Options {
    * the app's credential, so the app's records land on a real PDS.
    */
   readonly appRepo?: Atproto;
-}
-
-export interface MemoryOptions extends Options {
-  /** Tests and fixtures keep the store to inspect or seed rows. */
-  readonly store?: Store;
 }
 
 export interface Instance {
@@ -148,8 +138,7 @@ function resolverFor(
  * app's repo (D2); a signed-in artist gets their own repo. Publishing into a
  * repo other than the acting DID is still refused by loom (L1).
  */
-export async function createMemory(options: MemoryOptions): Promise<Memory> {
-  const store = options.store ?? createMemoryStore();
+export async function createMemory(options: Options): Promise<Memory> {
   const repos = new Map<string, MemoryRepo>();
 
   const repoFor = (did: string): MemoryRepo => {
@@ -176,13 +165,7 @@ export async function createMemory(options: MemoryOptions): Promise<Memory> {
   );
 
   const functions = Functions.create(options);
-  const adapters = await serverAdapters({
-    store,
-    auth: options.auth ?? denyAuth(),
-    repos: resolver,
-    groups: createMemoryGroups({}),
-    spaces: createMemorySpaces(),
-  });
+  const adapters = await memoryAdapters({ auth: options.auth ?? denyAuth(), repos: resolver });
 
   const backend = await createBackend({
     tables: Model.tables,
@@ -190,7 +173,7 @@ export async function createMemory(options: MemoryOptions): Promise<Memory> {
     functions,
     adapters,
   });
-  return { backend, functions, store, appDid: options.appDid, repos };
+  return { backend, functions, store: adapters.store, appDid: options.appDid, repos };
 }
 
 /**

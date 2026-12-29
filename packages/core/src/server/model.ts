@@ -1,15 +1,7 @@
 export * as Model from "./model.js";
 
-import {
-  defineApp,
-  defineTable,
-  defineView,
-  field,
-  strongRefLexicon,
-  v,
-  type Did,
-  type Row,
-} from "@loom-sdk/app";
+import { defineApp, defineTable, defineView, field, v, type Did, type Row } from "@loom-sdk/app";
+import { strongRefLexicon } from "@loom-sdk/app/lexicons";
 import { Collections } from "./collections.js";
 import { Records } from "./records.js";
 

@@ -1,16 +1,14 @@
 export * as Pds from "./pds.js";
 
 import {
-  assertValidLexiconDoc,
   atprotoNetwork,
-  blobCid,
   pdsRepo,
-  walkRepos,
   type Atproto,
   type AtprotoNetwork,
   type Did,
-  type PdsOptions,
 } from "@loom-sdk/app";
+import { assertValidLexiconDoc } from "@loom-sdk/app/lexicons";
+import { blobCid, walkRepos, type PdsOptions } from "@loom-sdk/app/repo";
 import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import type { Client } from "./client.js";
 import { Collections } from "./collections.js";

@@ -1,12 +1,8 @@
 import { Backend, Client, Pds } from "@ecc/core/server";
-import {
-  cidForBlob,
-  assertValidRecordWrite,
-  cidForRecord,
-  createMemoryRepo,
-  type Did,
-  type MemoryRepo,
-} from "@loom-sdk/app";
+import type { Did } from "@loom-sdk/app";
+import { createMemoryRepo, type MemoryRepo } from "@loom-sdk/app/adapters";
+import { assertValidRecordWrite } from "@loom-sdk/app/lexicons";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import { APP } from "./archive.js";
 
 /** The club repo on a memory PDS, which lets a test count and refuse publishes. */

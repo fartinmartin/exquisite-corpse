@@ -1,4 +1,4 @@
-import { cidForBlob, cidForRecord } from "@loom-sdk/app";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures } from "../src/server/index.js";
 import type { CorpseWithPanels, SectionIndex } from "@ecc/lexicons";

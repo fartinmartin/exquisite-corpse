@@ -19,7 +19,8 @@ import {
   type AtprotoOAuth as Instance,
   type RepoResolver,
 } from "@loom-sdk/app";
-import { vivariumNetwork } from "@loom-sdk/atproto/vivarium";
+import { vivariumNetwork } from "@loom-sdk/app/testing";
+import type { BrowserOAuthFlow } from "@loom-sdk/app/types";
 import { Collections } from "./collections.js";
 import { Model } from "./model.js";
 
@@ -56,7 +57,7 @@ export async function keysetFromEnv(
  * lives as long as the loom session behind it (`oauth.sessionMaxAge`: 14 days
  * for a public client, 180 for a confidential one).
  */
-export function browserFlow(oauth: Instance | undefined) {
+export function browserFlow(oauth: Instance | undefined): BrowserOAuthFlow {
   return createBrowserOAuthFlow({ oauth, cookiePrefix: COOKIE_PREFIX });
 }
 

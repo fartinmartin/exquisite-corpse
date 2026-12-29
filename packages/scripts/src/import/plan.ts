@@ -1,6 +1,6 @@
 export * as Plan from "./plan.js";
 
-import { cidForBlob } from "@loom-sdk/app";
+import { cidForBlob } from "@loom-sdk/app/repo";
 import { Collections, type Records } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Convert } from "./convert.js";

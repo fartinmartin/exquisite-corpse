@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { assertValidLexiconDoc, assertValidRecord, strongRefLexicon } from "@loom-sdk/atproto/repo";
+import { assertValidLexiconDoc, assertValidRecord, strongRefLexicon } from "@loom-sdk/app/lexicons";
 import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
 import {
