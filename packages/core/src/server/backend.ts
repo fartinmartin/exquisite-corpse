@@ -11,6 +11,7 @@ import {
   type Auth,
   type Backend as LoomBackend,
   type Did,
+  type PublishQueue,
   type RepoResolver,
   type Store,
 } from "@loom-sdk/app";
@@ -50,6 +51,8 @@ export interface Instance {
   readonly functions: Functions.Instance;
   readonly store: Store;
   readonly appDid: string;
+  /** Postgres only: the publish queue and the repos a drain writes to. */
+  readonly publishing?: { readonly queue: PublishQueue; readonly repos: RepoResolver };
 }
 
 export interface Memory extends Instance {
@@ -177,10 +180,10 @@ export async function createMemory(options: Options): Promise<Memory> {
 }
 
 /**
- * The backend on Postgres (L2): the Store and a durable outbox on one shared
+ * The backend on Postgres (L2): the Store and the publish queue on one shared
  * pinned-connection database, so rows and staged effects commit together. The
  * records go to real repos (`appRepo`, `personal`), never to memory. A
- * serverless host calls `backend.flush()` from a scheduled function.
+ * serverless host drains `publishing.queue` from a scheduled function.
  */
 export async function createPostgres(options: PostgresOptions): Promise<Instance> {
   const functions = Functions.create(options);
@@ -195,5 +198,11 @@ export async function createPostgres(options: PostgresOptions): Promise<Instance
     functions,
     adapters,
   });
-  return { backend, functions, store: adapters.store, appDid: options.appDid };
+  return {
+    backend,
+    functions,
+    store: adapters.store,
+    appDid: options.appDid,
+    publishing: { queue: adapters.publishQueue, repos: adapters.repos },
+  };
 }
