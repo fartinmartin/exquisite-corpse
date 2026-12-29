@@ -17,10 +17,10 @@ import {
   type AtprotoNetwork,
   type PostgresOAuthDatabase,
   type AtprotoOAuth as Instance,
+  type BrowserOAuthFlow,
   type RepoResolver,
 } from "@loom-sdk/app";
-import { vivariumNetwork } from "@loom-sdk/app/testing";
-import type { BrowserOAuthFlow } from "@loom-sdk/app/types";
+import { vivariumNetwork } from "@loom-sdk/app/vivarium";
 import { Collections } from "./collections.js";
 import { Model } from "./model.js";
 
