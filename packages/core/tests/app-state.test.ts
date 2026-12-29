@@ -1,3 +1,4 @@
+import { atprotoNetwork } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
@@ -122,7 +123,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
       appDid: APP,
       appRepo: env.repos.get(APP)!,
       pdsFor: async () => PDS,
-      fetch: fakePds(env),
+      network: atprotoNetwork({ fetch: fakePds(env) }),
     });
     expect(report.failed).toEqual([]);
     expect(report.sources.sort()).toEqual([APP, ARTIST, LIKER].sort());
@@ -171,7 +172,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
       appDid: APP,
       appRepo: source.repos.get(APP)!,
       pdsFor: async () => PDS,
-      fetch: fakePds(source),
+      network: atprotoNetwork({ fetch: fakePds(source) }),
     });
     expect(await client.Sections.detail(section.uri)).toBeNull();
     expect(await client.Sections.detail(section.uri, { includeHidden: true })).toMatchObject({

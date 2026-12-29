@@ -86,28 +86,13 @@ export function assertConfirmed(options: {
     });
 }
 
-/** The DID a PDS access token is for (`sub` of the JWT), or undefined if it is not a JWT. */
-export function tokenDid(token: string): string | undefined {
-  const payload = token.split(".")[1];
-  if (payload === undefined) return undefined;
-  try {
-    const sub = (
-      JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: unknown }
-    ).sub;
-    return typeof sub === "string" ? sub : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /**
  * Before the first write: the credential must be the configured account's. A
  * handle or password for another account fails here and nothing is written.
  */
-export function assertSession(token: string, appDid: string): void {
-  const did = tokenDid(token);
+export function assertSession(did: string, appDid: string): void {
   if (did !== appDid)
     throw new ConfirmError({
-      reason: `the PDS signed in as ${did ?? "an account it did not name"}, not the configured ECC_SERVICE_DID (${appDid}); nothing was written`,
+      reason: `the PDS signed in as ${did}, not the configured ECC_SERVICE_DID (${appDid}); nothing was written`,
     });
 }

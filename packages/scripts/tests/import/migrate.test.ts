@@ -1,3 +1,4 @@
+import { atprotoNetwork } from "@loom-sdk/app";
 import { Drawing } from "@ecc/firestore";
 import { Collections, Pds } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -175,7 +176,7 @@ describe("the full import", () => {
       appDid: APP,
       appRepo: env.club.repo,
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds(env.club.repo),
+      network: atprotoNetwork({ fetch: fakePds(env.club.repo) }),
     });
     expect(rebuilt).toMatchObject({ skipped: [], failed: [], removed: [] });
     expect({
@@ -335,12 +336,8 @@ describe("the account guard", () => {
   });
 
   it("checks the PDS session is the configured account's", () => {
-    const token = (sub: string) =>
-      `h.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.s`;
-    expect(Config.tokenDid(token(APP))).toBe(APP);
-    expect(() => Config.assertSession(token(APP), APP)).not.toThrow();
-    expect(() => Config.assertSession(token("did:plc:other"), APP)).toThrow(/nothing was written/);
-    expect(() => Config.assertSession("not a jwt", APP)).toThrow(Config.ConfirmError);
+    expect(() => Config.assertSession(APP, APP)).not.toThrow();
+    expect(() => Config.assertSession("did:plc:other", APP)).toThrow(/nothing was written/);
   });
 });
 

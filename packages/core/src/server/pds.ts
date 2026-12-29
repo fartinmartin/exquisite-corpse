@@ -2,12 +2,16 @@ export * as Pds from "./pds.js";
 
 import {
   assertValidLexiconDoc,
+  atprotoNetwork,
+  blobCid,
   pdsRepo,
   walkRepos,
   type Atproto,
+  type AtprotoNetwork,
   type Did,
   type PdsOptions,
 } from "@loom-sdk/app";
+import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import type { Client } from "./client.js";
 import { Collections } from "./collections.js";
 import { Thrown } from "./thrown.js";
@@ -18,7 +22,7 @@ export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
 
 /** The app's repo on a PDS, written with the server's credential. */
 export function appRepo(
-  options: Pick<PdsOptions, "service" | "fetch" | "telemetry"> & {
+  options: Pick<PdsOptions, "service" | "network" | "telemetry"> & {
     readonly token: () => Promise<string>;
   },
 ): Atproto {
@@ -55,12 +59,13 @@ export interface RebuildOptions {
   readonly client: Client.Instance;
   readonly appDid: string;
   /** The app's repo (a read is public; the app credential works too). */
-  readonly appRepo: Pick<Atproto, "list">;
-  /** The PDS a DID's repo lives on (from its DID document); used for artist repos and blobs. */
-  readonly pdsFor: (did: string) => string | Promise<string>;
+  readonly appRepo: Pick<Atproto, "list" | "getBlob">;
+  /** The PDS an artist's repo lives on, from their DID document, or why it is unknown. */
+  readonly pdsFor: (did: Did) => string | Error | Promise<string | Error>;
   /** DIDs besides the app and the index's own roll (`Admin.artists`). */
   readonly extraDids?: readonly string[];
-  readonly fetch?: typeof fetch;
+  /** How the artist repos are read. Absent: the public network over an SSRF-safe fetch. */
+  readonly network?: AtprotoNetwork;
 }
 
 export interface RebuildReport {
@@ -76,23 +81,6 @@ export interface RebuildReport {
   readonly failed: { did: string; error: string }[];
 }
 
-/** A blob ref as a repo's `list` returns it (a CID object) or as JSON (`{ $link }`). */
-interface BlobRef {
-  readonly ref?: { readonly $link?: string } | { toString(): string };
-  readonly mimeType?: string;
-}
-
-function blobLink(blob: BlobRef): string | undefined {
-  const ref = blob.ref;
-  if (ref === undefined || ref === null) return undefined;
-  if ("$link" in ref && typeof ref.$link === "string") return ref.$link;
-  // SDK CIDs supply their own stringifier; a plain object isn't a blob link.
-  const stringify = ref.toString;
-  if (typeof stringify !== "function" || stringify === Object.prototype.toString) return undefined;
-  const text = stringify.call(ref);
-  return text.startsWith("[object") ? undefined : text;
-}
-
 /**
  * Rebuilds the record-derived index from the repos (D3, D13): every
  * `listRecords` page of the app repo and of every known artist repo is
@@ -104,12 +92,12 @@ function blobLink(blob: BlobRef): string | undefined {
  * finished: one unreachable or deactivated repo is reported in `failed` and
  * keeps its rows while the others rebuild.
  *
- * `walkRepos` lists the repos; ECC keeps its own decoding, blob fetching and
- * pruning because its app-only data lives in tables `repoIndex` does not own.
+ * `walkRepos` lists the repos; ECC keeps its own ingest and pruning rather than
+ * `repoIndex` with `materialize`/`reconcile`, which needs the existing index
+ * migrated first (`docs/plans/loom-rebuild-migration.md`).
  */
 export async function rebuildIndex(options: RebuildOptions): Promise<RebuildReport> {
-  const request = options.fetch ?? fetch;
-  const { client } = options;
+  const { client, network } = options;
   const dids = [
     ...new Set([options.appDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])]),
   ];
@@ -119,20 +107,19 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
   const failed = new Map<string, string>();
 
   // A DID whose PDS cannot be resolved fails on its own, like any other repo.
-  const sources: { did: Did; repo: Pick<Atproto, "list"> }[] = [];
-  for (const did of dids) {
-    try {
-      sources.push({
-        did: did as Did,
-        repo:
-          did === options.appDid
-            ? options.appRepo
-            : pdsRepo({ service: await options.pdsFor(did), fetch: request }),
-      });
-    } catch (error) {
-      failed.set(did, Thrown.message(error));
+  const sources: { did: Did; repo: Pick<Atproto, "list" | "getBlob"> }[] = [];
+  for (const did of dids as Did[]) {
+    if (did === options.appDid) {
+      sources.push({ did, repo: options.appRepo });
+      continue;
     }
+    const service = await options.pdsFor(did);
+    if (service instanceof Error) failed.set(did, service.message);
+    // Reads are public: no token, and `network` rather than the global fetch,
+    // because the URL comes from the artist's DID document.
+    else sources.push({ did, repo: pdsRepo({ service, network: network ?? atprotoNetwork() }) });
   }
+  const repos = new Map(sources.map((source) => [source.did as string, source.repo]));
 
   for (const collection of Object.keys(INGEST)) {
     const seen = new Map<string, string[]>();
@@ -146,7 +133,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
         try {
           Records.assertValidEccRecord(collection, value);
           const ingested = await INGEST[collection]!.run(options, {
-            request,
+            repo: repos.get(did)!,
             did,
             rkey: Collections.rkeyOf(uri),
             cid: cid ?? "",
@@ -179,7 +166,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
 }
 
 type IngestInput = {
-  request: typeof fetch;
+  repo: Pick<Atproto, "getBlob">;
   did: string;
   rkey: string;
   cid: string;
@@ -187,16 +174,13 @@ type IngestInput = {
 };
 
 async function ingestSection(options: RebuildOptions, input: IngestInput): Promise<boolean> {
-  const { request, did, rkey, cid, record } = input;
+  const { repo, did, rkey, cid, record } = input;
   const type = String(record.type);
   if (!Collections.isSectionType(type)) throw new Error(`unknown section type ${type}`);
-  const link = blobLink(record.drawing as BlobRef);
+  const link = blobCid(record.drawing);
   if (link === undefined) throw new Error("the section's drawing is not a blob ref");
-  const url = new URL("/xrpc/com.atproto.sync.getBlob", await options.pdsFor(did));
-  url.searchParams.set("did", did);
-  url.searchParams.set("cid", link);
-  const response = await request(url);
-  if (!response.ok) throw new Error(`the drawing blob could not be fetched: ${response.status}`);
+  const bytes = await repo.getBlob({ repo: did as Did, cid: link, maxBytes: MAX_DRAWING_BYTES });
+  if (bytes === undefined) throw new Error("the drawing blob is not in the repo");
   return options.client.Admin.ingestSection({
     did,
     rkey,
@@ -204,7 +188,7 @@ async function ingestSection(options: RebuildOptions, input: IngestInput): Promi
     type,
     title: String(record.title),
     artist: typeof record.artist === "string" ? record.artist : "",
-    drawingJson: await response.text(),
+    drawingJson: new TextDecoder().decode(bytes),
     createdAt: String(record.createdAt),
   });
 }

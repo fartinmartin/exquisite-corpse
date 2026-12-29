@@ -21,12 +21,13 @@ describe.skipIf(URL_ === undefined)("the import against a real PDS (Vivarium)", 
   it("writes, re-runs unchanged, and verifies over XRPC", async () => {
     const box = await attachVivarium(URL_!);
     const account = await box.createAccount(`imp${Date.now().toString(36).slice(-6)}`);
-    const token = appPasswordSession({
+    const session = appPasswordSession({
       service: URL_!,
       identifier: account.handle,
       password: "vivarium",
     });
-    Config.assertSession(await token(), account.did);
+    Config.assertSession(await session.did(), account.did);
+    const token = () => session.token();
 
     const env = await Backend.createMemory({
       appDid: account.did,
@@ -57,7 +58,7 @@ describe.skipIf(URL_ === undefined)("the import against a real PDS (Vivarium)", 
     expect(again.counts.corpse.unchanged).toBe(7);
 
     const report = await Verify.verify(
-      { client, appDid: account.did, service: URL_!, fetch: box.fetch },
+      { client, appDid: account.did, service: URL_!, fetch: box.network.fetch },
       { archive, sample: 100 },
     );
     expect(report.checks.filter((entry) => !entry.ok)).toEqual([]);
