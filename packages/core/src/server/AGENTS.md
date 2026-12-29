@@ -23,12 +23,15 @@ only for the Phase 8 import.
   `databaseUrl(env)` decide between them. `tests/postgres.test.ts` runs the core
   flows on PGlite, a real Postgres engine in process (loom's own approach).
 - `src/server/oauth.ts` — `OAuth.create` (loom's `atprotoOAuth`; Postgres, sqlite or memory
-  stores), `configFromEnv`, `loopbackConfig`, `personalRepos`, handle ↔ DID helpers, and the
-  session-cookie helpers the app uses. `tests/oauth.test.ts` signs in against a
+  stores), `configFromEnv`, `networkFromEnv` (the one `AtprotoNetwork` every adapter gets; a Vivarium box when `ECC_PLC_URL` is set), `loopbackConfig`, `personalRepos`, the scopes (`deriveScopes`), and the `ecc` cookie prefix. Handle ↔ DID lookups are loom's `atprotoIdentity`, which returns failures as values. `tests/oauth.test.ts` signs in against a
   Vivarium (`VIVARIUM_URL=http://localhost:2583 pnpm test`; skipped without it).
 - `src/server/pds.ts` — `Pds.appRepo` with the app-password session from Loom, lexicon publication, and `rebuildIndex`, which walks `listRecords` over the app and every known artist repo. `tests/pds.test.ts` runs it against a Vivarium.
 - `src/server/collections.ts` and `src/server/records.ts` — collection identifiers, record construction, lexicon validation and expected CIDs for import verification.
 - `src/server/fixtures.ts` — `Fixtures.seed` and `Fixtures.drawing` for `ECC_FIXTURES=1`.
+
+## Records and rows
+
+Likes and new corpses are written with `ctx.records`, through the views in `model.ts`, so the publish and the row come from one mapping. Rows written that way carry loom's mirror marker; rows written by `ctx.db` (sections, the import, the rebuild, and everything from before) do not, and `ctx.records.delete` leaves those alone and `ctx.records.put` refuses them. That is why `unlike` also deletes the row and the import still publishes and upserts by hand. Replacing the rebuild with `repoIndex` and `materialize` needs a data migration: see `docs/plans/loom-rebuild-migration.md`.
 
 ## Draw orchestration and loom asks
 

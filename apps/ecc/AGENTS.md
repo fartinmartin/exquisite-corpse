@@ -64,7 +64,7 @@ previews.
 - `/` home (a random corpse), `/gallery` (the wall), `/corpse/[rkey]` (a corpse),
   `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
   The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
-  Handle resolution is app-only until L9.
+  Handles resolve through loom's cached identity adapter (`resolveHandles` in `lib/server/loom.ts`); a DID without a verified handle links as itself.
 - The root layout loads shared styles and Recursive. `routes/(site)` owns the public header and doodles, `(auth)` the OAuth callback and metadata endpoints, and `(images)` the OG and thumbnail endpoints. `/admin` has its own layout and sidebar. Route groups appear in route IDs, not URLs.
 - Page UI and private helpers live beside the route: the draw surface, tools, `DrawSession` and peek beside `/draw`; the section player beside `/@[handle]/[rkey]`; the browse, activity and health trees beside their admin pages. `lib/corpse` owns shared composition and playback, `lib/auth` owns sign-in, viewer context and session helpers, and `lib/site` holds shared navigation and gestures. `@ecc/components` owns reusable UI, base CSS and controls. Root `boot()` seeds the viewer.
 
