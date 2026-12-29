@@ -3,7 +3,7 @@
 // (`openBackend`), over the same Postgres.
 //
 // Every minute: a publish that failed at commit time waits at most a minute
-// for its retry, and an idle run is two cheap queries. Netlify's smallest
+// for its retry, and an idle run is a few cheap queries. Netlify's smallest
 // schedule is one minute.
 //
 // NETLIFY ONLY RUNS SCHEDULED FUNCTIONS FOR THE PUBLISHED PRODUCTION DEPLOY of
@@ -70,7 +70,9 @@ export default async function flush(): Promise<Response> {
     };
     if (!report.hasMore) break;
   }
-  const outbox = (await backend.outbox()).length;
+  // The counts only: `backend.outbox()` would read every row, delivered ones too.
+  const { pending: waiting, retrying, inflight } = await publishing.queue.status({ limit: 1 });
+  const outbox = waiting + retrying + inflight;
   console.log(
     `flush: drain ${JSON.stringify(drain)}; ${outbox} outbox entries left; recovered ${recovered.delivered}, ${recovered.failed} failed, ${recovered.remaining} remaining`,
   );
