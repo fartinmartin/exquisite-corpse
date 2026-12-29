@@ -419,6 +419,26 @@ describe("likes", () => {
     ).toBe(false);
   });
 
+  it("unlikes a row written without loom's mirror marker", async () => {
+    const { client, repos, store } = await setup();
+    const section = (await client.Sections.list({ limit: 1 })).items[0]!;
+    await client.Likes.toggle(ARTIST, section.uri, section.cid);
+    // as rows written before `ctx.records` are
+    await store.transaction(async (tx) => {
+      for (const row of await tx.scan("likes")) {
+        const { _loomIndex: _marker, ...plain } = row;
+        await tx.put("likes", plain as typeof row & { id: string });
+      }
+    });
+
+    const unliked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
+    expect(unliked.liked).toBe(false);
+    expect((await client.Likes.state(section.uri, ARTIST)).liked).toBe(false);
+    expect(repoNames(repos.get(ARTIST)).some((uri) => uri.includes("exquisitecorpse.like"))).toBe(
+      false,
+    );
+  });
+
   it("adds legacy counts to like records", async () => {
     const { client } = await setup();
     const section = (await client.Sections.list({ limit: 1 })).items[0]!;

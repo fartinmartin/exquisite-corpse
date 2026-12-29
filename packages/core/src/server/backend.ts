@@ -177,7 +177,12 @@ export async function createMemory(options: MemoryOptions): Promise<Memory> {
     spaces: createMemorySpaces(),
   });
 
-  const backend = await createBackend({ tables: Model.tables, functions, adapters });
+  const backend = await createBackend({
+    tables: Model.tables,
+    views: Model.views,
+    functions,
+    adapters,
+  });
   return { backend, functions, store, appDid: options.appDid, repos };
 }
 
@@ -194,6 +199,11 @@ export async function createPostgres(options: PostgresOptions): Promise<Instance
     auth: options.auth,
     repos: resolverFor(options, options.appRepo, options.personal),
   });
-  const backend = await createBackend({ tables: Model.tables, functions, adapters });
+  const backend = await createBackend({
+    tables: Model.tables,
+    views: Model.views,
+    functions,
+    adapters,
+  });
   return { backend, functions, store: adapters.store, appDid: options.appDid };
 }

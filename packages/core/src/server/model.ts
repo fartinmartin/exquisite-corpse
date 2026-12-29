@@ -1,6 +1,17 @@
 export * as Model from "./model.js";
 
-import { defineApp, defineTable, v, type Row } from "@loom-sdk/app";
+import {
+  defineApp,
+  defineTable,
+  defineView,
+  field,
+  strongRefLexicon,
+  v,
+  type Did,
+  type Row,
+} from "@loom-sdk/app";
+import { Collections } from "./collections.js";
+import { Records } from "./records.js";
 
 /**
  * The index (D3). `sections`, `corpses` and `likes` mirror repo records and
@@ -100,6 +111,60 @@ export const artists = defineTable("artists", {
   did: v.did().server(),
   seenAt: v.string().server(),
 });
+
+const strongRef = () => field(v.object({ uri: v.string(), cid: v.string() }));
+
+/**
+ * How `ctx.records` turns a record the app publishes into its index row. Row ids
+ * are the record keys, as the import and the rebuild write them.
+ */
+export const views = {
+  likes: defineView({
+    collection: Collections.LIKE_COLLECTION,
+    table: "likes",
+    row: { subject: strongRef(), createdAt: v.string() },
+    map: (body, record) => ({
+      did: record.did as Did,
+      rkey: record.rkey,
+      uri: record.uri,
+      cid: record.cid,
+      subjectUri: body.subject.uri,
+      subjectCid: body.subject.cid,
+      createdAt: body.createdAt,
+    }),
+    key: (record) => record.rkey,
+    lexicon: Records.RECORD_LEXICONS[Collections.LIKE_COLLECTION],
+    lexicons: [strongRefLexicon],
+  }),
+  corpses: defineView({
+    collection: Collections.CORPSE_COLLECTION,
+    table: "corpses",
+    row: {
+      top: strongRef(),
+      mid: strongRef(),
+      bot: strongRef(),
+      title: v.string(),
+      createdAt: v.string(),
+    },
+    map: (body, record) => ({
+      did: record.did as Did,
+      rkey: record.rkey,
+      uri: record.uri,
+      cid: record.cid,
+      title: body.title,
+      createdAt: body.createdAt,
+      topUri: body.top.uri,
+      topCid: body.top.cid,
+      midUri: body.mid.uri,
+      midCid: body.mid.cid,
+      botUri: body.bot.uri,
+      botCid: body.bot.cid,
+    }),
+    key: (record) => record.rkey,
+    lexicon: Records.RECORD_LEXICONS[Collections.CORPSE_COLLECTION],
+    lexicons: [strongRefLexicon],
+  }),
+};
 
 export const app = defineApp({
   sections,

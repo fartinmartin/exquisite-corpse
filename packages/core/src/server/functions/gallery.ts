@@ -77,40 +77,16 @@ export function gallery(options: Options, now: () => string) {
       botCid: v.string(),
     },
     handler: async (ctx, input): Promise<CorpseIndex> => {
-      const actor = await ctx.auth.requireActor();
-      const rkey = nextTid();
-      const createdAt = now();
-      const record = Records.corpseRecord({
-        top: { uri: input.topUri, cid: input.topCid },
-        mid: { uri: input.midUri, cid: input.midCid },
-        bot: { uri: input.botUri, cid: input.botCid },
-        title: input.title,
-        createdAt,
-      });
-      const published = await ctx.atproto.publish({
-        kind: "repo",
-        repo: actor.did,
-        collection: Collections.CORPSE_COLLECTION,
-        rkey,
-        record,
-        lexicon: Records.RECORD_LEXICONS[Collections.CORPSE_COLLECTION],
-      });
-
-      const row = await ctx.db.corpses.insert({
-        id: asId<"corpses">(rkey),
-        did: actor.did,
-        rkey,
-        uri: published.uri,
-        cid: requireCid(published),
-        title: input.title,
-        createdAt,
-        topUri: input.topUri,
-        topCid: input.topCid,
-        midUri: input.midUri,
-        midCid: input.midCid,
-        botUri: input.botUri,
-        botCid: input.botCid,
-      });
+      const { row } = await ctx.records.create(
+        "corpses",
+        Records.corpseRecord({
+          top: { uri: input.topUri, cid: input.topCid },
+          mid: { uri: input.midUri, cid: input.midCid },
+          bot: { uri: input.botUri, cid: input.botCid },
+          title: input.title,
+          createdAt: now(),
+        }),
+      );
 
       return toCorpse(row, NO_STATE);
     },
