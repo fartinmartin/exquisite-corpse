@@ -43,10 +43,8 @@ pnpm --filter @ecc/lexicons test
 ```
 
 The test validates `generated/*.json` with loom's lexicon validator, then
-validates sample records built from a fixture drawing. Until L7 ships an npm
-alpha, it loads loom from the linked checkout's built `@loom-sdk/atproto`
-package (`../loom/packages/atproto/dist/repo/index.js`); set
-`ECC_LOOM_ATPROTO` to point elsewhere.
+validates sample records built from a fixture drawing. The validator comes from
+`@loom-sdk/app/lexicons`, a dev dependency.
 
 ## Standard Schema
 

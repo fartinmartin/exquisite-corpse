@@ -15,11 +15,11 @@ only for the Phase 8 import.
   `toSection(row, state)`).
 - `src/server/functions/` — the Loom handlers for gallery, likes, moderation, repo rebuild and legacy import. `index.ts` assembles the handler map; its keys are used by Loom to call handlers.
 - `src/server/client.ts` — `Client.create(backend, { appDid })` exposes `Sections`, `Corpses`, `Likes`, `Admin` and `Import`.
-- `src/server/backend.ts` — `Backend.createMemory`, a memory store with one
+- `src/server/backend.ts` — `Backend.createMemory`, loom's `memoryAdapters` with one
   actor-bound repo per DID (the server holds the app's repo; it takes the OAuth
   `auth` and a `personal` resolver so a signed-in artist writes to their own
   PDS), and `Backend.createPostgres` (`postgresAdapters` over one shared
-  `createPoolDatabase`; real repos required). `chooseStore(env)` and
+  `createPoolDatabase`; real repos required; returns `publishing`, the queue and repos the flush function drains). `chooseStore(env)` and
   `databaseUrl(env)` decide between them. `tests/postgres.test.ts` runs the core
   flows on PGlite, a real Postgres engine in process (loom's own approach).
 - `src/server/oauth.ts` — `OAuth.create` (loom's `atprotoOAuth`; Postgres, sqlite or memory
@@ -78,7 +78,7 @@ people's repos and are never touched by an admin action.
 
 Rebuilding only writes the record-derived tables, so the app-only tables survive a wipe of those (see Layout).
 
-`@loom-sdk/app` is pinned in `packages/core/package.json`. `pnpm run loom:local` is for experiments only and is reverted with `pnpm run loom:npm`.
+`@loom-sdk/app` is pinned in `packages/core/package.json`; import from it or its subpaths only. `pnpm run loom:local` is for experiments only and is reverted with `pnpm run loom:npm`.
 
 ## Commands
 

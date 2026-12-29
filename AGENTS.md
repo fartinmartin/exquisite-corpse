@@ -15,7 +15,7 @@ Apps consume, packages provide.
 | `packages/firestore`  | `@ecc/firestore`  | Firestore domains, kept only for the Phase 8 import. The app no longer imports it. Server-only.           |
 | `packages/scripts`    | `@ecc/scripts`    | One-off tooling (import, integrity, fixtures). Run manually, never in a deploy.                           |
 
-`@loom-sdk/*` comes from npm, pinned in `packages/core/package.json`. The `loom-alpha.6` branch is written for the unreleased loom after `0.1.0-alpha.5`: until it is published, it builds only with `LOOM_LOCAL` set, and the pins move to the new version when it is. A linked install fails `vite build` (SvelteKit takes loom's `http/dist/transport/http/remote.js` for a remote functions module), so build the app from packed tarballs or a published version. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `core` → app (the app's `build` script does this).
+`@loom-sdk/app` comes from npm, pinned in `packages/core/package.json`. Import from it or a subpath (`/adapters`, `/lexicons`, `/repo`, `/testing`, `/types`), never from the split `@loom-sdk/*` packages. The `loom-alpha.6` branch is written for the unreleased loom after `0.1.0-alpha.5`: until it is published, it builds only with `LOOM_LOCAL` set, and the pins move to the new version when it is. In a linked install, `@ecc/core`'s declarations name `@loom-sdk/core`, which the app cannot resolve, so model tables and views are silently `any` there; type the app against packed tarballs or a published version before trusting a green check. See [`docs/plans/loom-alpha.6.md`](docs/plans/loom-alpha.6.md) before deploying. Packages ship compiled JS (`dist/`), so build order matters: `lexicons` → `core` → app (the app's `build` script does this).
 
 ## Commands
 
@@ -43,7 +43,7 @@ pnpm run loom:local   # link every @loom-sdk/* to ../../loom (the sibling loom c
 pnpm run loom:npm     # back to the npm versions
 ```
 
-`.pnpmfile.cjs` does the rewrite when `LOOM_LOCAL` is set. A local install rewrites `pnpm-lock.yaml`; restore it (`git checkout pnpm-lock.yaml`) before committing. Anything loom is missing is a loom ask, not an app workaround; see `docs/plans/loom-backend.md`.
+`.pnpmfile.cjs` does the rewrite when `LOOM_LOCAL` is set. Keep it exported while working linked: pnpm reinstalls before `run` and `exec` when it sees a change, and without the variable that puts the npm packages back. A local install rewrites `pnpm-lock.yaml`; restore it (`git checkout pnpm-lock.yaml`) before committing. Anything loom is missing is a loom ask, not an app workaround; see `docs/plans/loom-backend.md`.
 
 ## Secrets
 
