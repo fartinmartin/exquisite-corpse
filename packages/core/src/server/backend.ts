@@ -10,6 +10,7 @@ import {
   createMemorySpaces,
   createMemoryStore,
   createPoolDatabase,
+  denyAuth,
   postgresAdapters,
   serverAdapters,
   serviceRepoResolver,
@@ -30,7 +31,7 @@ export interface Options {
   readonly now?: () => number;
   readonly random?: () => number;
   /**
-   * Who a request is. Defaults to "always the app". The app passes the OAuth
+   * Who a request is. Defaults to nobody (`denyAuth`). The app passes the OAuth
    * adapter (`atprotoOAuth`), so a session cookie authenticates a signed-in
    * artist. The app account is a service actor and never goes through this.
    */
@@ -75,8 +76,10 @@ export interface PostgresOptions extends Options {
   readonly db: PoolDatabase;
   /** Required: a Postgres index over memory repos would publish nowhere. */
   readonly appRepo: Atproto;
-  readonly personal: RepoResolver;
-  readonly auth: Auth;
+  /** Absent for a process that only writes the app's repo (the import). */
+  readonly personal?: RepoResolver;
+  /** Absent: nobody signs in. */
+  readonly auth?: Auth;
 }
 
 /**
@@ -129,10 +132,14 @@ export function chooseStore(
 }
 
 /** The service-repo resolver (L1): the app's repo is a credential the server holds. */
-function resolverFor(options: Options, appRepo: Atproto, personal: RepoResolver): RepoResolver {
+function resolverFor(
+  options: Options,
+  appRepo: Atproto,
+  personal: RepoResolver | undefined,
+): RepoResolver {
   return serviceRepoResolver({
     services: new Map([[options.appDid as Did, appRepo]]),
-    personal,
+    ...(personal === undefined ? {} : { personal }),
   });
 }
 
@@ -171,7 +178,7 @@ export async function createMemory(options: MemoryOptions): Promise<Memory> {
   const functions = Functions.create(options);
   const adapters = await serverAdapters({
     store,
-    auth: options.auth ?? { authenticate: async () => ({ did: options.appDid as Did }) },
+    auth: options.auth ?? denyAuth(),
     repos: resolver,
     groups: createMemoryGroups({}),
     spaces: createMemorySpaces(),
@@ -196,7 +203,7 @@ export async function createPostgres(options: PostgresOptions): Promise<Instance
   const functions = Functions.create(options);
   const adapters = await postgresAdapters({
     db: options.db,
-    auth: options.auth,
+    auth: options.auth ?? denyAuth(),
     repos: resolverFor(options, options.appRepo, options.personal),
   });
   const backend = await createBackend({

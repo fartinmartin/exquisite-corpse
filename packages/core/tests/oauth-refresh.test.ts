@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { actorFromCookies, postgresOAuthStores } from "@loom-sdk/app";
+import { postgresOAuthStores } from "@loom-sdk/app";
 import { context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {
@@ -12,7 +12,7 @@ import {
 import { expect, it } from "vite-plus/test";
 import { Backend, Client, Collections, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { openPglite } from "./support/pglite.js";
-import { VIVARIUM_URL, approve, createAccount, vivariumFetch, xrpc } from "./support/vivarium.js";
+import { VIVARIUM_URL, approve, createAccount, network, xrpc } from "./support/vivarium.js";
 import { drawSection } from "./support/draw.js";
 
 it.skipIf(VIVARIUM_URL === undefined)(
@@ -34,13 +34,14 @@ it.skipIf(VIVARIUM_URL === undefined)(
     const config = {
       ...OAuth.configFromEnv({ ECC_PUBLISH_TELEMETRY: "1" }),
       secret,
-      fetch: vivariumFetch,
+      network,
     };
 
     const id = crypto.randomUUID().slice(0, 8);
     const app = await createAccount(`app${id}`);
     const artist = await createAccount(`artist${id}`);
     const binding = "refresh-test-browser";
+    const loopback = new URL("http://127.0.0.1:5173");
     const first = await openPglite(dir);
     let cookie: string;
     try {
@@ -50,7 +51,7 @@ it.skipIf(VIVARIUM_URL === undefined)(
       const { callback } = await approve(authorize, artist);
       const signedIn = await oauth.callback(callback.searchParams, { binding });
       if (signedIn instanceof Error) throw signedIn;
-      cookie = `${OAuth.SESSION_COOKIE}=${signedIn.sessionId}`;
+      cookie = `${OAuth.browserFlow(undefined).sessionCookieName(loopback)}=${signedIn.sessionId}`;
 
       // Expire the OAuth client's copy of the access token, not the browser session or
       // refresh token. The reopened app must use its normal cookie authentication path.
@@ -73,13 +74,16 @@ it.skipIf(VIVARIUM_URL === undefined)(
     const reopened = await openPglite(dir);
     try {
       const oauth = OAuth.create({ ...config, db: reopened.db });
+      const session = Pds.appPasswordSession({
+        service: VIVARIUM_URL!,
+        identifier: app.handle,
+        password: "vivarium",
+        network,
+      });
       const appRepo = Pds.appRepo({
         service: VIVARIUM_URL!,
-        token: Pds.appPasswordSession({
-          service: VIVARIUM_URL!,
-          identifier: app.handle,
-          password: "vivarium",
-        }),
+        token: () => session.token(),
+        network,
         telemetry: config.telemetry,
       });
       const { backend } = await Backend.createPostgres({
@@ -92,7 +96,7 @@ it.skipIf(VIVARIUM_URL === undefined)(
       const client = Client.create(backend, { appDid: app.did });
       const { section, corpse } = await tracer.startActiveSpan("ecc.draw", async (span) => {
         try {
-          const actor = await actorFromCookies(backend, cookie, { name: OAuth.SESSION_COOKIE });
+          const actor = await OAuth.actorFromCookies(backend, cookie, OAuth.cookies(loopback));
           expect(actor?.did).toBe(artist.did);
           return await drawSection(client, actor!.did, {
             type: "mid",

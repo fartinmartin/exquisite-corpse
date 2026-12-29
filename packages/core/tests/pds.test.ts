@@ -1,4 +1,4 @@
-import { actorFromCookies } from "@loom-sdk/app";
+import { atprotoNetwork } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import {
   Backend,
@@ -14,7 +14,7 @@ import {
   approve,
   createAccount,
   sessionToken,
-  vivariumFetch,
+  network,
   xrpc,
 } from "./support/vivarium.js";
 import { drawSection } from "./support/draw.js";
@@ -36,13 +36,13 @@ describe("the app credential", () => {
           headers: { "content-type": "application/json" },
         },
       );
-    const token = Pds.appPasswordSession({
+    const session = Pds.appPasswordSession({
       service: "https://pds.test",
       identifier: "app.test",
       password: "wrong",
-      fetch: fetchStub,
+      network: atprotoNetwork({ fetch: fetchStub }),
     });
-    const error = await token().catch((cause: unknown) => cause);
+    const error = await session.token().catch((cause: unknown) => cause);
     expect(error).toBeInstanceOf(Pds.RepoRequestError);
     expect(error).toMatchObject({ kind: "xrpc", status: 401, error: "AuthenticationRequired" });
   });
@@ -56,16 +56,16 @@ describe.skipIf(VIVARIUM_URL === undefined)(
       const appAccount = await createAccount(`app${unique()}`);
       const oauth = OAuth.create({
         ...OAuth.loopbackConfig(),
-        development: true,
-        fetch: vivariumFetch,
+        network,
+      });
+      const session = Pds.appPasswordSession({
+        service: VIVARIUM_URL!,
+        identifier: appAccount.handle,
+        password: "vivarium",
       });
       const appRepo = Pds.appRepo({
         service: VIVARIUM_URL!,
-        token: Pds.appPasswordSession({
-          service: VIVARIUM_URL!,
-          identifier: appAccount.handle,
-          password: "vivarium",
-        }),
+        token: () => session.token(),
       });
       const env = await Backend.createMemory({
         appDid: appAccount.did,
@@ -183,9 +183,12 @@ describe.skipIf(VIVARIUM_URL === undefined)(
 
       // 3. a signed-in draw: the section is in the artist's repo, the corpse in the app's
       const { account, sessionId } = await signIn(oauth, "artist");
-      const actor = await actorFromCookies(env.backend, `${OAuth.SESSION_COOKIE}=${sessionId}`, {
-        name: OAuth.SESSION_COOKIE,
-      });
+      const loopback = new URL("http://127.0.0.1:5173");
+      const actor = await OAuth.actorFromCookies(
+        env.backend,
+        `${OAuth.browserFlow(undefined).sessionCookieName(loopback)}=${sessionId}`,
+        OAuth.cookies(loopback),
+      );
       expect(actor?.did).toBe(account.did);
       const own = await drawSection(client, account.did, {
         type: "mid",
@@ -288,7 +291,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         appDid: appAccount.did,
         appRepo,
         pdsFor: identityFor,
-        fetch: vivariumFetch,
+        network,
       });
       expect(again.failed).toEqual([]);
       expect(again.skipped).toEqual([]);
@@ -309,7 +312,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         appRepo,
         pdsFor: identityFor,
         extraDids: [artist.did],
-        fetch: vivariumFetch,
+        network,
       });
       expect(rebuilt.failed).toEqual([]);
       expect(rebuilt.skipped).toEqual([]);
@@ -356,7 +359,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         appDid: appAccount.did,
         appRepo,
         pdsFor: identityFor,
-        fetch: vivariumFetch,
+        network,
       });
       expect(after.failed).toEqual([]);
       expect(after.removed).toContain(gone.section.uri);
@@ -394,7 +397,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
         appDid: appAccount.did,
         appRepo,
         pdsFor: async () => VIVARIUM_URL!,
-        fetch: vivariumFetch,
+        network,
       });
       expect(report.skipped.map((skip) => skip.uri)).toContain(mine.section.uri);
       expect(await client.Sections.detail(mine.section.uri, { includeHidden: true })).toBeNull();

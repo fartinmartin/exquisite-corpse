@@ -1,5 +1,5 @@
 import { query } from "$app/server";
-import { getLoom } from "#lib/server/loom.ts";
+import { getLoom, resolveHandles } from "#lib/server/loom.ts";
 import { sectionView } from "#lib/server/loom-views.ts";
 import { thumbUrl } from "#lib/thumbs.ts";
 
@@ -14,12 +14,14 @@ export const doodles = query(async () => {
     (["top", "mid", "bot"] as const).map((type) => client.Sections.list({ type, limit: 6 })),
   );
 
+  const handles = await resolveHandles([]);
+
   const picked: { id: string; thumb: string }[] = [];
   for (let i = 0; i < 6; i++) {
     for (const list of lists) {
       const item = list.items[i];
       if (item) {
-        const view = sectionView(item);
+        const view = sectionView(item, handles);
         picked.push({ id: view.id, thumb: thumbUrl("sections", view) });
       }
     }

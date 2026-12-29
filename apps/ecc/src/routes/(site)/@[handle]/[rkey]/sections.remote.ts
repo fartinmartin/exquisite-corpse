@@ -2,7 +2,7 @@ import { error } from "@sveltejs/kit";
 import { query } from "$app/server";
 import * as v from "valibot";
 import { Collections } from "@ecc/core/server";
-import { didForHandle, getLoom, warmHandles } from "#lib/server/loom.ts";
+import { didForHandle, getLoom, resolveHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView, sectionWithDrawing } from "#lib/server/loom-views.ts";
 
 const SectionTarget = v.object({ handle: v.string(), rkey: v.string() });
@@ -25,11 +25,11 @@ export const getSection = query(SectionTarget, async ({ handle, rkey }) => {
     client.Sections.moreBy(section),
   ]);
 
-  await warmHandles([section.did, ...more.map((item) => item.did)]);
+  const handles = await resolveHandles([section.did, ...more.map((item) => item.did)]);
   return {
-    section: sectionWithDrawing(section),
+    section: sectionWithDrawing(section, handles),
     featuredIn: featured.map(corpseView),
-    moreBy: more.map(sectionView),
+    moreBy: more.map((item) => sectionView(item, handles)),
   };
 });
 

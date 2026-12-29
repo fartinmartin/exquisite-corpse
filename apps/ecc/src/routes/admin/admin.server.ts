@@ -4,7 +4,7 @@ import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { forgetThumbs } from "#lib/server/thumbs.ts";
-import { getLoom, warmHandles } from "#lib/server/loom.ts";
+import { getLoom, resolveHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView } from "#lib/server/loom-views.ts";
 import type { Corpse, Section } from "#lib/types.ts";
 
@@ -25,8 +25,8 @@ export async function context() {
 export async function allSections(includeHidden = true): Promise<Section[]> {
   const { client } = await getLoom();
   const page = await client.Sections.list({ limit: 1000, includeHidden });
-  await warmHandles(page.items.map((item) => item.did));
-  return page.items.map(sectionView);
+  const handles = await resolveHandles(page.items.map((item) => item.did));
+  return page.items.map((item) => sectionView(item, handles));
 }
 
 export async function allCorpses(includeHidden = true): Promise<Corpse[]> {

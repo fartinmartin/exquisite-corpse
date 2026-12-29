@@ -1,7 +1,7 @@
 // No `#lib` aliases or `$app` imports here: the scheduled flush function
 // (`netlify/functions/flush.ts`) imports this file directly.
 import pg from "pg";
-import { Backend, Client, Fixtures, OAuth, Pds } from "@ecc/core/server";
+import { Backend, Client, Fixtures, OAuth, Pds, atprotoIdentity } from "@ecc/core/server";
 
 export const APP_HANDLE = process.env.ECC_SERVICE_HANDLE ?? "exquisitecorpse.club";
 export const APP_DID = process.env.ECC_SERVICE_DID ?? Backend.DEFAULT_APP_DID;
@@ -19,6 +19,12 @@ export interface AppLoom extends Backend.Instance {
  * it only needs a backend to drain.
  */
 export type BootMode = "serve" | "flush";
+
+/** How every adapter reaches ATProto: the public network, or the box `ECC_PLC_URL` names. */
+const network = OAuth.networkFromEnv(process.env);
+
+/** Cached handle and DID lookups (L9). */
+export const identity = atprotoIdentity({ network });
 
 /**
  * One pool, and one pinned-connection wrapper over it, per function instance
@@ -45,20 +51,21 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
   // With `ECC_SERVICE_PDS` the app's records live on a real PDS (Vivarium
   // locally), written with the server's own credential (L1).
   const service = process.env.ECC_SERVICE_PDS;
-  const appRepo = service
-    ? Pds.appRepo({
-        service,
-        telemetry: config.telemetry,
-        token: Pds.appPasswordSession({
-          service,
-          identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
-          password: process.env.ECC_SERVICE_PASSWORD ?? "",
-          ...(process.env.ECC_PLC_URL
-            ? { fetch: OAuth.vivariumTransport(process.env.ECC_PLC_URL) }
-            : {}),
-        }),
-      })
-    : undefined;
+  let appRepo: ReturnType<typeof Pds.appRepo> | undefined;
+  if (service) {
+    const session = Pds.appPasswordSession({
+      service,
+      identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
+      password: process.env.ECC_SERVICE_PASSWORD ?? "",
+      network,
+    });
+    appRepo = Pds.appRepo({
+      service,
+      network,
+      telemetry: config.telemetry,
+      token: () => session.token(),
+    });
+  }
 
   const keyset = await OAuth.keysetFromEnv(process.env);
   const oauth = OAuth.create({
@@ -94,14 +101,13 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
           client,
           appDid: APP_DID,
           appRepo,
-          pdsFor: (did) => OAuth.pdsOf(identity, did),
+          pdsFor: async (did) =>
+            (await identity.resolvePds?.(did)) ?? new Error("this resolver cannot name a PDS"),
           extraDids: (process.env.ECC_REBUILD_DIDS ?? "")
             .split(",")
             .map((did) => did.trim())
             .filter(Boolean),
-          ...(process.env.ECC_PLC_URL
-            ? { fetch: OAuth.vivariumTransport(process.env.ECC_PLC_URL) }
-            : {}),
+          network,
         });
         console.log(
           `index rebuilt from ${report.sources.length} repos: ${report.sections} sections, ${report.corpses} corpses, ${report.likes} likes` +
@@ -116,13 +122,3 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
   }
   return { ...backend, client, appDid: APP_DID, appHandle: APP_HANDLE, oauth };
 }
-
-export const identity = OAuth.createIdentity({
-  development: !process.env.ECC_OAUTH_CLIENT_ID,
-  ...(process.env.ECC_PLC_URL
-    ? {
-        fetch: OAuth.vivariumTransport(process.env.ECC_PLC_URL),
-        plcDirectoryUrl: process.env.ECC_PLC_URL,
-      }
-    : {}),
-});

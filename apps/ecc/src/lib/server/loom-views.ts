@@ -8,34 +8,36 @@ import type {
 } from "#lib/types.ts";
 import { Collections } from "@ecc/core/server";
 import { TYPES } from "#lib/corpse/types.ts";
-import { APP_DID, handleForDid, warmHandles } from "#lib/server/loom.ts";
+import { APP_DID, resolveHandles, type Handles } from "#lib/server/loom.ts";
 
-function sectionHref(did: string, rkey: string): string {
-  return `/@${handleForDid(did)}/${rkey}`;
+function sectionHref(handle: string, rkey: string): string {
+  return `/@${handle}/${rkey}`;
 }
 
 const rkeyOf = Collections.rkeyOf;
 
-export function sectionView(section: SectionIndex): Section {
+export function sectionView(section: SectionIndex, handles: Handles): Section {
+  // The DID works wherever a handle does (D9).
+  const handle = handles.get(section.did) ?? section.did;
   return {
     id: section.rkey,
     type: section.type,
     title: section.title,
     artist: section.artist ?? "",
-    ...(section.did === APP_DID ? {} : { handle: handleForDid(section.did) }),
+    ...(section.did === APP_DID ? {} : { handle }),
     date: section.createdAt,
     likes: section.likes ?? section.legacyLikes ?? 0,
     cid: section.cid,
     did: section.did,
     uri: section.uri,
-    href: sectionHref(section.did, section.rkey),
+    href: sectionHref(handle, section.rkey),
     featuredIn: [],
     hidden: section.hidden,
   };
 }
 
-export function sectionWithDrawing(section: SectionIndex): SectionWithDrawing {
-  return { ...sectionView(section), drawing: section.drawing };
+export function sectionWithDrawing(section: SectionIndex, handles: Handles): SectionWithDrawing {
+  return { ...sectionView(section, handles), drawing: section.drawing };
 }
 
 /** A corpse for listings. Panel keys come only from the detail shape. */
@@ -60,7 +62,7 @@ export function corpseView(corpse: CorpseIndex): Corpse {
   };
 }
 
-export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections {
+export function corpseWithSections(corpse: CorpseWithPanels, handles: Handles): CorpseWithSections {
   const panels: CorpseWithSections["panels"] = {};
   const takenBack: SectionType[] = [];
   for (const type of TYPES) {
@@ -68,7 +70,7 @@ export function corpseWithSections(corpse: CorpseWithPanels): CorpseWithSections
     // A strongRef pins one version: a changed record is shown as taken back,
     // not as its new drawing (D4, pending the owner's default decision).
     if (panel.state === "present" && panel.section !== undefined) {
-      panels[type] = sectionWithDrawing(panel.section);
+      panels[type] = sectionWithDrawing(panel.section, handles);
     } else {
       takenBack.push(type);
     }
@@ -99,9 +101,9 @@ function panelRkey(panel: CorpseWithPanels["panels"][SectionType]): string {
   return panel.state === "missing" ? "" : (panel.section?.rkey ?? rkeyOf(panel.ref.uri));
 }
 
-/** Links to a section's artist go to `/@handle`, so resolve the handles first. */
-export async function warmPanels(corpse: CorpseWithPanels): Promise<void> {
-  await warmHandles(
+/** The handles of a corpse's artists, whose sections link to `/@handle`. */
+export function panelHandles(corpse: CorpseWithPanels): Promise<Handles> {
+  return resolveHandles(
     Object.values(corpse.panels).flatMap((panel) => (panel.section ? [panel.section.did] : [])),
   );
 }

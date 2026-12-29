@@ -3,7 +3,7 @@ import { command, query } from "$app/server";
 import * as v from "valibot";
 import { Collections } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
-import { corpseWithSections, warmPanels } from "#lib/server/loom-views.ts";
+import { corpseWithSections, panelHandles } from "#lib/server/loom-views.ts";
 
 /** Public corpse page data, by rkey (corpses always live in the app repo). */
 export const getCorpse = query(v.string(), async (rkey) => {
@@ -12,8 +12,7 @@ export const getCorpse = query(v.string(), async (rkey) => {
     Collections.uri(appDid, Collections.CORPSE_COLLECTION, rkey),
   );
   if (corpse === null) error(404, "corpse not found");
-  await warmPanels(corpse);
-  return corpseWithSections(corpse);
+  return corpseWithSections(corpse, await panelHandles(corpse));
 });
 
 /**

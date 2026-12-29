@@ -72,7 +72,7 @@ describe("/oauth-client-metadata.json in production mode", () => {
 
   it("asks for exactly the scopes the app requires", () => {
     expect(metadata.scope).toBe(
-      "atproto repo:club.exquisitecorpse.section repo:club.exquisitecorpse.like blob:application/json",
+      "atproto repo:club.exquisitecorpse.like repo:club.exquisitecorpse.section blob:application/json",
     );
     expect(metadata.scope).toBe(OAuth.OAUTH_SCOPE);
   });
@@ -171,14 +171,12 @@ describe("ECC_OAUTH_PRIVATE_KEY", () => {
 });
 
 describe("session lifetime", () => {
-  it("is 14 days public and 180 days confidential", () => {
-    expect(OAuth.PUBLIC_SESSION_MS).toBe(14 * 24 * 60 * 60 * 1000);
-    expect(OAuth.CONFIDENTIAL_SESSION_MS).toBe(180 * 24 * 60 * 60 * 1000);
-    expect(OAuth.sessionLifetimeMs(false)).toBe(OAuth.PUBLIC_SESSION_MS);
-    expect(OAuth.sessionLifetimeMs(true)).toBe(OAuth.CONFIDENTIAL_SESSION_MS);
-    expect(OAuth.sessionLifetimeMsFromEnv({})).toBe(OAuth.PUBLIC_SESSION_MS);
-    expect(OAuth.sessionLifetimeMsFromEnv({ ECC_OAUTH_PRIVATE_KEY: "{}" })).toBe(
-      OAuth.CONFIDENTIAL_SESSION_MS,
-    );
+  const DAY = 24 * 60 * 60;
+
+  it("is 14 days public and 180 days confidential", async () => {
+    expect(OAuth.create(OAuth.configFromEnv(PRODUCTION)).sessionMaxAge).toBe(14 * DAY);
+    const keyset = await OAuth.keysetFromEnv({ ECC_OAUTH_PRIVATE_KEY: privateJwk() });
+    const confidential = OAuth.create({ ...OAuth.configFromEnv(PRODUCTION), keyset });
+    expect(confidential.sessionMaxAge).toBe(180 * DAY);
   });
 });

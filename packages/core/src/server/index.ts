@@ -6,4 +6,4 @@ export * as Fixtures from "./fixtures.js";
 export * as OAuth from "./oauth.js";
 export * as Pds from "./pds.js";
 export * as Records from "./records.js";
-export { createGuestSessions } from "@loom-sdk/app";
+export { atprotoIdentity, createGuestSessions, type Did, type Identity } from "@loom-sdk/app";
