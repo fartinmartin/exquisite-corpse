@@ -6,13 +6,16 @@ import { createGuestSessions } from "@ecc/core/server";
 export const enabled =
   dev && process.env.ECC_FIXTURES === "1" && process.env.ECC_GUEST_SESSION_FIXTURE === "1";
 
-const name = "ecc_guest_session";
+// Loom names the cookie `<cookiePrefix>_guest` and does not tell us, so this repeats it.
+const name = "ecc_guest";
 const maxAgeSeconds = 3600;
 const configuredSecret = process.env.ECC_GUEST_SESSION_SECRET;
 const guests = enabled
   ? createGuestSessions({
-      name,
-      scope: "ecc:fixture",
+      cookiePrefix: "ecc",
+      // the fixture is for `vite dev` over http, so no `__Host-` name
+      secure: false,
+      audience: "ecc:fixture",
       secret: configuredSecret ? Buffer.from(configuredSecret, "base64") : randomBytes(32),
       maxAgeSeconds,
     })
