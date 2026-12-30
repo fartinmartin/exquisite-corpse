@@ -121,7 +121,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: env.repos.get(APP)!,
+      appRepo: env.repos.of(APP),
       pdsFor: async () => PDS,
       network: atprotoNetwork({ fetch: fakePds(env) }),
     });
@@ -156,7 +156,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     await sourceClient.Admin.hide(ADMIN, { collection: "sections", uri: section.uri });
 
     // a new index whose app-only table already has the state (restored from a backup, say)
-    const fresh = await Backend.createMemory({ appDid: APP, appRepo: source.repos.get(APP)! });
+    const fresh = await Backend.createMemory({ appDid: APP, appRepo: source.repos.of(APP) });
     await fresh.store.transaction(async (tx) => {
       await tx.put("itemState", {
         id: section.uri,
@@ -170,7 +170,7 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: source.repos.get(APP)!,
+      appRepo: source.repos.of(APP),
       pdsFor: async () => PDS,
       network: atprotoNetwork({ fetch: fakePds(source) }),
     });

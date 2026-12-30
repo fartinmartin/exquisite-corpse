@@ -1,8 +1,6 @@
 import { Backend, Client, Pds } from "@ecc/core/server";
-import type { Did } from "@loom-sdk/app";
-import { createMemoryRepo, type MemoryRepo } from "@loom-sdk/app/adapters";
-import { assertValidRecordWrite } from "@loom-sdk/app/lexicons";
-import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
+import { memoryRepos, type Did } from "@loom-sdk/app";
+import type { MemoryRepo } from "@loom-sdk/app/adapters";
 import { APP } from "./archive.js";
 
 /** The club repo on a memory PDS, which lets a test count and refuse publishes. */
@@ -17,11 +15,7 @@ export interface ClubRepo {
 }
 
 export function clubRepo(): ClubRepo {
-  const repo = createMemoryRepo(APP as Did, {
-    cid: cidForRecord,
-    blobCid: cidForBlob,
-    validateRecord: assertValidRecordWrite,
-  });
+  const repo = memoryRepos().of(APP as Did);
   const club: ClubRepo = {
     repo,
     attempts: { publishes: 0 },

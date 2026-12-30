@@ -42,11 +42,11 @@ describe("draws", () => {
     expect(corpse).not.toBeNull();
     expect(corpse!.did).toBe(APP);
 
-    const appRepoNames = repoNames(repos.get(APP));
+    const appRepoNames = repoNames(repos.of(APP));
     expect(appRepoNames).toContain(section.uri);
     expect(appRepoNames).toContain(corpse!.uri);
 
-    const records = repos.get(APP)!.records;
+    const records = repos.of(APP).records;
     const record = records.find((entry) => entry.uri === section.uri)!.record as {
       type: string;
       drawing: { mimeType: string };
@@ -66,9 +66,9 @@ describe("draws", () => {
 
     expect(section.did).toBe(ARTIST);
     expect(corpse!.did).toBe(APP);
-    expect(repoNames(repos.get(ARTIST))).toContain(section.uri);
-    expect(repoNames(repos.get(ARTIST))).not.toContain(corpse!.uri);
-    expect(repoNames(repos.get(APP))).toContain(corpse!.uri);
+    expect(repoNames(repos.of(ARTIST))).toContain(section.uri);
+    expect(repoNames(repos.of(ARTIST))).not.toContain(corpse!.uri);
+    expect(repoNames(repos.of(APP))).toContain(corpse!.uri);
   });
 });
 
@@ -146,7 +146,7 @@ describe("siblings", () => {
 describe("validation", () => {
   it("refuses a record its lexicon would reject, before anything is written", async () => {
     const { client, repos } = await setup();
-    const before = repos.get(APP)!.records.length;
+    const before = repos.of(APP).records.length;
     await expect(
       drawSection(client, APP, {
         type: "top",
@@ -155,7 +155,7 @@ describe("validation", () => {
         drawingJson: drawing("top"),
       }),
     ).rejects.toThrow(/title/);
-    expect(repos.get(APP)!.records.length).toBe(before);
+    expect(repos.of(APP).records.length).toBe(before);
   });
 });
 
@@ -169,7 +169,7 @@ describe("drawing size", () => {
       color: "#231f20",
       size: 5,
     }));
-    const before = repos.get(APP)!.blobs.length;
+    const before = repos.of(APP).blobs.length;
     await expect(
       client.Sections.tryDraw(APP, {
         type: "top",
@@ -178,7 +178,7 @@ describe("drawing size", () => {
         drawingJson: JSON.stringify(big),
       }),
     ).resolves.toBeInstanceOf(Client.DrawingTooLargeError);
-    expect(repos.get(APP)!.blobs.length).toBe(before);
+    expect(repos.of(APP).blobs.length).toBe(before);
     await expect(
       drawSection(client, APP, {
         type: "top",
@@ -279,7 +279,7 @@ describe("record keys and CIDs", () => {
     const like = await client.Likes.toggle(ARTIST, first.section.uri, first.section.cid);
     expect(like.liked).toBe(true);
 
-    const records = [...repos.get(APP)!.records, ...repos.get(ARTIST)!.records];
+    const records = [...repos.of(APP).records, ...repos.of(ARTIST).records];
     for (const entry of records) {
       expect(entry.uri.split("/").at(-1)).toMatch(/^[234567abcdefghij][234567a-z]{12}$/);
       expect(entry.cid).toBe(await cidForRecord(entry.record));
@@ -332,7 +332,7 @@ describe("moderation", () => {
 
     const removed = await client.Admin.remove(ADMIN, "sections", drawn.section.uri);
     expect(removed).toBe(true);
-    expect(repoNames(repos.get(ARTIST))).toContain(drawn.section.uri);
+    expect(repoNames(repos.of(ARTIST))).toContain(drawn.section.uri);
     expect(await client.Sections.detail(drawn.section.uri, { includeHidden: true })).toBeNull();
 
     const guest = await drawSection(client, APP, {
@@ -341,9 +341,9 @@ describe("moderation", () => {
       artist: "anon-b",
       drawingJson: drawing("bot"),
     });
-    expect(repoNames(repos.get(APP))).toContain(guest.section.uri);
+    expect(repoNames(repos.of(APP))).toContain(guest.section.uri);
     await client.Admin.remove(ADMIN, "sections", guest.section.uri);
-    expect(repoNames(repos.get(APP))).not.toContain(guest.section.uri);
+    expect(repoNames(repos.of(APP))).not.toContain(guest.section.uri);
   });
 });
 
@@ -409,13 +409,13 @@ describe("likes", () => {
     const liked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
     expect(liked.liked).toBe(true);
     expect(
-      repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like")),
+      repoNames(repos.of(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like")),
     ).toBe(true);
 
     const unliked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
     expect(unliked.liked).toBe(false);
     expect(
-      repoNames(repos.get(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like")),
+      repoNames(repos.of(ARTIST)).some((uri) => uri.includes("club.exquisitecorpse.like")),
     ).toBe(false);
   });
 
@@ -434,7 +434,7 @@ describe("likes", () => {
     const unliked = await client.Likes.toggle(ARTIST, section.uri, section.cid);
     expect(unliked.liked).toBe(false);
     expect((await client.Likes.state(section.uri, ARTIST)).liked).toBe(false);
-    expect(repoNames(repos.get(ARTIST)).some((uri) => uri.includes("exquisitecorpse.like"))).toBe(
+    expect(repoNames(repos.of(ARTIST)).some((uri) => uri.includes("exquisitecorpse.like"))).toBe(
       false,
     );
   });

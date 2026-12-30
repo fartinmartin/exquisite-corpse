@@ -54,30 +54,24 @@ describe.skipIf(VIVARIUM_URL === undefined)(
   () => {
     async function setup() {
       const appAccount = await createAccount(`app${unique()}`);
-      const oauth = OAuth.create({
-        ...OAuth.loopbackConfig(),
-        network,
-      });
-      const session = Pds.appPasswordSession({
+      const signer = OAuth.create({ url: "http://127.0.0.1:5173", network });
+      const appRepo = Pds.appRepo({
         service: VIVARIUM_URL!,
         identifier: appAccount.handle,
         password: "vivarium",
-      });
-      const appRepo = Pds.appRepo({
-        service: VIVARIUM_URL!,
-        token: () => session.token(),
+        network: network!,
       });
       const env = await Backend.createMemory({
         appDid: appAccount.did,
-        auth: oauth,
-        personal: OAuth.personalRepos(oauth),
+        auth: signer,
+        personal: signer.repos,
         appRepo,
       });
       const client = Client.create(env.backend, { appDid: appAccount.did });
-      return { appAccount, oauth, appRepo, env, client };
+      return { appAccount, signer, oauth: signer.oauth, appRepo, env, client };
     }
 
-    async function signIn(oauth: ReturnType<typeof OAuth.create>, label: string) {
+    async function signIn(oauth: OAuth.Instance["oauth"], label: string) {
       const account = await createAccount(`${label}${unique()}`);
       const url = await oauth.authorize(account.handle, { binding: BINDING });
       if (url instanceof Error) throw url;
@@ -129,7 +123,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
     }
 
     it("publishes the lexicons, a guest draw and a signed-in draw, likes, hide and delete", async () => {
-      const { appAccount, oauth, appRepo, env, client } = await setup();
+      const { appAccount, signer, oauth, appRepo, client } = await setup();
 
       // 1. the lexicons are records in the app repo
       const lexicons = await Pds.publishLexicons(appRepo, appAccount.did);
@@ -183,12 +177,7 @@ describe.skipIf(VIVARIUM_URL === undefined)(
 
       // 3. a signed-in draw: the section is in the artist's repo, the corpse in the app's
       const { account, sessionId } = await signIn(oauth, "artist");
-      const loopback = new URL("http://127.0.0.1:5173");
-      const actor = await OAuth.actorFromCookies(
-        env.backend,
-        `${OAuth.browserFlow(undefined).sessionCookieName(loopback)}=${sessionId}`,
-        OAuth.cookies(loopback),
-      );
+      const actor = await signer.actor(`ecc_session=${sessionId}`);
       expect(actor?.did).toBe(account.did);
       const own = await drawSection(client, account.did, {
         type: "mid",

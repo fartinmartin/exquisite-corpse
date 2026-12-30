@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { createPoolDatabase, type PostgresPool } from "@loom-sdk/app";
+import { createPoolDatabase, type PostgresPool } from "@loom-sdk/app/node";
 
 /**
  * A real Postgres engine (PGlite: Postgres compiled to WASM, in process, no

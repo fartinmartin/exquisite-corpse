@@ -1,3 +1,4 @@
+import { atprotoNetwork } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, Pds, Records } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
@@ -36,7 +37,7 @@ describe("import mutations", () => {
     expect(await client.Sections.list({ includeHidden: true })).toMatchObject({
       items: [{ rkey: "legacyA", artist: "Gus", legacyLikes: 4 }],
     });
-    expect(repos.get(APP)!.records.filter((record) => record.uri === first.uri)).toHaveLength(1);
+    expect(repos.of(APP).records.filter((record) => record.uri === first.uri)).toHaveLength(1);
   });
 
   it("computes the CID the repo answers with", async () => {
@@ -95,9 +96,9 @@ describe("import mutations", () => {
     const report = await Pds.rebuildIndex({
       client: fresh.client,
       appDid: APP,
-      appRepo: repos.get(APP)!,
+      appRepo: repos.of(APP),
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds({ repos }),
+      network: atprotoNetwork({ fetch: fakePds({ repos }) }),
     });
     expect(report).toMatchObject({ sections: 1, failed: [] });
     expect(await fresh.client.Sections.detail(section.uri, { includeHidden: true })).toEqual(
@@ -126,9 +127,9 @@ describe("import mutations", () => {
     const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: repos.get(APP)!,
+      appRepo: repos.of(APP),
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds({ repos }),
+      network: atprotoNetwork({ fetch: fakePds({ repos }) }),
     });
     expect(report).toMatchObject({ sections: 1, corpses: 1, skipped: [], failed: [] });
     expect(await client.Sections.detail(section.uri, { includeHidden: true })).toEqual(before);

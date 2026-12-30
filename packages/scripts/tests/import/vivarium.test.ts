@@ -1,4 +1,3 @@
-import { appPasswordSession } from "@loom-sdk/app";
 import { attachVivarium, vivariumUrl } from "@loom-sdk/app/testing";
 import { Backend, Client, Pds } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -21,17 +20,17 @@ describe.skipIf(URL_ === undefined)("the import against a real PDS (Vivarium)", 
   it("writes, re-runs unchanged, and verifies over XRPC", async () => {
     const box = await attachVivarium(URL_!);
     const account = await box.createAccount(`imp${Date.now().toString(36).slice(-6)}`);
-    const session = appPasswordSession({
+    const appRepo = Pds.appRepo({
       service: URL_!,
       identifier: account.handle,
       password: "vivarium",
+      network: box.network,
     });
-    Config.assertSession(await session.did(), account.did);
-    const token = () => session.token();
+    Config.assertSession(await appRepo.did(), account.did);
 
     const env = await Backend.createMemory({
       appDid: account.did,
-      appRepo: Pds.appRepo({ service: URL_!, token }),
+      appRepo,
     });
     const client = Client.create(env.backend, { appDid: account.did });
     const run = (options: Partial<Migrate.Options> = {}) =>

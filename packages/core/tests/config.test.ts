@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
-import { OAuthConfigError } from "@loom-sdk/app";
+import { OAuthConfigError } from "@loom-sdk/app/node";
 import { Backend, OAuth } from "../src/server/index.js";
 
 const SITE = "https://exquisitecorpse.club";
@@ -61,13 +61,23 @@ describe("which store the server runs on", () => {
 });
 
 describe("/oauth-client-metadata.json in production mode", () => {
-  const { metadata } = OAuth.create(OAuth.configFromEnv(PRODUCTION));
+  const metadata = OAuth.create(OAuth.configFromEnv(PRODUCTION)).metadata as {
+    client_id: string;
+    redirect_uris: string[];
+    [field: string]: unknown;
+  };
 
   it("names itself and the callback by the URLs the routes serve", () => {
     expect(metadata.client_id).toBe(PRODUCTION.ECC_OAUTH_CLIENT_ID);
     expect(new URL(metadata.client_id).pathname).toBe("/oauth-client-metadata.json");
     expect(metadata.redirect_uris).toEqual([PRODUCTION.ECC_OAUTH_REDIRECT_URI]);
     expect(new URL(metadata.redirect_uris[0]!).pathname).toBe("/oauth/callback");
+  });
+
+  it("is the loopback client atproto allows when the URLs are unset", () => {
+    expect(OAuth.create(OAuth.configFromEnv({ PORT: "5175" })).metadata.client_id).toBe(
+      `http://localhost?${new URLSearchParams({ redirect_uri: "http://127.0.0.1:5175/oauth/callback", scope: OAuth.OAUTH_SCOPE })}`,
+    );
   });
 
   it("asks for exactly the scopes the app requires", () => {
@@ -88,7 +98,7 @@ describe("/oauth-client-metadata.json in production mode", () => {
   });
 
   it("is not the loopback client", () => {
-    const local = OAuth.create(OAuth.configFromEnv({})).metadata;
+    const local = OAuth.create(OAuth.configFromEnv({})).metadata as { client_id: string };
     expect(local.client_id.startsWith("http://localhost")).toBe(true);
     expect(metadata.client_id.startsWith("https://")).toBe(true);
   });
@@ -174,9 +184,9 @@ describe("session lifetime", () => {
   const DAY = 24 * 60 * 60;
 
   it("is 14 days public and 180 days confidential", async () => {
-    expect(OAuth.create(OAuth.configFromEnv(PRODUCTION)).sessionMaxAge).toBe(14 * DAY);
+    expect(OAuth.create(OAuth.configFromEnv(PRODUCTION)).oauth.sessionMaxAge).toBe(14 * DAY);
     const keyset = await OAuth.keysetFromEnv({ ECC_OAUTH_PRIVATE_KEY: privateJwk() });
     const confidential = OAuth.create({ ...OAuth.configFromEnv(PRODUCTION), keyset });
-    expect(confidential.sessionMaxAge).toBe(180 * DAY);
+    expect(confidential.oauth.sessionMaxAge).toBe(180 * DAY);
   });
 });

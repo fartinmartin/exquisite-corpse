@@ -1,7 +1,5 @@
-import { postgresOAuthStores, type Did, type RepoResolver } from "@loom-sdk/app";
-import { createMemoryRepo, type MemoryRepo } from "@loom-sdk/app/adapters";
-import { assertValidRecordWrite } from "@loom-sdk/app/lexicons";
-import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
+import { atprotoNetwork, memoryRepos } from "@loom-sdk/app";
+import { postgresOAuthStores } from "@loom-sdk/app/node";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
@@ -15,28 +13,6 @@ const ADMIN = "did:plc:adminexquisitecorpse000";
 const drawing = (type: "top" | "mid" | "bot", seed: number) =>
   JSON.stringify(Fixtures.drawing(type, seed));
 
-/** Repos stand in for the PDSs: the index is the part under test, and it is on Postgres. */
-function repos() {
-  const map = new Map<string, MemoryRepo>();
-  const repoFor = (did: string): MemoryRepo => {
-    let repo = map.get(did);
-    if (repo === undefined) {
-      repo = createMemoryRepo(did as Did, {
-        cid: cidForRecord,
-        blobCid: cidForBlob,
-        validateRecord: assertValidRecordWrite,
-      });
-      map.set(did, repo);
-    }
-    return repo;
-  };
-  const personal: RepoResolver = {
-    forActor: (actor) => repoFor(actor.did),
-    forRead: (_actor, repo) => repoFor(repo),
-  };
-  return { map, appRepo: repoFor(APP), personal };
-}
-
 const open: { close(): Promise<void> }[] = [];
 afterEach(async () => {
   for (const database of open.splice(0)) await database.close();
@@ -45,7 +21,8 @@ afterEach(async () => {
 async function setup(database?: Awaited<ReturnType<typeof openPglite>>) {
   const pg = database ?? (await openPglite());
   if (database === undefined) open.push(pg);
-  const stores = repos();
+  // Repos stand in for the PDSs: the index is the part under test, and it is on Postgres.
+  const repos = memoryRepos();
   const oauth = OAuth.create({
     ...OAuth.configFromEnv({}),
     db: pg.db,
@@ -55,15 +32,15 @@ async function setup(database?: Awaited<ReturnType<typeof openPglite>>) {
     appDid: APP,
     db: pg.db,
     auth: oauth,
-    personal: stores.personal,
-    appRepo: stores.appRepo,
+    personal: repos,
+    appRepo: repos.of(APP),
   });
-  return { pg, stores, oauth, env, client: Client.create(env.backend, { appDid: APP }) };
+  return { pg, repos, oauth, env, client: Client.create(env.backend, { appDid: APP }) };
 }
 
 describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () => {
   it("runs the core flows: guest draw, signed-in draw, like and unlike", async () => {
-    const { client, stores } = await setup();
+    const { client, repos } = await setup();
 
     const guest = await drawSection(client, APP, {
       type: "top",
@@ -82,7 +59,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     });
     expect(signedIn.section.did).toBe(ARTIST);
     expect(signedIn.corpse.did).toBe(APP);
-    expect(stores.map.get(ARTIST)!.records.map((r) => r.uri)).toContain(signedIn.section.uri);
+    expect(repos.of(ARTIST).records.map((r) => r.uri)).toContain(signedIn.section.uri);
     expect(await client.Admin.artists()).toEqual([ARTIST]);
 
     const liked = await client.Likes.toggle(ARTIST, guest.section.uri, guest.section.cid);
@@ -100,7 +77,7 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
   });
 
   it("keeps hidden through a wipe and rebuild of the record tables", async () => {
-    const { client, stores, env } = await setup();
+    const { client, repos, env } = await setup();
     const guest = await drawSection(client, APP, {
       type: "top",
       title: "guest top",
@@ -131,9 +108,9 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: stores.appRepo,
+      appRepo: repos.of(APP),
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds({ repos: stores.map }),
+      network: atprotoNetwork({ fetch: fakePds({ repos }) }),
     });
     expect(report.failed).toEqual([]);
     expect(report.sections).toBe(1);
@@ -183,8 +160,8 @@ describe("the app on Postgres (PGlite: a real Postgres engine, in process)", () 
     const { pg } = await setup();
     // `createOAuth({ db })` used `postgresOAuthStores` on the same wrapper the Store runs on
     const stores = postgresOAuthStores({ db: pg.db, secret: "a test secret, not used anywhere" });
-    await stores.stateStore.set("state-1", { iss: "https://pds.test" } as never);
-    expect(await stores.stateStore.get("state-1")).toMatchObject({ iss: "https://pds.test" });
+    await stores.flows.set("state-1", { iss: "https://pds.test" } as never);
+    expect(await stores.flows.get("state-1")).toMatchObject({ iss: "https://pds.test" });
     // and the index still works on that wrapper afterwards
     const { client } = await setup(pg);
     expect((await client.Sections.list({})).items).toEqual([]);
