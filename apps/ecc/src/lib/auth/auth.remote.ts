@@ -1,7 +1,6 @@
 import * as v from "valibot";
 import { invalid, redirect } from "@sveltejs/kit";
 import { form, getRequestEvent } from "$app/server";
-import { OAuth } from "@ecc/core/server";
 import { getLoom } from "#lib/server/loom.ts";
 import { clearViewerHint } from "./cookies.server.ts";
 import { safeReturn } from "./return-path.ts";
@@ -13,10 +12,10 @@ import { safeReturn } from "./return-path.ts";
  * you out, and it works without JavaScript.
  */
 export const logout = form(v.object({ return: v.optional(v.string()) }), async (data) => {
-  const { cookies, url } = getRequestEvent();
-  const { oauth } = await getLoom();
+  const { cookies } = getRequestEvent();
+  const { signIn } = await getLoom();
   // The browser is signed out whatever happens; a failed revocation is only logged.
-  const failure = await OAuth.browserFlow(oauth).end(cookies, url);
+  const failure = await signIn.end(cookies);
   if (failure) console.warn("sign-out:", failure.message, failure.cause);
   clearViewerHint(cookies);
   redirect(303, safeReturn(data.return));
@@ -32,10 +31,9 @@ export const login = form(
     const handle = data.handle.trim().replace(/^@/, "");
     if (!handle) invalid(issue.handle("enter your handle"));
 
-    const { cookies, url } = getRequestEvent();
-    const { oauth } = await getLoom();
-    const authorization = await OAuth.browserFlow(oauth).begin(cookies, {
-      url,
+    const { cookies } = getRequestEvent();
+    const { signIn } = await getLoom();
+    const authorization = await signIn.begin(cookies, {
       handle,
       returnTo: safeReturn(data.return),
     });

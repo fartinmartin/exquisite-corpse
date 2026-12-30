@@ -4,6 +4,6 @@ import type { RequestHandler } from "./$types";
 
 /** The client metadata atproto servers fetch from `ECC_OAUTH_CLIENT_ID` (production and previews). */
 export const GET: RequestHandler = async () => {
-  const { oauth } = await getLoom();
-  return json(oauth.metadata, { headers: { "cache-control": "public, max-age=300" } });
+  const { signIn } = await getLoom();
+  return json(signIn.metadata, { headers: { "cache-control": "public, max-age=300" } });
 };

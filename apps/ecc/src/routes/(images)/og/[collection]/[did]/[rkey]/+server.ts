@@ -7,7 +7,7 @@ import { renderSource } from "#lib/server/render-source.ts";
 import type { RequestHandler } from "./$types";
 
 /** A 1200×630 link card for a loom record, keyed by collection/did/rkey. */
-export const GET: RequestHandler = async ({ params, url, cookies, request }) => {
+export const GET: RequestHandler = async ({ params, url, cookies }) => {
   const collection =
     params.collection === "sections"
       ? "sections"
@@ -32,7 +32,7 @@ export const GET: RequestHandler = async ({ params, url, cookies, request }) => 
     collection,
     did: params.did,
     rkey: params.rkey,
-    admin: await isAdmin({ cookies, request }),
+    admin: await isAdmin({ cookies }),
   });
   if (source === null) error(404, "not found");
   const { panels, hidden } = source;

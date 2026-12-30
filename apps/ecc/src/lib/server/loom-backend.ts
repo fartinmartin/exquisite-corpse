@@ -10,7 +10,7 @@ export interface AppLoom extends Backend.Instance {
   readonly client: Client.Instance;
   readonly appDid: string;
   readonly appHandle: string;
-  readonly oauth: OAuth.Instance;
+  readonly signIn: OAuth.Instance;
 }
 
 /**
@@ -28,7 +28,7 @@ export const identity = atprotoIdentity({ network });
 
 /**
  * One pool, and one pinned-connection wrapper over it, per function instance
- * (L2): the Store, the outbox and the OAuth stores all share it.
+ * (L2): the Store, the publish queue and the OAuth stores all share it.
  */
 let database: { readonly url: string; readonly db: Backend.PoolDatabase } | undefined;
 
@@ -53,22 +53,17 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
   const service = process.env.ECC_SERVICE_PDS;
   let appRepo: ReturnType<typeof Pds.appRepo> | undefined;
   if (service) {
-    const session = Pds.appPasswordSession({
+    appRepo = Pds.appRepo({
       service,
       identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
       password: process.env.ECC_SERVICE_PASSWORD ?? "",
       network,
-    });
-    appRepo = Pds.appRepo({
-      service,
-      network,
       telemetry: config.telemetry,
-      token: () => session.token(),
     });
   }
 
   const keyset = await OAuth.keysetFromEnv(process.env);
-  const oauth = OAuth.create({
+  const signIn = OAuth.create({
     ...config,
     ...(keyset ? { keyset } : {}),
     ...(db ? { db } : {}),
@@ -78,14 +73,14 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
       ? await Backend.createPostgres({
           appDid: APP_DID,
           db,
-          auth: oauth,
-          personal: OAuth.personalRepos(oauth, config),
+          auth: signIn,
+          personal: signIn.repos,
           appRepo,
         })
       : await Backend.createMemory({
           appDid: APP_DID,
-          auth: oauth,
-          personal: OAuth.personalRepos(oauth, config),
+          auth: signIn,
+          personal: signIn.repos,
           ...(appRepo ? { appRepo } : {}),
         });
   const client = Client.create(backend.backend, { appDid: APP_DID });
@@ -120,5 +115,5 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
       await Fixtures.seed(backend.store, { appDid: APP_DID });
     }
   }
-  return { ...backend, client, appDid: APP_DID, appHandle: APP_HANDLE, oauth };
+  return { ...backend, client, appDid: APP_DID, appHandle: APP_HANDLE, signIn };
 }
