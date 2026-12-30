@@ -1,12 +1,13 @@
 export * as Pds from "./pds.js";
 
 import {
-  atprotoNetwork,
+  appPasswordRepo,
   pdsRepo,
   type Atproto,
   type AtprotoNetwork,
   type Did,
 } from "@loom-sdk/app";
+import { nodeNetwork } from "@loom-sdk/app/node";
 import { assertValidLexiconDoc } from "@loom-sdk/app/lexicons";
 import { blobCid, walkRepos, type PdsOptions } from "@loom-sdk/app/repo";
 import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
@@ -15,16 +16,25 @@ import { Collections } from "./collections.js";
 import { Thrown } from "./thrown.js";
 import { Records } from "./records.js";
 
-/** The app's self-renewing app-password credential, from loom (L15). */
-export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
+export { RepoRequestError } from "@loom-sdk/app";
+export { appPasswordSession } from "@loom-sdk/app/repo";
 
-/** The app's repo on a PDS, written with the server's credential. */
-export function appRepo(
-  options: Pick<PdsOptions, "service" | "network" | "telemetry"> & {
-    readonly token: () => Promise<string>;
-  },
-): Atproto {
-  return pdsRepo(options);
+/** The app's repo on a PDS, signed in with the server's self-renewing app password (L15). */
+export function appRepo(options: Parameters<typeof appPasswordRepo>[0]) {
+  return appPasswordRepo(options);
+}
+
+/** The app's repo for a run without a credential: reads work, every write throws. */
+export function readOnlyRepo(options: {
+  readonly service: string;
+  readonly network: AtprotoNetwork;
+}): Atproto {
+  return pdsRepo({
+    ...options,
+    token: async (): Promise<string> => {
+      throw new Error("this run is read-only: it has no write credential");
+    },
+  });
 }
 
 /**
@@ -115,7 +125,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
     if (service instanceof Error) failed.set(did, service.message);
     // Reads are public: no token, and `network` rather than the global fetch,
     // because the URL comes from the artist's DID document.
-    else sources.push({ did, repo: pdsRepo({ service, network: network ?? atprotoNetwork() }) });
+    else sources.push({ did, repo: pdsRepo({ service, network: network ?? nodeNetwork() }) });
   }
   const repos = new Map(sources.map((source) => [source.did as string, source.repo]));
 
