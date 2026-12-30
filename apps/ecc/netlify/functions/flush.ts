@@ -32,14 +32,13 @@ export default async function flush(): Promise<Response> {
     return Response.json({ flushed: false, reason: "no database configured" });
   }
   pending ??= openBackend("flush");
-  const { backend, publishing } = await pending;
-  if (publishing === undefined) throw new Error("the database backend has no publish queue");
+  const { backend, publishQueue } = await pending;
+  if (publishQueue === undefined) throw new Error("the database backend has no publish queue");
 
   // `undefined` means another process holds the lease. Neither that nor a failed
   // drain may stop the journal below from being recovered.
-  const drain: DrainResult | "busy" | "failed" = await publishing.queue
+  const drain: DrainResult | "busy" | "failed" = await publishQueue
     .drain({
-      repos: publishing.repos,
       passMs: PASS_MS,
       stopTimeoutMs: STOP_TIMEOUT_MS,
       onError: (error, entry) => console.error(`flush: queue write failed (${entry?.id})`, error),
@@ -71,7 +70,7 @@ export default async function flush(): Promise<Response> {
     if (!report.hasMore) break;
   }
   // The counts only: `backend.outbox()` would read every row, delivered ones too.
-  const { pending: waiting, retrying, inflight } = await publishing.queue.status({ limit: 1 });
+  const { pending: waiting, retrying, inflight } = await publishQueue.status({ limit: 1 });
   const outbox = waiting + retrying + inflight;
   console.log(
     `flush: drain ${JSON.stringify(drain)}; ${outbox} outbox entries left; recovered ${recovered.delivered}, ${recovered.failed} failed, ${recovered.remaining} remaining`,

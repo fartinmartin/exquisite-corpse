@@ -158,14 +158,10 @@ export const views = {
   }),
 };
 
+/** `createBackend` reads the views from here; a view left out fails only when `ctx.records` runs. */
 export const app = defineApp({
-  sections,
-  corpses,
-  likes,
-  itemState,
-  auditActions,
-  deletions,
-  artists,
+  tables: { sections, corpses, likes, itemState, auditActions, deletions, artists },
+  views,
 });
 export const tables = app.tables;
 

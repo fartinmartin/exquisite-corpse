@@ -2,22 +2,17 @@ export * as Backend from "./backend.js";
 
 import {
   createBackend,
-  createPoolDatabase,
-  denyAuth,
   memoryAdapters,
-  postgresAdapters,
-  serviceRepoResolver,
+  memoryRepos,
+  serviceRepos,
   type Atproto,
   type Auth,
   type Backend as LoomBackend,
   type Did,
-  type PublishQueue,
   type RepoResolver,
   type Store,
 } from "@loom-sdk/app";
-import { createMemoryRepo, type MemoryRepo } from "@loom-sdk/app/adapters";
-import { assertValidRecordWrite } from "@loom-sdk/app/lexicons";
-import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
+import { createPoolDatabase, postgresAdapters, type PublishQueue } from "@loom-sdk/app/node";
 import { Functions } from "./functions/index.js";
 import { Model } from "./model.js";
 
@@ -27,14 +22,14 @@ export interface Options {
   readonly now?: () => number;
   readonly random?: () => number;
   /**
-   * Who a request is. Defaults to nobody (`denyAuth`). The app passes the OAuth
-   * adapter (`atprotoOAuth`), so a session cookie authenticates a signed-in
+   * Who a request is. Defaults to nobody. The app passes its sign-in
+   * (`OAuth.create`), so a session cookie authenticates a signed-in
    * artist. The app account is a service actor and never goes through this.
    */
   readonly auth?: Auth;
   /**
    * Where every actor but the app writes. Defaults to a memory repo per DID;
-   * the app passes `oauthRepoResolver` so a signed-in artist's section is
+   * the app passes the sign-in's `repos` so a signed-in artist's section is
    * published to their own PDS with their grant. It must not be asked to
    * restore the app DID: the app's repo is routed to the service repo.
    */
@@ -51,15 +46,15 @@ export interface Instance {
   readonly functions: Functions.Instance;
   readonly store: Store;
   readonly appDid: string;
-  /** Postgres only: the publish queue and the repos a drain writes to. */
-  readonly publishing?: { readonly queue: PublishQueue; readonly repos: RepoResolver };
+  /** Postgres only: the queue a drain empties. It remembers the repos it writes to. */
+  readonly publishQueue?: PublishQueue;
 }
 
 export interface Memory extends Instance {
-  readonly repos: Map<string, MemoryRepo>;
+  readonly repos: ReturnType<typeof memoryRepos>;
 }
 
-export { createPoolDatabase, type PostgresPool } from "@loom-sdk/app";
+export { createPoolDatabase, type PostgresPool } from "@loom-sdk/app/node";
 
 /** The pinned-connection database `postgresAdapters` and `postgresOAuthStores` share. */
 export type PoolDatabase = ReturnType<typeof createPoolDatabase>;
@@ -125,13 +120,13 @@ export function chooseStore(
 }
 
 /** The service-repo resolver (L1): the app's repo is a credential the server holds. */
-function resolverFor(
+function reposFor(
   options: Options,
   appRepo: Atproto,
   personal: RepoResolver | undefined,
 ): RepoResolver {
-  return serviceRepoResolver({
-    services: new Map([[options.appDid as Did, appRepo]]),
+  return serviceRepos({
+    services: { [options.appDid as Did]: appRepo },
     ...(personal === undefined ? {} : { personal }),
   });
 }
@@ -142,40 +137,19 @@ function resolverFor(
  * repo other than the acting DID is still refused by loom (L1).
  */
 export async function createMemory(options: Options): Promise<Memory> {
-  const repos = new Map<string, MemoryRepo>();
-
-  const repoFor = (did: string): MemoryRepo => {
-    let repo = repos.get(did);
-    if (repo === undefined) {
-      // The CIDs a real PDS would compute, so strongRefs hold up.
-      repo = createMemoryRepo(did as Did, {
-        cid: cidForRecord,
-        blobCid: cidForBlob,
-        validateRecord: assertValidRecordWrite,
-      });
-      repos.set(did, repo);
-    }
-    return repo;
-  };
-
-  const resolver = resolverFor(
-    options,
-    options.appRepo ?? repoFor(options.appDid),
-    options.personal ?? {
-      forActor: (actor) => repoFor(actor.did),
-      forRead: (_actor, repo) => repoFor(repo),
-    },
-  );
-
+  // Validates records and computes the CIDs a real PDS would, so strongRefs hold up.
+  const repos = memoryRepos();
   const functions = Functions.create(options);
-  const adapters = await memoryAdapters({ auth: options.auth ?? denyAuth(), repos: resolver });
-
-  const backend = await createBackend({
-    tables: Model.tables,
-    views: Model.views,
-    functions,
-    adapters,
+  const adapters = await memoryAdapters({
+    auth: options.auth,
+    repos: reposFor(
+      options,
+      options.appRepo ?? repos.of(options.appDid as Did),
+      options.personal ?? repos,
+    ),
   });
+
+  const backend = await createBackend({ app: Model.app, functions, adapters });
   return { backend, functions, store: adapters.store, appDid: options.appDid, repos };
 }
 
@@ -183,26 +157,21 @@ export async function createMemory(options: Options): Promise<Memory> {
  * The backend on Postgres (L2): the Store and the publish queue on one shared
  * pinned-connection database, so rows and staged effects commit together. The
  * records go to real repos (`appRepo`, `personal`), never to memory. A
- * serverless host drains `publishing.queue` from a scheduled function.
+ * serverless host drains `publishQueue` from a scheduled function.
  */
 export async function createPostgres(options: PostgresOptions): Promise<Instance> {
   const functions = Functions.create(options);
   const adapters = await postgresAdapters({
     db: options.db,
-    auth: options.auth ?? denyAuth(),
-    repos: resolverFor(options, options.appRepo, options.personal),
+    auth: options.auth,
+    repos: reposFor(options, options.appRepo, options.personal),
   });
-  const backend = await createBackend({
-    tables: Model.tables,
-    views: Model.views,
-    functions,
-    adapters,
-  });
+  const backend = await createBackend({ app: Model.app, functions, adapters });
   return {
     backend,
     functions,
     store: adapters.store,
     appDid: options.appDid,
-    publishing: { queue: adapters.publishQueue, repos: adapters.repos },
+    publishQueue: adapters.publishQueue,
   };
 }
