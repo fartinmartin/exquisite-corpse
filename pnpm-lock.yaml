@@ -157,11 +157,8 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0
       '@loom-sdk/app':
-        specifier: 0.1.0-alpha.5
-        version: 0.1.0-alpha.5(effect@4.2.1)(ws@8.23.2)
-      '@loom-sdk/atproto':
-        specifier: 0.1.0-alpha.5
-        version: 0.1.0-alpha.5(effect@4.2.1)
+        specifier: 0.1.0-alpha.6
+        version: 0.1.0-alpha.6(effect@4.2.1)(ws@8.23.2)
       errore:
         specifier: ^0.14.1
         version: 0.14.1
@@ -222,9 +219,9 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0(typescript@6.0.3)
     devDependencies:
-      '@loom-sdk/atproto':
-        specifier: 0.1.0-alpha.5
-        version: 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/app':
+        specifier: 0.1.0-alpha.6
+        version: 0.1.0-alpha.6(effect@4.2.1)(ws@8.23.2)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -247,8 +244,8 @@ importers:
         specifier: workspace:*
         version: link:../lexicons
       '@loom-sdk/app':
-        specifier: 0.1.0-alpha.5
-        version: 0.1.0-alpha.5(effect@4.2.1)(ws@8.23.2)
+        specifier: 0.1.0-alpha.6
+        version: 0.1.0-alpha.6(effect@4.2.1)(ws@8.23.2)
       errore:
         specifier: ^0.14.1
         version: 0.14.1
@@ -265,9 +262,6 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3
-      '@loom-sdk/atproto':
-        specifier: 0.1.0-alpha.5
-        version: 0.1.0-alpha.5(effect@4.2.1)
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.4
@@ -720,30 +714,30 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@loom-sdk/app@0.1.0-alpha.5':
-    resolution: {integrity: sha512-v+qG94twZ/+Fh5HmEGswzbl68A3vmDrKgF1s+8nY0BRGR9es3PYglBR3F+c2gdYK29orcuEPdUPMWjhQZBcCbA==}
+  '@loom-sdk/app@0.1.0-alpha.6':
+    resolution: {integrity: sha512-U2Cyr3uunQWhdh3IN32dq/NgvfK7XBwgmzhaQiNuiuGy1JQwvM0vGLnWik/+2r9SkQiHG4dKHPL6blUi9mFQ3w==}
     engines: {node: ^24.11 || >=26}
     peerDependencies:
       effect: ^4.2.0
 
-  '@loom-sdk/atproto@0.1.0-alpha.5':
-    resolution: {integrity: sha512-lcVml62TeKWiEwxjVwNMMEHMBZ1SReIXAsX+0PJkX1XHtXcbuY96PDClVJdpi2Eg/Be0a+yb48J7lw9VlRZNdg==}
+  '@loom-sdk/atproto@0.1.0-alpha.6':
+    resolution: {integrity: sha512-tptdWZDY0cD9yXg3Y9y6no+wLVjfLOFh82VR4Yrtgc1+uBs0NePt9sjxVpsrS5BLQLhFQekhimqJalXhVeLfpw==}
     engines: {node: ^24.11 || >=26}
 
-  '@loom-sdk/core@0.1.0-alpha.5':
-    resolution: {integrity: sha512-0W+0wDIZhhpUKHbqB/+omTf/aNR0oxNLn6UgFNvoO7TCLgvnOngZf7h5COXb4jBCzqQzI7B4rAG3+LyTLSS5Hw==}
-    engines: {node: ^24.11 || >=26}
-    peerDependencies:
-      effect: ^4.2.0
-
-  '@loom-sdk/effect@0.1.0-alpha.5':
-    resolution: {integrity: sha512-nbADps/PTI/s/Z9Id58EuX34qK3bEy4R9PzewvYz+/8mF7QAh5Z46s18eE9N+d9NS6ll9Wo0K8SzjrV1ydSNoA==}
+  '@loom-sdk/core@0.1.0-alpha.6':
+    resolution: {integrity: sha512-YRm2tyf0MWbb58GmFcjDxwCxP/k3FdqH4pJfcJtY3ipfKnLZSEfhZ0Az5vH9zBwi6Xa9ztNZJ+RT7VrY/2e55A==}
     engines: {node: ^24.11 || >=26}
     peerDependencies:
       effect: ^4.2.0
 
-  '@loom-sdk/http@0.1.0-alpha.5':
-    resolution: {integrity: sha512-tekhrDmaRa084V71tNblx8BWwywLeoJ0BkB+zyrDfLJO51arfiBfKMa1ydEtis81mmI/FdTWk1n8mzQSK633FQ==}
+  '@loom-sdk/effect@0.1.0-alpha.6':
+    resolution: {integrity: sha512-Nt5kkMBCDOOgWGWFlxLIut/W34ppqvEtkyZ9xV1DiNl/zSv4dO4spaXKpBmXm7DjW0+EvUU1OK/5dr7b4sehgQ==}
+    engines: {node: ^24.11 || >=26}
+    peerDependencies:
+      effect: ^4.2.0
+
+  '@loom-sdk/http@0.1.0-alpha.6':
+    resolution: {integrity: sha512-Bml0cZB/wVBjSqrYs0VofWNBuKFX1rwy4UXH6nuIcKet7T5j8Di+5wD+PbES6zDvUOJLG9QiqmU4nSEFErGQyw==}
     engines: {node: ^24.11 || >=26}
     peerDependencies:
       ws: ^8.23.1
@@ -751,24 +745,24 @@ packages:
       ws:
         optional: true
 
-  '@loom-sdk/indexer@0.1.0-alpha.5':
-    resolution: {integrity: sha512-rXv9jjGFamyPDuZxsL6SYUR1NIPtEauKe3Tm5SZOcM/FTSkgrsi0hWyeh4MPAm7ByahUPEdBF6pGOrKcJjbYJw==}
+  '@loom-sdk/indexer@0.1.0-alpha.6':
+    resolution: {integrity: sha512-ipHJ1SRaxRio542pKVeZypYaBHcxnuxYeMPb8nizxflwYDHj6jGFqx+pEB2O9rHEP+JnQOB9IWYAFJACgauLUw==}
     engines: {node: ^24.11 || >=26}
     peerDependencies:
       effect: ^4.2.0
 
-  '@loom-sdk/local-first@0.1.0-alpha.5':
-    resolution: {integrity: sha512-l1DpgI20RgQaZdOE0H/phh4Dqka18MPwmtv6ZeKUP8fFh9IXVy5+EmtCVgrdKEv/Uof5rH/e5Mhaf/evB2M0Mg==}
+  '@loom-sdk/local-first@0.1.0-alpha.6':
+    resolution: {integrity: sha512-Tvh4AYjs3+XhipWILz8sZgYicFeLPScZs9l8TQ+O75vEdEQemklfQPlFk/sDFIJTduEObgho1e5Fh/2MOMyCXQ==}
     engines: {node: ^24.11 || >=26}
 
-  '@loom-sdk/stores@0.1.0-alpha.5':
-    resolution: {integrity: sha512-13YwzSwC70c5CrEieP7itvmBc8Lx1y1q9YMR7hn6Cr1dVoVUlK97o8gYDdABKVzEAJ53dsIkL+R3yuXiD28tww==}
+  '@loom-sdk/stores@0.1.0-alpha.6':
+    resolution: {integrity: sha512-rjXf/1OeqNDWiYnXFGoJhXZqK4Ln18KExYpWAW3jrkVC1uWP49VwGRKorqsiP+GB1ASUgLX0Vu5U6VBRKuXoUg==}
     engines: {node: ^24.11 || >=26}
     peerDependencies:
       effect: ^4.2.0
 
-  '@loom-sdk/workers@0.1.0-alpha.5':
-    resolution: {integrity: sha512-BRDRBHilxh4y/1eKPvQe+IbEK6SQSd/KD8cgvbe24ddyIoIChOz80ei08la/4rctOY+8Dr5RiRRyMzmqNpgeSw==}
+  '@loom-sdk/workers@0.1.0-alpha.6':
+    resolution: {integrity: sha512-8AfTI+swOaWgSS9geLwC0VC7qcBqZnZVx4mmMSRKsSqOQt4WedLzzY70gW+KVI8Cr7sBb4rL+XnJHvE6mjasqw==}
     engines: {node: ^24.11 || >=26}
     peerDependencies:
       effect: ^4.2.0
@@ -3572,23 +3566,23 @@ snapshots:
   '@js-sdsl/ordered-map@4.4.2':
     optional: true
 
-  '@loom-sdk/app@0.1.0-alpha.5(effect@4.2.1)(ws@8.23.2)':
+  '@loom-sdk/app@0.1.0-alpha.6(effect@4.2.1)(ws@8.23.2)':
     dependencies:
-      '@loom-sdk/atproto': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/effect': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/http': 0.1.0-alpha.5(effect@4.2.1)(ws@8.23.2)
-      '@loom-sdk/indexer': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/local-first': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/stores': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/workers': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/atproto': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/effect': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/http': 0.1.0-alpha.6(effect@4.2.1)(ws@8.23.2)
+      '@loom-sdk/indexer': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/local-first': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/stores': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/workers': 0.1.0-alpha.6(effect@4.2.1)
       effect: 4.2.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
       - ws
 
-  '@loom-sdk/atproto@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/atproto@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
       '@atproto-labs/did-resolver': 0.4.0
       '@atproto-labs/handle-resolver': 0.4.12
@@ -3600,65 +3594,65 @@ snapshots:
       '@atproto/lex-schema': 0.4.1
       '@atproto/lex-space': 0.1.0
       '@atproto/lexicon': 0.7.24
+      '@atproto/oauth-client': 0.10.2
       '@atproto/oauth-client-node': 0.5.24
       '@atproto/oauth-scopes': 0.6.0
       '@atproto/syntax': 0.8.0
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
       '@opentelemetry/api': 1.9.1
     transitivePeerDependencies:
       - bufferutil
       - effect
       - utf-8-validate
 
-  '@loom-sdk/core@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/core@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
       '@atproto-labs/fetch-node': 0.6.0
       '@atproto/syntax': 0.8.0
       effect: 4.2.1
 
-  '@loom-sdk/effect@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/effect@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/workers': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/workers': 0.1.0-alpha.6(effect@4.2.1)
       effect: 4.2.1
 
-  '@loom-sdk/http@0.1.0-alpha.5(effect@4.2.1)(ws@8.23.2)':
+  '@loom-sdk/http@0.1.0-alpha.6(effect@4.2.1)(ws@8.23.2)':
     dependencies:
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
       eventsource-parser: 4.1.3
     optionalDependencies:
       ws: 8.23.2
     transitivePeerDependencies:
       - effect
 
-  '@loom-sdk/indexer@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/indexer@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
       '@atproto/lex-data': 0.1.12
       '@atproto/lex-space': 0.1.0
       '@atproto/ws-client': 0.2.4
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/stores': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
       effect: 4.2.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@loom-sdk/local-first@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/local-first@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
       liepoch: 1.0.3
     transitivePeerDependencies:
       - effect
 
-  '@loom-sdk/stores@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/stores@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
       effect: 4.2.1
 
-  '@loom-sdk/workers@0.1.0-alpha.5(effect@4.2.1)':
+  '@loom-sdk/workers@0.1.0-alpha.6(effect@4.2.1)':
     dependencies:
-      '@loom-sdk/core': 0.1.0-alpha.5(effect@4.2.1)
-      '@loom-sdk/stores': 0.1.0-alpha.5(effect@4.2.1)
+      '@loom-sdk/core': 0.1.0-alpha.6(effect@4.2.1)
+      '@loom-sdk/stores': 0.1.0-alpha.6(effect@4.2.1)
       '@opentelemetry/api': 1.9.1
       effect: 4.2.1
 

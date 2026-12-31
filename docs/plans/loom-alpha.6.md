@@ -1,12 +1,10 @@
 # Deploying on loom alpha.6
 
-**Status (2026-12-30):** moved to the second-pass alpha.6 API (`createSignIn`, `/node` entries, `createBackend({ app })`) and verified against packed tarballs of the unpublished loom: build, `vp check`, `check`, `test` including the Vivarium suites, the sign-in smoke test, and `flush.ts` against PGlite over a socket. Nothing is pushed or deployed and no hosted database has been looked at.
+**Status (2026-12-31):** on the published `0.1.0-alpha.6`: `pnpm build`, `pnpm ready` and the tests with Vivarium pass. The sign-in smoke test and `flush.ts` against PGlite over a socket were last run on 2026-12-30 against packed tarballs. Nothing is pushed or deployed and no hosted database has been looked at.
 
 ## Resume here
 
-Publish loom alpha.6. Move the `@loom-sdk/app` pins in `packages/core`, `packages/scripts` and `packages/lexicons` to `0.1.0-alpha.6`, add `0.1.0-alpha.6` to the `minimumReleaseAgeExclude` lines in `pnpm-workspace.yaml`, and refresh `pnpm-lock.yaml`. Then run `pnpm ready` and the check below before the first deploy. Until then the pins still say alpha.5, which this code does not compile against.
-
-To check before publishing, test a copy of the repo with `file:` overrides for all ten `@loom-sdk/*` tarballs in `pnpm-workspace.yaml`. A `LOOM_LOCAL` install makes model types `any` and hides errors.
+The pins and lockfile are on `0.1.0-alpha.6`. Build before `pnpm ready` (`pnpm build && pnpm ready`): `ready` type-checks before it builds, so a `dist` left from an older version fails it. Run the check below before the first deploy.
 
 ## Before deploying: the old outbox must be empty
 
