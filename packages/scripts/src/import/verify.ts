@@ -1,7 +1,7 @@
 export * as Verify from "./verify.js";
 
 import { LegacyBlob } from "@ecc/lexicons";
-import { type Client, Collections } from "@ecc/core/server";
+import { type Client, Collections, Thrown } from "@ecc/core/server";
 import type { Archive } from "../archive.js";
 import { Plan } from "./plan.js";
 import { Run } from "./run.js";
@@ -99,7 +99,7 @@ const blobLink = (blob: unknown): string | undefined => {
   return (blob as { ref?: { $link?: string } } | undefined)?.ref?.$link;
 };
 
-const preview = (items: readonly string[], limit = 5): string =>
+const preview = (items: readonly string[], { limit = 5 }: { limit?: number } = {}): string =>
   items.length === 0
     ? ""
     : ` (${items.slice(0, limit).join(", ")}${items.length > limit ? `, … ${items.length - limit} more` : ""})`;
@@ -109,7 +109,7 @@ const rkeyOf = (uri: string) => uri.split("/").at(-1) ?? uri;
 export async function verify(deps: Deps, options: Options): Promise<Report> {
   const { appDid } = deps;
   const checks: Check[] = [];
-  const check = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
+  const check = (item: Check) => checks.push(item);
 
   const plan = await Plan.build(options.archive, {
     appDid,
@@ -143,35 +143,35 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
   // ------------------------------------------------------------------ counts
   const missing = (expected: readonly string[], have: ReadonlyMap<string, unknown>) =>
     expected.filter((uri) => !have.has(uri)).map(rkeyOf);
-  check(
-    "sections in the index",
-    missing(sectionUris, snapshot.sections).length === 0,
-    `${sectionUris.length - missing(sectionUris, snapshot.sections).length} of ${sectionUris.length} expected${preview(missing(sectionUris, snapshot.sections))}`,
-  );
-  check(
-    "sections in the repo",
-    missing(sectionUris, repoCid).length === 0,
-    `${sectionUris.length - missing(sectionUris, repoCid).length} of ${sectionUris.length} expected${preview(missing(sectionUris, repoCid))}`,
-  );
-  check(
-    "corpses in the index",
-    missing(corpseUris, snapshot.corpses).length === 0,
-    `${corpseUris.length - missing(corpseUris, snapshot.corpses).length} of ${corpseUris.length} expected${preview(missing(corpseUris, snapshot.corpses))}`,
-  );
-  check(
-    "corpses in the repo",
-    missing(corpseUris, repoCid).length === 0,
-    `${corpseUris.length - missing(corpseUris, repoCid).length} of ${corpseUris.length} expected${preview(missing(corpseUris, repoCid))}`,
-  );
+  check({
+    name: "sections in the index",
+    ok: missing(sectionUris, snapshot.sections).length === 0,
+    detail: `${sectionUris.length - missing(sectionUris, snapshot.sections).length} of ${sectionUris.length} expected${preview(missing(sectionUris, snapshot.sections))}`,
+  });
+  check({
+    name: "sections in the repo",
+    ok: missing(sectionUris, repoCid).length === 0,
+    detail: `${sectionUris.length - missing(sectionUris, repoCid).length} of ${sectionUris.length} expected${preview(missing(sectionUris, repoCid))}`,
+  });
+  check({
+    name: "corpses in the index",
+    ok: missing(corpseUris, snapshot.corpses).length === 0,
+    detail: `${corpseUris.length - missing(corpseUris, snapshot.corpses).length} of ${corpseUris.length} expected${preview(missing(corpseUris, snapshot.corpses))}`,
+  });
+  check({
+    name: "corpses in the repo",
+    ok: missing(corpseUris, repoCid).length === 0,
+    detail: `${corpseUris.length - missing(corpseUris, repoCid).length} of ${corpseUris.length} expected${preview(missing(corpseUris, repoCid))}`,
+  });
   const drift = [...sectionUris, ...corpseUris].filter((uri) => {
     const indexed = snapshot.sections.get(uri) ?? snapshot.corpses.get(uri);
     return indexed !== undefined && repoCid.has(uri) && repoCid.get(uri) !== indexed;
   });
-  check(
-    "the index and the repo agree on every CID",
-    drift.length === 0,
-    `${drift.length} differ${preview(drift.map(rkeyOf))}`,
-  );
+  check({
+    name: "the index and the repo agree on every CID",
+    ok: drift.length === 0,
+    detail: `${drift.length} differ${preview(drift.map(rkeyOf))}`,
+  });
 
   // --------------------------------------------------- likes, hidden, audit
   const expectedState = new Map<string, { hidden: boolean; legacyLikes: number }>();
@@ -188,26 +188,26 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
     (sum, uri) => sum + (snapshot.states.get(uri)?.legacyLikes ?? 0),
     0,
   );
-  check(
-    "legacy likes",
-    likeMismatch.length === 0,
-    `${indexedLikes} in the index, ${expectedLikes} in the archive${preview(likeMismatch)}`,
-  );
+  check({
+    name: "legacy likes",
+    ok: likeMismatch.length === 0,
+    detail: `${indexedLikes} in the index, ${expectedLikes} in the archive${preview(likeMismatch)}`,
+  });
   const hiddenMismatch = [...expectedState]
     .filter(([uri, state]) => (snapshot.states.get(uri)?.hidden ?? false) !== state.hidden)
     .map(([uri]) => rkeyOf(uri));
-  check(
-    "hidden flags",
-    hiddenMismatch.length === 0,
-    `${[...expectedState.values()].filter((state) => state.hidden).length} hidden in the archive${preview(hiddenMismatch)}`,
-  );
+  check({
+    name: "hidden flags",
+    ok: hiddenMismatch.length === 0,
+    detail: `${[...expectedState.values()].filter((state) => state.hidden).length} hidden in the archive${preview(hiddenMismatch)}`,
+  });
   if (!plan.partial) {
     const auditMissing = plan.audit.filter((entry) => !snapshot.audit.has(entry.input.id));
-    check(
-      "audit log",
-      auditMissing.length === 0,
-      `${plan.audit.length - auditMissing.length} of ${plan.audit.length} entries${preview(auditMissing.map((entry) => entry.id))}`,
-    );
+    check({
+      name: "audit log",
+      ok: auditMissing.length === 0,
+      detail: `${plan.audit.length - auditMissing.length} of ${plan.audit.length} entries${preview(auditMissing.map((entry) => entry.id))}`,
+    });
   }
 
   // ------------------------------------------------------------- the sample
@@ -232,7 +232,7 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
       if (record === undefined) problems.push("the record is not in the repo");
       else if (pick.kind === "section") {
         const expected = sections.get(pick.uri)!;
-        const row = await deps.client.Sections.detail(pick.uri, true);
+        const row = await deps.client.Sections.detail(pick.uri, { includeHidden: true });
         const value = record.value as {
           title?: string;
           artist?: string;
@@ -261,7 +261,7 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
           problems.push("the index CID is not the record's");
       } else {
         const expected = expectedCorpses.get(pick.uri)!;
-        const row = await deps.client.Corpses.detail(pick.uri, true);
+        const row = await deps.client.Corpses.detail(pick.uri, { includeHidden: true });
         if (row === null) problems.push("no index row");
         const value = record.value as Record<string, { uri: string; cid: string } | string>;
         const tombstoned = new Set(expected.tombstones.map((tombstone) => tombstone.type));
@@ -284,13 +284,14 @@ export async function verify(deps: Deps, options: Options): Promise<Report> {
           problems.push("the index CID is not the record's");
       }
     } catch (error) {
-      problems.push(error instanceof Error ? error.message : String(error));
+      problems.push(Thrown.message(error));
     }
-    check(
-      `round trip ${pick.kind} ${rkeyOf(pick.uri)}`,
-      problems.length === 0,
-      problems.length === 0 ? "record, blob, refs and index row agree" : problems.join("; "),
-    );
+    check({
+      name: `round trip ${pick.kind} ${rkeyOf(pick.uri)}`,
+      ok: problems.length === 0,
+      detail:
+        problems.length === 0 ? "record, blob, refs and index row agree" : problems.join("; "),
+    });
   }
 
   const wanted = new Set([...sectionUris, ...corpseUris]);

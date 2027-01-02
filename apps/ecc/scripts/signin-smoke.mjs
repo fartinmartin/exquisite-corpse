@@ -28,7 +28,7 @@ const BASE = process.env.SMOKE_BASE ?? "http://127.0.0.1:5173";
 const ADMIN_DID = process.env.SMOKE_ADMIN_DID,
   ADMIN_HANDLE = process.env.SMOKE_ADMIN_HANDLE;
 const guestFixture = process.env.ECC_GUEST_SESSION_FIXTURE === "1";
-const GUEST_SESSION = "ecc_guest_session";
+const GUEST_SESSION = "ecc_guest";
 if (!ADMIN_DID || !ADMIN_HANDLE)
   throw new Error("set SMOKE_ADMIN_DID and SMOKE_ADMIN_HANDLE (the account in ECC_ADMIN_DIDS)");
 const created = await (

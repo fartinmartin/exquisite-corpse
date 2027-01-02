@@ -8,16 +8,22 @@
   let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
   const LINKS = [
-    { href: "/admin", label: "overview" },
-    { href: "/admin/browse", label: "browse" },
-    { href: "/admin/activity", label: "activity" },
-    { href: "/admin/health", label: "data check" },
+    { href: "/admin", label: "overview", hint: "where the site is, and what is in it" },
+    {
+      href: "/admin/browse",
+      label: "browse",
+      hint: "every section and corpse: hide, delete, make corpses",
+    },
+    { href: "/admin/activity", label: "activity", hint: "what has been done here, and undo" },
+    { href: "/admin/health", label: "data check", hint: "corpses that lost a section" },
   ];
 
   function current(href: string) {
     if (href === "/admin") return page.url.pathname === "/admin";
     return page.url.pathname.startsWith(href);
   }
+
+  const here = $derived(LINKS.find((link) => current(link.href)));
 </script>
 
 <div class="admin-shell">
@@ -40,20 +46,29 @@
       <Access signedInAs={data.signedInAs} />
     </main>
   {:else}
-    <div class="body">
-      <aside>
-        <nav aria-label="admin">
-          {#each LINKS as link (link.href)}
-            <a href={link.href} aria-current={current(link.href) ? "page" : undefined}
-              >{link.label}</a
-            >
-          {/each}
-        </nav>
-      </aside>
+    <div class="desk">
+      <!-- the one sheet: pages inside it are sections of it, separated by space, never sheets on a sheet -->
+      <div class="ledger paper">
+        <aside>
+          <nav aria-label="admin">
+            {#each LINKS as link (link.href)}
+              <a href={link.href} aria-current={current(link.href) ? "page" : undefined}
+                >{link.label}</a
+              >
+            {/each}
+          </nav>
+        </aside>
 
-      <main>
-        {@render children()}
-      </main>
+        <main>
+          {#if here}
+            <div class="title">
+              <h1>{here.label}</h1>
+              <p class="mono hint">{here.hint}</p>
+            </div>
+          {/if}
+          {@render children()}
+        </main>
+      </div>
     </div>
   {/if}
 </div>
@@ -61,6 +76,18 @@
 <style>
   .admin-shell {
     --gutter: max(clamp(20px, 4vw, 32px), min(4vw, 48px));
+    /*
+     * One 4px scale for all admin spacing. Inside a control: xs. Between related
+     * items: sm and md. Between groups in a section: lg and xl. Around a section
+     * and the sheet: 2xl and 3xl. Nothing else.
+     */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 24px;
+    --space-2xl: 32px;
+    --space-3xl: 48px;
     display: flex;
     flex-direction: column;
     min-height: 100svh;
@@ -70,8 +97,8 @@
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 12px;
-    padding: 22px var(--gutter) 0;
+    gap: var(--space-md);
+    padding: var(--space-xl) var(--gutter) 0;
     position: relative;
     z-index: 1;
   }
@@ -97,7 +124,7 @@
     margin-left: auto;
     display: flex;
     align-items: baseline;
-    gap: 18px;
+    gap: var(--space-lg);
     font-family: var(--mono);
     font-size: 0.8125rem;
   }
@@ -110,63 +137,84 @@
     cursor: pointer;
   }
 
-  .body {
+  /* one sheet that runs to the bottom of the screen: the sidebar is its binding, not floating words */
+  .desk {
     flex: 1;
-    display: grid;
-    grid-template-columns: 160px minmax(0, 1fr);
-    align-content: start;
-    gap: 28px;
+    display: flex;
     width: 100%;
     max-width: 1240px;
     margin-inline: auto;
-    padding: 26px var(--gutter) 80px;
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
     position: relative;
     z-index: 1;
   }
 
+  .ledger {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
   aside {
-    position: sticky;
-    top: 20px;
-    align-self: start;
+    background: color-mix(in srgb, var(--sky) 45%, var(--paper));
+    padding: var(--space-xl) 0;
   }
 
   aside nav {
+    position: sticky;
+    top: var(--space-xl);
     display: flex;
     flex-direction: column;
-    gap: 2px;
   }
 
-  /* navigation is a rail, not a filter chip: a rule, not an underline */
+  /* whole rows, so the target is easy to hit; here is a tint and weight, not a stripe */
   aside a {
-    padding: 5px 0 5px 10px;
+    padding: var(--space-sm) var(--space-lg);
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--ink-soft);
     text-decoration: none;
-    border-left: 1.5px solid transparent;
     transition:
       color var(--duration-fast),
-      border-color var(--duration-fast);
+      background-color var(--duration-fast);
   }
 
   aside a:hover {
     color: var(--ink);
+    background: rgba(0, 100, 255, 0.05);
   }
 
   aside a[aria-current="page"] {
     color: var(--blue);
-    border-color: var(--blue);
+    font-weight: 600;
+    background: var(--sky);
   }
 
   aside a:focus-visible {
     outline: 2px dashed var(--blue);
-    outline-offset: 2px;
+    outline-offset: -4px;
   }
 
-  main {
+  .ledger main {
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: var(--space-xl);
+    padding: var(--space-xl) var(--space-2xl) var(--space-3xl);
+  }
+
+  .title h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  .hint {
+    margin: var(--space-xs) 0 0;
+    font-size: 0.75rem;
+    color: var(--ink-soft);
   }
 
   .login-main {
@@ -174,36 +222,41 @@
     width: 100%;
     max-width: 1120px;
     margin-inline: auto;
-    padding: 26px var(--gutter) 80px;
+    padding: var(--space-xl) var(--gutter) var(--space-3xl);
   }
 
   @media (max-width: 800px) {
-    .body {
-      grid-template-columns: 1fr;
-      gap: 12px;
-      padding-top: 16px;
+    .desk {
+      padding-top: var(--space-lg);
+      padding-inline: var(--space-md);
     }
 
+    .ledger {
+      grid-template-columns: 1fr;
+      align-content: start;
+    }
+
+    /* the rail becomes a tab strip across the top of the sheet */
     aside {
-      position: static;
+      padding: 0;
     }
 
     aside nav {
+      position: static;
       flex-direction: row;
-      gap: 16px;
       overflow-x: auto;
-      padding-bottom: 2px;
     }
 
     aside a {
-      padding: 4px 1px;
-      border-left: 0;
-      border-bottom: 1.5px solid transparent;
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 var(--space-lg);
       white-space: nowrap;
     }
 
-    aside a[aria-current="page"] {
-      border-color: var(--blue);
+    .ledger main {
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
     }
   }
 </style>

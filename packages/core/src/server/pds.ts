@@ -1,27 +1,40 @@
 export * as Pds from "./pds.js";
 
 import {
-  assertValidLexiconDoc,
+  appPasswordRepo,
   pdsRepo,
-  walkRepos,
   type Atproto,
+  type AtprotoNetwork,
   type Did,
-  type PdsOptions,
 } from "@loom-sdk/app";
+import { nodeNetwork } from "@loom-sdk/app/node";
+import { assertValidLexiconDoc } from "@loom-sdk/app/lexicons";
+import { blobCid, walkRepos, type PdsOptions } from "@loom-sdk/app/repo";
+import { MAX_DRAWING_BYTES } from "@ecc/lexicons";
 import type { Client } from "./client.js";
 import { Collections } from "./collections.js";
+import { Thrown } from "./thrown.js";
 import { Records } from "./records.js";
 
-/** The app's self-renewing app-password credential, from loom (L15). */
-export { RepoRequestError, appPasswordSession } from "@loom-sdk/app";
+export { RepoRequestError } from "@loom-sdk/app";
+export { appPasswordSession } from "@loom-sdk/app/repo";
 
-/** The app's repo on a PDS, written with the server's credential. */
-export function appRepo(
-  options: Pick<PdsOptions, "service" | "fetch" | "telemetry"> & {
-    readonly token: () => Promise<string>;
-  },
-): Atproto {
-  return pdsRepo(options);
+/** The app's repo on a PDS, signed in with the server's self-renewing app password (L15). */
+export function appRepo(options: Parameters<typeof appPasswordRepo>[0]) {
+  return appPasswordRepo(options);
+}
+
+/** The app's repo for a run without a credential: reads work, every write throws. */
+export function readOnlyRepo(options: {
+  readonly service: string;
+  readonly network: AtprotoNetwork;
+}): Atproto {
+  return pdsRepo({
+    ...options,
+    token: async (): Promise<string> => {
+      throw new Error("this run is read-only: it has no write credential");
+    },
+  });
 }
 
 /**
@@ -54,12 +67,13 @@ export interface RebuildOptions {
   readonly client: Client.Instance;
   readonly appDid: string;
   /** The app's repo (a read is public; the app credential works too). */
-  readonly appRepo: Pick<Atproto, "list">;
-  /** The PDS a DID's repo lives on (from its DID document); used for artist repos and blobs. */
-  readonly pdsFor: (did: string) => string | Promise<string>;
+  readonly appRepo: Pick<Atproto, "list" | "getBlob">;
+  /** The PDS an artist's repo lives on, from their DID document, or why it is unknown. */
+  readonly pdsFor: (did: Did) => string | Error | Promise<string | Error>;
   /** DIDs besides the app and the index's own roll (`Admin.artists`). */
   readonly extraDids?: readonly string[];
-  readonly fetch?: typeof fetch;
+  /** How the artist repos are read. Absent: the public network over an SSRF-safe fetch. */
+  readonly network?: AtprotoNetwork;
 }
 
 export interface RebuildReport {
@@ -75,23 +89,6 @@ export interface RebuildReport {
   readonly failed: { did: string; error: string }[];
 }
 
-/** A blob ref as a repo's `list` returns it (a CID object) or as JSON (`{ $link }`). */
-interface BlobRef {
-  readonly ref?: { readonly $link?: string } | { toString(): string };
-  readonly mimeType?: string;
-}
-
-function blobLink(blob: BlobRef): string | undefined {
-  const ref = blob.ref;
-  if (ref === undefined || ref === null) return undefined;
-  if ("$link" in ref && typeof ref.$link === "string") return ref.$link;
-  // SDK CIDs supply their own stringifier; a plain object isn't a blob link.
-  const stringify = ref.toString;
-  if (typeof stringify !== "function" || stringify === Object.prototype.toString) return undefined;
-  const text = stringify.call(ref);
-  return text.startsWith("[object") ? undefined : text;
-}
-
 /**
  * Rebuilds the record-derived index from the repos (D3, D13): every
  * `listRecords` page of the app repo and of every known artist repo is
@@ -103,12 +100,12 @@ function blobLink(blob: BlobRef): string | undefined {
  * finished: one unreachable or deactivated repo is reported in `failed` and
  * keeps its rows while the others rebuild.
  *
- * `walkRepos` lists the repos; ECC keeps its own decoding, blob fetching and
- * pruning because its app-only data lives in tables `repoIndex` does not own.
+ * `walkRepos` lists the repos; ECC keeps its own ingest and pruning rather than
+ * `repoIndex` with `materialize`/`reconcile`, which needs the existing index
+ * migrated first (`docs/plans/loom-rebuild-migration.md`).
  */
 export async function rebuildIndex(options: RebuildOptions): Promise<RebuildReport> {
-  const request = options.fetch ?? fetch;
-  const { client } = options;
+  const { client, network } = options;
   const dids = [
     ...new Set([options.appDid, ...(await client.Admin.artists()), ...(options.extraDids ?? [])]),
   ];
@@ -116,29 +113,23 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
   const skipped: RebuildReport["skipped"] = [];
   const removed: string[] = [];
   const failed = new Map<string, string>();
-  const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
   // A DID whose PDS cannot be resolved fails on its own, like any other repo.
-  const sources: { did: Did; repo: Pick<Atproto, "list"> }[] = [];
-  for (const did of dids) {
-    try {
-      sources.push({
-        did: did as Did,
-        repo:
-          did === options.appDid
-            ? options.appRepo
-            : pdsRepo({ service: await options.pdsFor(did), fetch: request }),
-      });
-    } catch (error) {
-      failed.set(did, message(error));
+  const sources: { did: Did; repo: Pick<Atproto, "list" | "getBlob"> }[] = [];
+  for (const did of dids as Did[]) {
+    if (did === options.appDid) {
+      sources.push({ did, repo: options.appRepo });
+      continue;
     }
+    const service = await options.pdsFor(did);
+    if (service instanceof Error) failed.set(did, service.message);
+    // Reads are public: no token, and `network` rather than the global fetch,
+    // because the URL comes from the artist's DID document.
+    else sources.push({ did, repo: pdsRepo({ service, network: network ?? nodeNetwork() }) });
   }
+  const repos = new Map(sources.map((source) => [source.did as string, source.repo]));
 
-  for (const collection of [
-    Collections.SECTION_COLLECTION,
-    Collections.CORPSE_COLLECTION,
-    Collections.LIKE_COLLECTION,
-  ]) {
+  for (const collection of Object.keys(INGEST)) {
     const seen = new Map<string, string[]>();
     const walk = await walkRepos({
       sources,
@@ -149,18 +140,17 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
         seen.set(did, uris);
         try {
           Records.assertValidEccRecord(collection, value);
-          const ingested = await ingest(options, {
-            request,
+          const ingested = await INGEST[collection]!.run(options, {
+            repo: repos.get(did)!,
             did,
-            rkey: uri.split("/").pop() ?? "",
+            rkey: Collections.rkeyOf(uri),
             cid: cid ?? "",
-            collection,
             record: value as Record<string, unknown>,
           });
-          if (ingested) counts[tally(collection)] += 1;
+          if (ingested) counts[INGEST[collection]!.counts] += 1;
           else skipped.push({ uri, reason: "deleted by an admin" });
         } catch (error) {
-          skipped.push({ uri, reason: message(error) });
+          skipped.push({ uri, reason: Thrown.message(error) });
         }
       },
     });
@@ -170,7 +160,7 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
           ...(await client.Admin.pruneUnseen(repo.did, collection, seen.get(repo.did) ?? [])),
         );
       } else if (!failed.has(repo.did)) {
-        failed.set(repo.did, message(repo.error));
+        failed.set(repo.did, Thrown.message(repo.error));
       }
     }
   }
@@ -183,73 +173,60 @@ export async function rebuildIndex(options: RebuildOptions): Promise<RebuildRepo
   };
 }
 
-function tally(collection: string): "sections" | "corpses" | "likes" {
-  return collection === Collections.SECTION_COLLECTION
-    ? "sections"
-    : collection === Collections.CORPSE_COLLECTION
-      ? "corpses"
-      : "likes";
-}
+type IngestInput = {
+  repo: Pick<Atproto, "getBlob">;
+  did: string;
+  rkey: string;
+  cid: string;
+  record: Record<string, unknown>;
+};
 
-async function ingest(
-  options: RebuildOptions,
-  {
-    request,
+async function ingestSection(options: RebuildOptions, input: IngestInput): Promise<boolean> {
+  const { repo, did, rkey, cid, record } = input;
+  const type = String(record.type);
+  if (!Collections.isSectionType(type)) throw new Error(`unknown section type ${type}`);
+  const link = blobCid(record.drawing);
+  if (link === undefined) throw new Error("the section's drawing is not a blob ref");
+  const bytes = await repo.getBlob({ repo: did as Did, cid: link, maxBytes: MAX_DRAWING_BYTES });
+  if (bytes === undefined) throw new Error("the drawing blob is not in the repo");
+  return options.client.Admin.ingestSection({
     did,
     rkey,
     cid,
-    collection,
-    record,
-  }: {
-    request: typeof fetch;
-    did: string;
-    rkey: string;
-    cid: string;
-    collection: string;
-    record: Record<string, unknown>;
-  },
+    type,
+    title: String(record.title),
+    artist: typeof record.artist === "string" ? record.artist : "",
+    drawingJson: new TextDecoder().decode(bytes),
+    createdAt: String(record.createdAt),
+  });
+}
+
+async function ingestCorpse(
+  options: RebuildOptions,
+  { did, rkey, cid, record }: IngestInput,
 ): Promise<boolean> {
-  const { Admin } = options.client;
-  if (collection === Collections.SECTION_COLLECTION) {
-    const type = String(record.type);
-    if (!Collections.isSectionType(type)) throw new Error(`unknown section type ${type}`);
-    const blob = record.drawing as BlobRef;
-    const link = blobLink(blob);
-    if (link === undefined) throw new Error("the section's drawing is not a blob ref");
-    const url = new URL("/xrpc/com.atproto.sync.getBlob", await options.pdsFor(did));
-    url.searchParams.set("did", did);
-    url.searchParams.set("cid", link);
-    const response = await request(url);
-    if (!response.ok) throw new Error(`the drawing blob could not be fetched: ${response.status}`);
-    return Admin.ingestSection({
-      did,
-      rkey,
-      cid,
-      type,
-      title: String(record.title),
-      artist: typeof record.artist === "string" ? record.artist : "",
-      drawingJson: await response.text(),
-      createdAt: String(record.createdAt),
-    });
-  }
-  if (collection === Collections.CORPSE_COLLECTION) {
-    const ref = (key: string) => record[key] as { uri: string; cid: string };
-    return Admin.ingestCorpse({
-      did,
-      rkey,
-      cid,
-      title: String(record.title),
-      createdAt: String(record.createdAt),
-      topUri: ref("top").uri,
-      topCid: ref("top").cid,
-      midUri: ref("mid").uri,
-      midCid: ref("mid").cid,
-      botUri: ref("bot").uri,
-      botCid: ref("bot").cid,
-    });
-  }
+  const ref = (key: string) => record[key] as { uri: string; cid: string };
+  return options.client.Admin.ingestCorpse({
+    did,
+    rkey,
+    cid,
+    title: String(record.title),
+    createdAt: String(record.createdAt),
+    topUri: ref("top").uri,
+    topCid: ref("top").cid,
+    midUri: ref("mid").uri,
+    midCid: ref("mid").cid,
+    botUri: ref("bot").uri,
+    botCid: ref("bot").cid,
+  });
+}
+
+async function ingestLike(
+  options: RebuildOptions,
+  { did, rkey, cid, record }: IngestInput,
+): Promise<boolean> {
   const subject = record.subject as { uri: string; cid: string };
-  await Admin.ingestLike({
+  return options.client.Admin.ingestLike({
     did,
     rkey,
     cid,
@@ -257,5 +234,17 @@ async function ingest(
     subjectCid: subject.cid,
     createdAt: String(record.createdAt),
   });
-  return true;
 }
+
+/** How each record collection is ingested, and which count it adds to. */
+const INGEST: Record<
+  string,
+  {
+    counts: "sections" | "corpses" | "likes";
+    run: (options: RebuildOptions, input: IngestInput) => Promise<boolean>;
+  }
+> = {
+  [Collections.SECTION_COLLECTION]: { counts: "sections", run: ingestSection },
+  [Collections.CORPSE_COLLECTION]: { counts: "corpses", run: ingestCorpse },
+  [Collections.LIKE_COLLECTION]: { counts: "likes", run: ingestLike },
+};

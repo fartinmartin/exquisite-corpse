@@ -21,7 +21,7 @@ export type BackId = (typeof BACKS)[number]["id"];
 /** A stable back for a corpse, so a page looks the same on every load. */
 export function backFor(
   id: string,
-  allowed: readonly BackId[] = BACKS.map((back) => back.id),
+  { allowed = BACKS.map((back) => back.id) }: { allowed?: readonly BackId[] } = {},
 ): BackId {
   return allowed[Math.floor(prng(hash(`back:${id}`))() * allowed.length)] ?? "plain";
 }

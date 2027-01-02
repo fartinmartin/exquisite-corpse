@@ -32,12 +32,12 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
   const cached = version ? await readCached(key) : null;
   if (cached) return image(cached, "image/webp", { ...headers, "x-thumb-source": "blob" });
 
-  const source = await renderSource(
+  const source = await renderSource({
     collection,
-    params.did,
-    params.rkey,
-    await isAdmin({ cookies, url }),
-  );
+    did: params.did,
+    rkey: params.rkey,
+    admin: await isAdmin({ cookies }),
+  });
   if (source === null) error(404, "not found");
   const { panels, hidden } = source;
 

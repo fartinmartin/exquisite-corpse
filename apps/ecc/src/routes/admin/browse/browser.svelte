@@ -24,6 +24,9 @@
   const VISIBILITIES: Visibility[] = ["all", "visible", "hidden"];
   const TYPES: (SectionType | "all")[] = ["all", "top", "mid", "bot"];
   const SORTS: Sort[] = ["newest", "likes"];
+  let barHeight = $state(0);
+  let showKeys = $state(false);
+
   const SHORTCUTS = "j/k move ▪ enter open ▪ x select ▪ h hide/unhide ▪ / search ▪ esc close";
 
   const params = $derived(page.url.searchParams);
@@ -163,7 +166,7 @@
     else selected.add(id);
   }
 
-  async function hideMany(ids: string[], hidden: boolean) {
+  async function hideMany({ ids, hidden }: { ids: string[]; hidden: boolean }) {
     if (ids.length === 0) return;
     busy = true;
     message = null;
@@ -193,13 +196,10 @@
     if (selected.size > 0) {
       const chosen = source.filter((item) => selected.has(item.id));
       const hide = chosen.some((item) => !item.hidden);
-      return hideMany(
-        chosen.map((item) => item.id),
-        hide,
-      );
+      return hideMany({ ids: chosen.map((item) => item.id), hidden: hide });
     }
     const item = shown[focus];
-    if (item) return hideMany([item.id], !item.hidden);
+    if (item) return hideMany({ ids: [item.id], hidden: !item.hidden });
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -265,7 +265,7 @@
 
 <svelte:window {onkeydown} />
 
-<section class="paper workbar">
+<section class="workbar" bind:clientHeight={barHeight}>
   <div class="bar">
     <div class="groups">
       <div class="group">
@@ -279,26 +279,8 @@
         {/each}
       </div>
 
-      <span class="divider"></span>
-
-      <div class="group">
-        {#each VISIBILITIES as option (option)}
-          <Chip
-            label={option}
-            count={option === "all"
-              ? counts.all
-              : option === "visible"
-                ? counts.visible
-                : counts.currentHidden}
-            active={visibility === option}
-            onclick={() => showVisibility(option)}
-          />
-        {/each}
-      </div>
-
-      <span class="divider"></span>
-
-      <div class="group">
+      <div class="group sorts" role="group" aria-label="sort">
+        <span class="mono label">sort</span>
         {#each SORTS as option (option)}
           <Chip label={option} active={sort === option} onclick={() => showSort(option)} />
         {/each}
@@ -315,34 +297,65 @@
   </div>
 
   <div class="searchrow">
-    <input
-      id="admin-search"
-      type="search"
-      placeholder="search title, artist or id (or paste a link)"
-      value={searchText}
-      oninput={(event) => searchFor(event.currentTarget.value)}
-    />
-    {#if searchText}
-      <button class="clear mono" onclick={() => searchFor("")}>clear</button>
-    {/if}
+    <div class="search">
+      <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="6.5" cy="6.5" r="4.5" />
+        <path d="M10 10l4 4" />
+      </svg>
+      <input
+        id="admin-search"
+        class="field"
+        type="search"
+        placeholder="search title, artist or id"
+        title="you can also paste a link to a section or corpse"
+        value={searchText}
+        oninput={(event) => searchFor(event.currentTarget.value)}
+      />
+      {#if searchText}
+        <button class="clear" aria-label="clear search" onclick={() => searchFor("")}>×</button>
+      {/if}
+    </div>
+    <span class="mono shown">{items.length} shown</span>
   </div>
 
-  {#if collection === "sections"}
-    <div class="types">
-      {#each TYPES as option (option)}
+  <div class="refine">
+    <div class="group" role="group" aria-label="visibility">
+      {#each VISIBILITIES as option (option)}
         <Chip
           label={option}
-          count={counts[option]}
-          active={type === option}
-          onclick={() => showType(option)}
+          count={option === "all"
+            ? counts.all
+            : option === "visible"
+              ? counts.visible
+              : counts.currentHidden}
+          active={visibility === option}
+          onclick={() => showVisibility(option)}
         />
       {/each}
     </div>
-  {/if}
 
-  <p class="hint mono">
-    {items.length} shown <span class="keys">▪ {SHORTCUTS}</span>
-  </p>
+    {#if collection === "sections"}
+      <span class="divider"></span>
+      <div class="group" role="group" aria-label="type">
+        {#each TYPES as option (option)}
+          <Chip
+            label={option}
+            count={counts[option]}
+            active={type === option}
+            onclick={() => showType(option)}
+          />
+        {/each}
+      </div>
+    {/if}
+
+    <button class="keys-toggle mono" aria-expanded={showKeys} onclick={() => (showKeys = !showKeys)}
+      >shortcuts</button
+    >
+  </div>
+
+  {#if showKeys}
+    <p class="hint mono">{SHORTCUTS}</p>
+  {/if}
 </section>
 
 <Sheet open={sheet} title="filters" onclose={() => (sheet = false)}>
@@ -406,26 +419,11 @@
   <button class="stamp done" onclick={() => (sheet = false)}>done</button>
 </Sheet>
 
-{#if selected.size > 0}
-  <section class="paper bulk">
-    <div class="row">
-      <strong>{selected.size} selected</strong>
-      <button class="stamp" disabled={busy} onclick={() => hideMany([...selected], true)}
-        >hide</button
-      >
-      <button class="stamp good" disabled={busy} onclick={() => hideMany([...selected], false)}
-        >unhide</button
-      >
-      <button class="stamp" onclick={() => selected.clear()}>clear</button>
-    </div>
-  </section>
-{/if}
-
 {#if message}
-  <p class="paper message" role="status">{message}</p>
+  <p class="message" role="status">{message}</p>
 {/if}
 
-<div class="workspace" data-with-panel={openItem ? "" : undefined}>
+<div class="workspace" style:--bar-h="{barHeight}px" data-with-panel={openItem ? "" : undefined}>
   <div class="grid">
     {#each shown as item, index (item.id)}
       <ItemCard
@@ -441,7 +439,7 @@
         toggle={() => toggleSelect(item.id)}
       />
     {:else}
-      <div class="paper empty">
+      <div class="empty">
         <p class="mono">nothing matches</p>
         <button class="stamp" onclick={clearFilters}>clear filters</button>
       </div>
@@ -469,30 +467,64 @@
   </div>
 {/if}
 
+{#if selected.size > 0}
+  <!-- a tray that floats over the grid, so selecting never shifts what is under it -->
+  <section class="bulk" aria-label="selection">
+    <strong>{selected.size} selected</strong>
+    <button
+      class="stamp"
+      disabled={busy}
+      onclick={() => hideMany({ ids: [...selected], hidden: true })}>hide</button
+    >
+    <button
+      class="stamp good"
+      disabled={busy}
+      onclick={() => hideMany({ ids: [...selected], hidden: false })}>unhide</button
+    >
+    <button class="stamp" onclick={() => selected.clear()}>clear</button>
+  </section>
+{/if}
+
 <style>
+  /* stays in reach while a long grid scrolls under it */
   .workbar {
-    padding: 14px 16px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: var(--space-md) 0;
+    margin-block: calc(var(--space-md) * -1) 0;
+    background: var(--paper);
+    /* a soft edge, not a rule: it only shows once the grid slides under it */
+    box-shadow: 0 10px 8px -10px rgba(35, 31, 32, 0.18);
   }
 
   .bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-md);
   }
 
   .groups {
     display: none;
+    flex: 1;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .sorts .label {
+    margin-right: var(--space-xs);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   .group {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 4px;
+    gap: var(--space-xs);
   }
 
   .divider {
@@ -503,7 +535,7 @@
   }
 
   .filters {
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.75rem;
     cursor: pointer;
   }
@@ -524,35 +556,84 @@
     }
   }
 
+  .refine {
+    display: none;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-xs);
+  }
+
+  @media (min-width: 880px) {
+    .refine {
+      display: flex;
+    }
+  }
+
+  .keys-toggle {
+    margin-left: auto;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .keys-toggle:hover,
+  .keys-toggle[aria-expanded="true"] {
+    color: var(--blue);
+  }
+
+  .shown {
+    flex: none;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+  }
+
   .searchrow {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
-    margin-top: 8px;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
   }
 
-  input[type="search"] {
+  .search {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .search input {
     width: 100%;
-    padding: 6px 0;
-    font: inherit;
-    font-size: 0.9375rem;
-    border-bottom: 1.5px dashed var(--sky-line);
-    transition: border-color var(--duration-fast);
+    padding-inline: 36px 36px;
   }
 
-  input[type="search"]:focus {
-    outline: none;
-    border-color: var(--blue);
+  .search input::-webkit-search-cancel-button {
+    appearance: none;
   }
 
-  input[type="search"]::placeholder {
-    color: var(--ink-soft);
+  .icon {
+    position: absolute;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+
+  .search:focus-within .icon {
+    stroke: var(--blue);
   }
 
   .clear {
-    flex: none;
+    position: absolute;
+    right: 4px;
+    width: 32px;
+    height: 32px;
+    font-size: 1.25rem;
+    line-height: 1;
     color: var(--ink-soft);
-    text-decoration: underline dotted;
     cursor: pointer;
   }
 
@@ -560,39 +641,16 @@
     color: var(--blue);
   }
 
-  .types {
-    display: none;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px;
-    margin-top: 4px;
-  }
-
-  @media (min-width: 880px) {
-    .types {
-      display: flex;
-    }
-  }
-
   .hint {
-    margin: 6px 0 0;
-    opacity: 0.7;
-  }
-
-  .keys {
-    display: none;
-  }
-
-  @media (min-width: 900px) {
-    .keys {
-      display: inline;
-    }
+    margin: var(--space-sm) 0 0;
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
   }
 
   .sheet-group {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-xs);
   }
 
   .sheet-group .label {
@@ -602,35 +660,39 @@
   .sheet-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px 8px;
+    gap: var(--space-xs) var(--space-sm);
   }
 
   .done {
     align-self: flex-start;
-    padding: 4px 14px;
+    padding: var(--space-xs) var(--space-lg);
     font-size: 0.8125rem;
     cursor: pointer;
   }
 
   .bulk {
+    position: sticky;
+    bottom: 16px;
+    z-index: 3;
+    align-self: flex-start;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-  }
-
-  .bulk .row {
-    gap: 12px;
+    gap: var(--space-sm) var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--paper);
+    border: 2px solid var(--light-blue);
+    box-shadow: 2px 2px 0 0 var(--blue);
   }
 
   .bulk strong {
     font-weight: 500;
+    font-size: 0.8125rem;
   }
 
   .message {
     margin: 0;
-    padding: 10px 16px;
+    padding: 0;
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--blue);
@@ -638,7 +700,7 @@
 
   .workspace {
     display: grid;
-    gap: 16px;
+    gap: var(--space-lg);
   }
 
   .workspace[data-with-panel] {
@@ -658,7 +720,7 @@
       z-index: 4;
       max-height: 82svh;
       overflow-y: auto;
-      padding: 24px 12px 12px;
+      padding: var(--space-xl) var(--space-md) var(--space-md);
       background: linear-gradient(to top, var(--sky) 55%, rgba(222, 235, 255, 0));
     }
   }
@@ -666,8 +728,16 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 14px;
+    gap: var(--space-lg);
     align-content: start;
+  }
+
+  /* two to a row on a phone */
+  @media (max-width: 600px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
   }
 
   .empty {
@@ -675,8 +745,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
+    gap: var(--space-lg);
+    padding: var(--space-lg) 0;
   }
 
   .empty p {
@@ -684,7 +754,7 @@
   }
 
   .empty .stamp {
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.75rem;
     cursor: pointer;
   }

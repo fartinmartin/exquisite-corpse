@@ -1,6 +1,6 @@
 export * as Run from "./run.js";
 
-import { type Client, Records } from "@ecc/core/server";
+import { type Client, Records, Thrown } from "@ecc/core/server";
 import { Budget } from "./budget.js";
 import type { Convert } from "./convert.js";
 import { Plan } from "./plan.js";
@@ -227,7 +227,7 @@ export async function run(options: Options): Promise<Report> {
         results.push({ kind, id, outcome: "rate-limited" });
         log(`rate limited at ${kind} ${id}: the PDS refused more writes`);
       } else {
-        const detail = error instanceof Error ? error.message : String(error);
+        const detail = Thrown.message(error);
         results.push({ kind, id, outcome: "failed", detail });
         log(`FAILED ${kind} ${id}: ${detail}`);
       }
@@ -235,8 +235,79 @@ export async function run(options: Options): Promise<Report> {
     }
   };
 
-  const lineFor = (kind: string, id: string, what: string, extra = "") =>
+  const lineFor = ({
+    kind,
+    id,
+    what,
+    extra = "",
+  }: {
+    kind: string;
+    id: string;
+    what: string;
+    extra?: string;
+  }) =>
     `${position()} ${dryRun ? "would " : ""}${kind} ${id} ${what}${extra === "" ? "" : ` ${extra}`}`;
+
+  /**
+   * One section or corpse through the same steps: skip or refresh state when it
+   * already exists, otherwise spend budget and write. Returns false when the run
+   * must stop.
+   */
+  const process = async (item: {
+    kind: "section" | "corpse";
+    id: string;
+    uri: string;
+    decision: Decision;
+    state: Client.ImportItemState;
+    extra: string;
+    cost: number;
+    write: () => Promise<{ cid: string }>;
+    onWritten: (written: { cid: string }) => void;
+    onFailed?: () => void;
+  }): Promise<boolean> => {
+    const { kind, id, decision, extra } = item;
+    if (decision === "skip-existing" || decision === "unchanged") {
+      if (decision === "unchanged" && !sameState(snapshot.states.get(item.uri), item.state)) {
+        if (writer !== undefined) {
+          const done = await attempt(kind, id, () =>
+            writer.state({ uri: item.uri, ...item.state }),
+          );
+          if (done === undefined) return true;
+        }
+        record(
+          { kind, id, outcome: "state-updated" },
+          lineFor({ kind, id, what: "state updated" }),
+        );
+        return true;
+      }
+      const unchanged = decision === "unchanged";
+      record(
+        { kind, id, outcome: unchanged ? "unchanged" : "skipped-existing" },
+        lineFor({ kind, id, what: unchanged ? "unchanged" : "exists, skipped", extra }),
+      );
+      return true;
+    }
+
+    if (!(await mayWrite(item.cost))) return false;
+    const outcome = decision === "create" ? "created" : "updated";
+    if (writer === undefined) {
+      record(
+        { kind, id, outcome },
+        lineFor({ kind, id, what: outcome === "created" ? "create" : "update", extra }),
+      );
+      writes += 1;
+      return true;
+    }
+    const attempted = await attempt(kind, id, item.write);
+    if (attempted === undefined) {
+      if (stopped === undefined) item.onFailed?.();
+      return true;
+    }
+    item.onWritten(attempted.value);
+    record({ kind, id, outcome }, lineFor({ kind, id, what: outcome, extra }));
+    await afterWrite(item.cost);
+    return true;
+  };
 
   // ---------------------------------------------------------------- sections
   for (const section of plan.sections) {
@@ -249,74 +320,36 @@ export async function run(options: Options): Promise<Report> {
     });
     cids.set(section.uri, existing !== undefined && decision !== "update" ? existing : section.cid);
 
-    if (decision === "skip-existing" || decision === "unchanged") {
-      if (decision === "unchanged" && !sameState(snapshot.states.get(section.uri), section.state)) {
-        if (writer !== undefined) {
-          const done = await attempt("section", section.id, () =>
-            writer.state({ uri: section.uri, ...section.state }),
+    const more = await process({
+      kind: "section",
+      id: section.id,
+      uri: section.uri,
+      decision,
+      state: section.state,
+      extra: kb(section.bytes),
+      cost: Budget.COST.section,
+      write: () =>
+        writer!.section({
+          rkey: section.rkey,
+          type: section.type,
+          title: section.title,
+          artist: section.artist,
+          drawingJson: section.drawingJson,
+          createdAt: section.createdAt,
+          ...section.state,
+        }),
+      onWritten: (written) => {
+        cids.set(section.uri, written.cid);
+        if (written.cid !== section.cid && !cidDrift) {
+          cidDrift = true;
+          log(
+            `note: the repo's CID for ${section.id} differs from the locally computed one; a re-run will rewrite records instead of reporting them unchanged`,
           );
-          if (done === undefined) continue;
         }
-        record(
-          { kind: "section", id: section.id, outcome: "state-updated" },
-          lineFor("section", section.id, "state updated"),
-        );
-        continue;
-      }
-      record(
-        {
-          kind: "section",
-          id: section.id,
-          outcome: decision === "unchanged" ? "unchanged" : "skipped-existing",
-        },
-        lineFor("section", section.id, decision === "unchanged" ? "unchanged" : "exists, skipped"),
-      );
-      continue;
-    }
-
-    if (!(await mayWrite(Budget.COST.section))) break;
-    const outcome = decision === "create" ? "created" : "updated";
-    if (writer === undefined) {
-      record(
-        { kind: "section", id: section.id, outcome },
-        lineFor(
-          "section",
-          section.id,
-          outcome === "created" ? "create" : "update",
-          kb(section.bytes),
-        ),
-      );
-      writes += 1;
-      continue;
-    }
-    const attempted = await attempt("section", section.id, () =>
-      writer.section({
-        rkey: section.rkey,
-        type: section.type,
-        title: section.title,
-        artist: section.artist,
-        drawingJson: section.drawingJson,
-        createdAt: section.createdAt,
-        ...section.state,
-      }),
-    );
-    if (attempted === undefined) {
-      if (stopped === undefined) failedSections.add(section.id);
-      continue;
-    }
-    const written = attempted.value;
-    cids.set(section.uri, written.cid);
-    if (written.cid !== section.cid && !cidDrift) {
-      cidDrift = true;
-      log(
-        `note: the repo's CID for ${section.id} differs from the locally computed one; a re-run will rewrite records instead of reporting them unchanged`,
-      );
-    }
-    record(
-      { kind: "section", id: section.id, outcome },
-      lineFor("section", section.id, outcome, kb(section.bytes)),
-    );
-    await afterWrite(Budget.COST.section);
+      },
+      onFailed: () => failedSections.add(section.id),
+    });
+    if (!more) break;
   }
 
   // ----------------------------------------------------------------- corpses
@@ -338,8 +371,11 @@ export async function run(options: Options): Promise<Report> {
       bot: resolved.refs.bot,
     };
     const expected = await Records.expectedCorpseCid(input);
-    const existing = snapshot.corpses.get(corpse.uri);
-    const decision = decide({ existing, expected, skipExisting: options.skipExisting });
+    const decision = decide({
+      existing: snapshot.corpses.get(corpse.uri),
+      expected,
+      skipExisting: options.skipExisting,
+    });
     const tombstoned = resolved.tombstones.map((t) => t.type).join("+");
     for (const t of resolved.tombstones)
       tombstones.push({
@@ -348,73 +384,36 @@ export async function run(options: Options): Promise<Report> {
         sectionId: t.sectionId,
         reason: t.reason,
       });
-    const extra = tombstoned === "" ? "" : `(tombstone: ${tombstoned})`;
 
-    if (decision === "skip-existing" || decision === "unchanged") {
-      if (decision === "unchanged" && !sameState(snapshot.states.get(corpse.uri), corpse.state)) {
-        if (writer !== undefined) {
-          const done = await attempt("corpse", corpse.id, () =>
-            writer.state({ uri: corpse.uri, ...corpse.state }),
-          );
-          if (done === undefined) continue;
+    const more = await process({
+      kind: "corpse",
+      id: corpse.id,
+      uri: corpse.uri,
+      decision,
+      state: corpse.state,
+      extra: tombstoned === "" ? "" : `(tombstone: ${tombstoned})`,
+      cost: Budget.COST.corpse,
+      write: () =>
+        writer!.corpse({
+          rkey: corpse.rkey,
+          title: corpse.title,
+          createdAt: corpse.createdAt,
+          topUri: input.top.uri,
+          topCid: input.top.cid,
+          midUri: input.mid.uri,
+          midCid: input.mid.cid,
+          botUri: input.bot.uri,
+          botCid: input.bot.cid,
+          ...corpse.state,
+        }),
+      onWritten: (written) => {
+        if (written.cid !== expected && !cidDrift) {
+          cidDrift = true;
+          log(`note: the repo's CID for corpse ${corpse.id} differs from the locally computed one`);
         }
-        record(
-          { kind: "corpse", id: corpse.id, outcome: "state-updated" },
-          lineFor("corpse", corpse.id, "state updated"),
-        );
-        continue;
-      }
-      record(
-        {
-          kind: "corpse",
-          id: corpse.id,
-          outcome: decision === "unchanged" ? "unchanged" : "skipped-existing",
-        },
-        lineFor(
-          "corpse",
-          corpse.id,
-          decision === "unchanged" ? "unchanged" : "exists, skipped",
-          extra,
-        ),
-      );
-      continue;
-    }
-
-    if (!(await mayWrite(Budget.COST.corpse))) break;
-    const outcome = decision === "create" ? "created" : "updated";
-    if (writer === undefined) {
-      record(
-        { kind: "corpse", id: corpse.id, outcome },
-        lineFor("corpse", corpse.id, outcome === "created" ? "create" : "update", extra),
-      );
-      writes += 1;
-      continue;
-    }
-    const attempted = await attempt("corpse", corpse.id, () =>
-      writer.corpse({
-        rkey: corpse.rkey,
-        title: corpse.title,
-        createdAt: corpse.createdAt,
-        topUri: input.top.uri,
-        topCid: input.top.cid,
-        midUri: input.mid.uri,
-        midCid: input.mid.cid,
-        botUri: input.bot.uri,
-        botCid: input.bot.cid,
-        ...corpse.state,
-      }),
-    );
-    if (attempted === undefined) continue;
-    const written = attempted.value;
-    if (written.cid !== expected && !cidDrift) {
-      cidDrift = true;
-      log(`note: the repo's CID for corpse ${corpse.id} differs from the locally computed one`);
-    }
-    record(
-      { kind: "corpse", id: corpse.id, outcome },
-      lineFor("corpse", corpse.id, outcome, extra),
-    );
-    await afterWrite(Budget.COST.corpse);
+      },
+    });
+    if (!more) break;
   }
 
   // ------------------------------------------------------------------- audit
@@ -431,7 +430,7 @@ export async function run(options: Options): Promise<Report> {
     if (same) {
       record(
         { kind: "audit", id: entry.id, outcome: "unchanged" },
-        lineFor("audit", entry.id, "unchanged"),
+        lineFor({ kind: "audit", id: entry.id, what: "unchanged" }),
       );
       continue;
     }
@@ -441,12 +440,12 @@ export async function run(options: Options): Promise<Report> {
     }
     record(
       { kind: "audit", id: entry.id, outcome: existing === undefined ? "created" : "updated" },
-      lineFor(
-        "audit",
-        entry.id,
-        existing === undefined ? "create" : "update",
-        `${entry.input.action}`,
-      ),
+      lineFor({
+        kind: "audit",
+        id: entry.id,
+        what: existing === undefined ? "create" : "update",
+        extra: `${entry.input.action}`,
+      }),
     );
   }
 

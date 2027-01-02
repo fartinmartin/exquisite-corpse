@@ -8,12 +8,12 @@
 </script>
 
 <div class="cards">
-  <section class="paper card">
+  <section class="card">
     <p class="mono eyebrow">browse</p>
     <p class="card-note">{data.sections.length} sections ▪ {data.corpses.length} corpses</p>
     <div class="thumbs">
       {#each newest as item (item.id)}
-        <a href={browseHref("corpses", item.id)}
+        <a href={browseHref("corpses", { id: item.id })}
           ><img
             src={adminThumb("corpses", item)}
             alt={item.title}
@@ -27,13 +27,23 @@
     <a class="squiggle more" href="/admin/browse">open the browser</a>
   </section>
 
-  <section class="paper card">
+  <section class="card">
     <p class="mono eyebrow">recent activity</p>
     <ol class="mini">
       {#each recent.slice(0, 4) as entry (entry.id)}
         <li>
-          <time class="mono" datetime={entry.at}>{new Date(entry.at).toLocaleTimeString()}</time>
-          <span>{ACTION_LABELS[entry.action] ?? entry.action}</span>
+          <time class="mono" datetime={entry.at}
+            >{new Date(entry.at).toLocaleTimeString([], { timeStyle: "short" })}</time
+          >
+          <span title={entry.detail ?? undefined}>
+            {entry.undoes ? "undo: " : ""}{ACTION_LABELS[entry.action] ?? entry.action}
+            {#if entry.detail}{entry.detail}{/if}
+            {#if entry.ids.length}<code
+                >{entry.ids[0]!.slice(0, 8)}{entry.ids.length > 1
+                  ? ` +${entry.ids.length - 1}`
+                  : ""}</code
+              >{/if}
+          </span>
         </li>
       {:else}
         <li class="mono soft">nothing yet</li>
@@ -42,7 +52,7 @@
     <a class="squiggle more" href="/admin/activity">all activity</a>
   </section>
 
-  <section class="paper card">
+  <section class="card">
     <p class="mono eyebrow">data check</p>
     <p class="card-note">checks that every corpse has all three sections. read-only.</p>
     <a class="squiggle more" href="/admin/health">open the check</a>
@@ -53,15 +63,14 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    align-items: start;
+    gap: var(--space-xl) var(--space-2xl);
+    align-items: stretch;
   }
 
   .card {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 16px 18px 18px;
+    gap: var(--space-sm);
     min-width: 0;
   }
 
@@ -75,7 +84,7 @@
   .thumbs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    gap: var(--space-sm);
   }
 
   .thumbs img {
@@ -96,7 +105,7 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: var(--space-sm);
     margin: 0;
     font-size: 0.8125rem;
   }
@@ -104,7 +113,7 @@
   .mini li {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: var(--space-sm);
     min-width: 0;
   }
 
@@ -120,6 +129,12 @@
     white-space: nowrap;
   }
 
+  .mini code {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--ink-soft);
+  }
+
   .soft {
     color: var(--ink-soft);
   }
@@ -130,12 +145,6 @@
 
   /* one sheet, two jobs: where the site is, and what is in it */
   @media (max-width: 1050px) {
-    .cards {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  @media (max-width: 760px) {
     .cards {
       grid-template-columns: 1fr;
     }

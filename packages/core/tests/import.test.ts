@@ -1,3 +1,4 @@
+import { atprotoNetwork } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, Pds, Records } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
@@ -36,7 +37,7 @@ describe("import mutations", () => {
     expect(await client.Sections.list({ includeHidden: true })).toMatchObject({
       items: [{ rkey: "legacyA", artist: "Gus", legacyLikes: 4 }],
     });
-    expect(repos.get(APP)!.records.filter((record) => record.uri === first.uri)).toHaveLength(1);
+    expect(repos.of(APP).records.filter((record) => record.uri === first.uri)).toHaveLength(1);
   });
 
   it("computes the CID the repo answers with", async () => {
@@ -83,7 +84,7 @@ describe("import mutations", () => {
       commands: [["fill", [[10, 12, "#fedc00", 8]]]],
     });
     const section = await client.Import.section({ ...base, drawingJson: blob });
-    const before = await client.Sections.detail(section.uri, true);
+    const before = await client.Sections.detail(section.uri, { includeHidden: true });
     expect(before?.drawing.paths[0]).toEqual({
       mode: "fill",
       cap: "round",
@@ -95,18 +96,20 @@ describe("import mutations", () => {
     const report = await Pds.rebuildIndex({
       client: fresh.client,
       appDid: APP,
-      appRepo: repos.get(APP)!,
+      appRepo: repos.of(APP),
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds({ repos }),
+      network: atprotoNetwork({ fetch: fakePds({ repos }) }),
     });
     expect(report).toMatchObject({ sections: 1, failed: [] });
-    expect(await fresh.client.Sections.detail(section.uri, true)).toEqual(before);
+    expect(await fresh.client.Sections.detail(section.uri, { includeHidden: true })).toEqual(
+      before,
+    );
   });
 
   it("agree with what a rebuild from the repo would index", async () => {
     const { client, repos } = await setup();
     const section = await client.Import.section({ ...base, hidden: true, hiddenBy: APP });
-    const before = await client.Sections.detail(section.uri, true);
+    const before = await client.Sections.detail(section.uri, { includeHidden: true });
     await client.Import.corpse({
       rkey: "legacyC",
       title: "c",
@@ -124,12 +127,12 @@ describe("import mutations", () => {
     const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: repos.get(APP)!,
+      appRepo: repos.of(APP),
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds({ repos }),
+      network: atprotoNetwork({ fetch: fakePds({ repos }) }),
     });
     expect(report).toMatchObject({ sections: 1, corpses: 1, skipped: [], failed: [] });
-    expect(await client.Sections.detail(section.uri, true)).toEqual(before);
+    expect(await client.Sections.detail(section.uri, { includeHidden: true })).toEqual(before);
   });
 
   it("refuse anyone but the app", async () => {

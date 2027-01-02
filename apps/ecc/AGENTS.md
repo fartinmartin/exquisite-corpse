@@ -40,7 +40,7 @@ Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+
   queries (`listGallery`, `getSection`, `getCorpse`, `getArtist`) as
   CDN-cacheable; per-visitor state (like counts) comes from `getLikeState` after
   hydration.
-- **Sign-in** — atproto OAuth through loom (`OAuth.create` from `@ecc/core/server`, wired in `lib/server/loom-backend.ts`). The `login` remote form (`lib/auth/auth.remote.ts`) starts it; `/oauth/callback` sets the session cookie (`__Host-ecc_session` over https, `ecc_session` on the http loopback; httpOnly; the browser never sees an atproto token); the `logout` remote form revokes the grant. Begin, callback and logout go through `OAuth.browserFlow(oauth)` (loom's `createBrowserOAuthFlow`), which returns failures as values; `/oauth-client-metadata.json` serves the client metadata. Locally the client is atproto's loopback one on `http://127.0.0.1:$PORT`; set `ECC_OAUTH_CLIENT_ID` and `ECC_OAUTH_REDIRECT_URI` for previews and production. Remote functions read the session with `getActor(event)` (`lib/auth/session.server.ts`); it takes the request event because the session cookie's name depends on https. The header's viewer (`lib/auth/viewer.svelte.ts`) is fetched in the browser after hydration so cached public pages stay the same for everyone. A signed-in draw writes the section to the artist's own PDS; the corpse always goes to the app repo.
+- **Sign-in** — atproto OAuth through loom (`OAuth.create` from `@ecc/core/server`, wired in `lib/server/loom-backend.ts`). The `login` remote form (`lib/auth/auth.remote.ts`) starts it; `/oauth/callback` sets the session cookie (`__Host-ecc_session` over https, `ecc_session` on the http loopback; httpOnly; the browser never sees an atproto token); the `logout` remote form revokes the grant. `OAuth.create` is loom's `createSignIn`: begin, callback and logout are `signIn.begin`, `complete` and `end`, which return failures as values; `/oauth-client-metadata.json` serves `signIn.metadata`. Whether cookies are `Secure` comes from the app's configured origin (`ECC_OAUTH_REDIRECT_URI`), not from the request. Locally the client is atproto's loopback one on `http://127.0.0.1:$PORT`; set `ECC_OAUTH_CLIENT_ID` and `ECC_OAUTH_REDIRECT_URI` for previews and production. Remote functions read the session with `getActor(event)` (`lib/auth/session.server.ts`), which is `signIn.actor(event.cookies)`. The header's viewer (`lib/auth/viewer.svelte.ts`) is fetched in the browser after hydration so cached public pages stay the same for everyone. A signed-in draw writes the section to the artist's own PDS; the corpse always goes to the app repo.
 - **Admin** — `/admin` is open to a signed-in account whose DID is in
   `ECC_ADMIN_DIDS` (`src/lib/server/admin.ts`); anyone else sees the door page
   (`admin/access.svelte`). `requireAdmin(cookies)` guards admin remote commands
@@ -55,16 +55,17 @@ Mutations are remote `form`s (or `command`s with no form); reads are `query`; `+
 The whole app reads `@ecc/core/server`, through the lazy backend in `lib/server/loom.ts`; `@ecc/firestore` is no longer an app dependency (it stays in the repo for the Phase 8 import). `lib/server/loom-backend.ts` (`openBackend`, no `#lib` or `$app` imports, so the scheduled function can import it) picks the store with `Backend.chooseStore`: with `NETLIFY_DB_URL` (injected by Netlify Database) or `ECC_DATABASE_URL` it is Postgres (`Backend.createPostgres` and `OAuth.create` on one shared `Backend.createPoolDatabase(pg.Pool)`), which needs `ECC_SERVICE_PDS` and refuses `ECC_FIXTURES=1`; without one it is the memory store, which the server refuses to start on unless `ECC_FIXTURES=1` (seeded by `Fixtures.seed`).
 A Postgres index is not rebuilt at boot (`ECC_REBUILD_ON_BOOT=1` does it once).
 `netlify/functions/flush.ts` is a scheduled function (every minute) that boots the
-same backend and calls `flush()` and `recoverEffects()`; Netlify runs scheduled
-functions only for the published production deploy, never branch deploys or
-previews.
+same backend, drains the publish queue (`publishQueue.drain`, bounded well
+inside Netlify's 30-second limit) and calls `recoverEffects()`; Netlify runs
+scheduled functions only for the published production deploy, never branch
+deploys or previews.
 
 ## Routes and shell
 
 - `/` home (a random corpse), `/gallery` (the wall), `/corpse/[rkey]` (a corpse),
   `/@[handle]` (an artist), `/@[handle]/[rkey]` (a section), `/draw`, `/admin`.
   The old `/gallery/corpse/[id]` and `/gallery/section/[id]` URLs are 301s.
-  Handle resolution is app-only until L9.
+  Handles resolve through loom's cached identity adapter (`resolveHandles` in `lib/server/loom.ts`); a DID without a verified handle links as itself.
 - The root layout loads shared styles and Recursive. `routes/(site)` owns the public header and doodles, `(auth)` the OAuth callback and metadata endpoints, and `(images)` the OG and thumbnail endpoints. `/admin` has its own layout and sidebar. Route groups appear in route IDs, not URLs.
 - Page UI and private helpers live beside the route: the draw surface, tools, `DrawSession` and peek beside `/draw`; the section player beside `/@[handle]/[rkey]`; the browse, activity and health trees beside their admin pages. `lib/corpse` owns shared composition and playback, `lib/auth` owns sign-in, viewer context and session helpers, and `lib/site` holds shared navigation and gestures. `@ecc/components` owns reusable UI, base CSS and controls. Root `boot()` seeds the viewer.
 

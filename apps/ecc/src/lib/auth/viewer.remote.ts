@@ -1,5 +1,5 @@
 import { query } from "$app/server";
-import { getLoom, handleForDid, warmHandles } from "#lib/server/loom.ts";
+import { getLoom, resolveHandles } from "#lib/server/loom.ts";
 import { getActor } from "./session.server.ts";
 
 /**
@@ -10,6 +10,6 @@ export const getViewer = query(async () => {
   await getLoom();
   const actor = await getActor();
   if (!actor) return null;
-  await warmHandles([actor.did]);
-  return { did: actor.did, handle: handleForDid(actor.did) };
+  const handles = await resolveHandles([actor.did]);
+  return { did: actor.did, handle: handles.get(actor.did) ?? actor.did };
 });

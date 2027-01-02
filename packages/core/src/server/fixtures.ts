@@ -1,6 +1,7 @@
 export * as Fixtures from "./fixtures.js";
 
-import { cidForBlob, cidForRecord, type Store } from "@loom-sdk/app";
+import type { Store } from "@loom-sdk/app";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import type { DrawingData } from "@ecc/lexicons";
 import { Collections } from "./collections.js";
 import type { Model } from "./model.js";
@@ -78,7 +79,7 @@ export async function seed(
           now - (index * perType + Collections.SECTION_TYPES.indexOf(type)) * 3_600_000,
         ).toISOString(),
       };
-      const uri = `at://${options.appDid}/${Collections.SECTION_COLLECTION}/${rkey}`;
+      const uri = Collections.uri(options.appDid, Collections.SECTION_COLLECTION, rkey);
       const hidden = index === perType - 1 && type === "mid";
       const legacyLikes = (index * 7 + Collections.SECTION_TYPES.indexOf(type) * 3) % 11;
       if (hidden) hiddenUris.add(uri);
@@ -124,7 +125,7 @@ export async function seed(
       bot: { uri: bot.uri, cid: bot.cid },
       createdAt,
     };
-    const uri = `at://${options.appDid}/${Collections.CORPSE_COLLECTION}/${rkey}`;
+    const uri = Collections.uri(options.appDid, Collections.CORPSE_COLLECTION, rkey);
     if (index % 5 > 0) state(uri, { legacyLikes: index % 5 });
     corpses.push({
       id: rkey as Model.CorpseRow["id"],
@@ -151,13 +152,13 @@ export async function seed(
     id: brokenKey as Model.CorpseRow["id"],
     did,
     rkey: brokenKey,
-    uri: `at://${options.appDid}/${Collections.CORPSE_COLLECTION}/${brokenKey}`,
+    uri: Collections.uri(options.appDid, Collections.CORPSE_COLLECTION, brokenKey),
     cid: await cidForRecord({ broken: true }),
     title: "fixture corpse with a missing middle",
     createdAt: new Date(now - 99 * 5_400_000).toISOString(),
     topUri: top.uri,
     topCid: top.cid,
-    midUri: `at://${options.appDid}/${Collections.SECTION_COLLECTION}/fx-mid-gone`,
+    midUri: Collections.uri(options.appDid, Collections.SECTION_COLLECTION, "fx-mid-gone"),
     midCid: await cidForRecord({ gone: true }),
     botUri: bot.uri,
     botCid: bot.cid,

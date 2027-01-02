@@ -21,7 +21,7 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { argv } from "./args.js";
+import { argv, ids } from "./args.js";
 import { Archive } from "./archive.js";
 import { Destination } from "./export/destination.js";
 import { Boot } from "./import/boot.js";
@@ -55,12 +55,20 @@ const { values } = parseArgs({
   },
 });
 
-function fail(message: string, code = 1): never {
+function fail(message: string, { code = 1 }: { code?: number } = {}): never {
   console.error(message);
   process.exit(code);
 }
 
-const integer = (name: string, raw: string | undefined, min = 0): number | undefined => {
+const integer = ({
+  name,
+  raw,
+  min = 0,
+}: {
+  name: string;
+  raw: string | undefined;
+  min?: number;
+}): number | undefined => {
   if (raw === undefined) return undefined;
   const value = Number(raw);
   if (!Number.isInteger(value) || value < min)
@@ -126,10 +134,7 @@ try {
         archive,
         appDid,
         client: opened.client,
-        only: values.only
-          .split(",")
-          .map((id) => id.trim())
-          .filter(Boolean),
+        only: ids(values.only)!,
         write,
         ...(values["confirm-account"] === undefined
           ? {}
@@ -153,11 +158,8 @@ try {
 
   let report: Run.Report;
   try {
-    const only = values.only
-      ?.split(",")
-      .map((id) => id.trim())
-      .filter(Boolean);
-    const limit = integer("limit", values.limit, 1);
+    const only = ids(values.only);
+    const limit = integer({ name: "limit", raw: values.limit, min: 1 });
     report = await Migrate.execute({
       archive,
       appDid,
@@ -170,11 +172,11 @@ try {
       ...(limit === undefined ? {} : { limit }),
       skipExisting: values["skip-existing"],
       missingSections,
-      chunk: integer("chunk", values.chunk, 1),
-      pauseMs: integer("pause-ms", values["pause-ms"]),
-      budgetPerHour: integer("budget", values.budget),
+      chunk: integer({ name: "chunk", raw: values.chunk, min: 1 }),
+      pauseMs: integer({ name: "pause-ms", raw: values["pause-ms"] }),
+      budgetPerHour: integer({ name: "budget", raw: values.budget }),
       wait: values.wait,
-      show: integer("show", values.show),
+      show: integer({ name: "show", raw: values.show }),
       log,
       signal: abort.signal,
     });

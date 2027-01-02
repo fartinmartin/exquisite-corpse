@@ -1,8 +1,7 @@
 export * as Boot from "./boot.js";
 
 import pg from "pg";
-import type { Auth, RepoResolver } from "@loom-sdk/app";
-import { appPasswordSession } from "@loom-sdk/app";
+import { atprotoNetwork } from "@loom-sdk/app";
 import { Backend, Client, Pds } from "@ecc/core/server";
 import { Config } from "./config.js";
 
@@ -10,10 +9,6 @@ export interface Opened {
   readonly client: Client.Instance;
   readonly close: () => Promise<void>;
 }
-
-const refuse = (): never => {
-  throw new Error("the import writes only the club account's repo");
-};
 
 /**
  * The backend the app runs on (Postgres index, the club repo on its PDS), as
@@ -28,28 +23,25 @@ export async function open(
   const pool = new pg.Pool({ connectionString: settings.databaseUrl, max: 2 });
   const service = settings.service ?? "https://pds.invalid";
 
-  let token: () => Promise<string>;
+  // The operator named this PDS, so it is reached with the platform fetch.
+  const network = atprotoNetwork({ fetch: globalThis.fetch });
+
+  let appRepo = Pds.readOnlyRepo({ service, network });
   if (options.write) {
-    token = appPasswordSession({
+    const account = Pds.appRepo({
       service,
       identifier: settings.identifier ?? "",
       password: settings.password ?? "",
+      network,
     });
-    Config.assertSession(await token(), settings.appDid);
-  } else {
-    token = async () => {
-      throw new Error("this run is read-only: it has no write credential");
-    };
+    Config.assertSession(await account.did(), settings.appDid);
+    appRepo = account;
   }
 
-  const auth: Auth = { authenticate: async () => ({ did: settings.appDid as never }) };
-  const personal: RepoResolver = { forActor: refuse, forRead: refuse };
   const env = await Backend.createPostgres({
     appDid: settings.appDid,
     db: Backend.createPoolDatabase(pool),
-    auth,
-    personal,
-    appRepo: Pds.appRepo({ service, token }),
+    appRepo,
   });
   return {
     client: Client.create(env.backend, { appDid: settings.appDid }),

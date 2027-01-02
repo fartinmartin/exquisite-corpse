@@ -7,6 +7,16 @@ import { loadStates, saveState } from "./item-state.js";
 import { requireCid } from "./record-writes.js";
 
 export function legacyImport(appDid: string) {
+  /** Only the app account imports; the actor is returned for the write. */
+  const requireApp = async <A extends { did: string }>(ctx: {
+    auth: { requireActor(): Promise<A> };
+  }): Promise<A> => {
+    const actor = await ctx.auth.requireActor();
+    if (actor.did !== appDid)
+      throw new ValidationError({ message: "only the app account imports" });
+    return actor;
+  };
+
   /**
    * The Phase 8 import, one section: a put of the record under the Firestore
    * id (`publish` with a fixed rkey replaces, so a re-run is idempotent), the
@@ -27,12 +37,10 @@ export function legacyImport(appDid: string) {
       legacyLikes: v.number(),
     },
     handler: async (ctx, input): Promise<{ uri: string; cid: string; created: boolean }> => {
-      const actor = await ctx.auth.requireActor();
-      if (actor.did !== appDid)
-        throw new ValidationError({ message: "only the app account imports" });
+      const actor = await requireApp(ctx);
       const type = checkType(input.type);
       const bytes = drawingBytes(input.drawingJson);
-      const drawingJson = JSON.stringify(parseDrawing(input.drawingJson, "blob"));
+      const drawingJson = JSON.stringify(parseDrawing(input.drawingJson, { source: "blob" }));
       const fields = { type, title: input.title, artist: input.artist, createdAt: input.createdAt };
 
       const blob = await ctx.atproto.uploadBlob({ data: bytes, type: "application/json" });
@@ -85,9 +93,7 @@ export function legacyImport(appDid: string) {
       legacyLikes: v.number(),
     },
     handler: async (ctx, input): Promise<{ uri: string; cid: string; created: boolean }> => {
-      const actor = await ctx.auth.requireActor();
-      if (actor.did !== appDid)
-        throw new ValidationError({ message: "only the app account imports" });
+      const actor = await requireApp(ctx);
       const record = Records.corpseRecord({
         title: input.title,
         createdAt: input.createdAt,
@@ -140,9 +146,7 @@ export function legacyImport(appDid: string) {
   const importItemState = Model.app.mutation({
     input: { uri: v.string(), hidden: v.boolean(), hiddenBy: v.string(), legacyLikes: v.number() },
     handler: async (ctx, input): Promise<boolean> => {
-      const actor = await ctx.auth.requireActor();
-      if (actor.did !== appDid)
-        throw new ValidationError({ message: "only the app account imports" });
+      await requireApp(ctx);
       await saveState(ctx, input.uri, {
         hidden: input.hidden,
         hiddenBy: input.hiddenBy,
@@ -167,9 +171,7 @@ export function legacyImport(appDid: string) {
       undoes: v.string(),
     },
     handler: async (ctx, input): Promise<boolean> => {
-      const actor = await ctx.auth.requireActor();
-      if (actor.did !== appDid)
-        throw new ValidationError({ message: "only the app account imports" });
+      await requireApp(ctx);
       const { id, ...fields } = { ...input, did: input.did as `did:${string}` };
       const key = asId<"auditActions">(id);
       const existing = await ctx.db.auditActions.get(key);

@@ -1,4 +1,4 @@
-import type { MemoryRepo } from "@loom-sdk/app";
+import type { MemoryRepo } from "@loom-sdk/app/adapters";
 
 /** A PDS in front of one memory repo: `listRecords`, `getRecord` and `getBlob`, which is all a rebuild or a verification reads. */
 export function fakePds(repo: MemoryRepo): typeof fetch {

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { existsSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { assertValidLexiconDoc, assertValidRecord, strongRefLexicon } from "@loom-sdk/app/lexicons";
 import { describe, expect, it } from "vite-plus/test";
 import * as v from "valibot";
 import {
@@ -14,33 +14,8 @@ import {
 } from "../src/index.js";
 import { fixtureDrawing } from "./fixtures.js";
 
-/** Loom's validator, loaded from the linked checkout's build (D11). */
-const loomEntry =
-  process.env.ECC_LOOM_ATPROTO ??
-  fileURLToPath(
-    new URL("../../../../../loom/packages/atproto/dist/repo/index.js", import.meta.url),
-  );
-
-if (!existsSync(loomEntry)) {
-  throw new Error(
-    `loom's built atproto package was not found at ${loomEntry}. ` +
-      "Check out loom beside this repo or set ECC_LOOM_ATPROTO (D11).",
-  );
-}
-
-const loom = (await import(pathToFileURL(loomEntry).href)) as {
-  assertValidLexiconDoc(document: unknown, options?: { lexicons?: readonly unknown[] }): unknown;
-  assertValidRecord(
-    lexicon: unknown,
-    collection: string,
-    record: unknown,
-    options?: { lexicons?: readonly unknown[] },
-  ): void;
-  strongRefLexicon: unknown;
-};
-
 /** What a record that refs `com.atproto.repo.strongRef` is validated with. */
-const withStrongRef = { lexicons: [loom.strongRefLexicon] };
+const withStrongRef = { lexicons: [strongRefLexicon] };
 
 const generated = fileURLToPath(new URL("../generated", import.meta.url));
 type LexiconDoc = { id: string; lexicon: number; defs?: Record<string, unknown> };
@@ -90,7 +65,7 @@ const likeRecord: LikeRecord = {
 
 describe("generated lexicon JSON", () => {
   it.each(documents)("$id is a valid lexicon document", (document) => {
-    expect(() => loom.assertValidLexiconDoc(document, withStrongRef)).not.toThrow();
+    expect(() => assertValidLexiconDoc(document, withStrongRef)).not.toThrow();
     expect(document.lexicon).toBe(1);
     expect(document.defs?.main?.type).toBe("record");
   });
@@ -141,11 +116,9 @@ describe("generated lexicon JSON", () => {
 });
 
 const validate = (collection: string, record: unknown) =>
-  loom.assertValidRecord(
+  assertValidRecord(
     documents.find((document) => document.id === collection),
-    collection,
-    record,
-    withStrongRef,
+    { collection, record, ...withStrongRef },
   );
 
 describe("sample records built from a fixture drawing", () => {
@@ -199,7 +172,10 @@ describe("sample records built from a fixture drawing", () => {
 
   it("needs the strongRef document, and says so", () => {
     expect(() =>
-      loom.assertValidRecord(documents[1], "club.exquisitecorpse.corpse", corpseRecord),
+      assertValidRecord(documents[1], {
+        collection: "club.exquisitecorpse.corpse",
+        record: corpseRecord,
+      }),
     ).toThrow(/strongRef/);
   });
 });

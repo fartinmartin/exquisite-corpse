@@ -9,3 +9,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "reset-likes": "reset all likes",
   "repair-refs": "repaired references",
 };
+
+/** A DID short enough for a list row; the full one belongs in a title. */
+export function shortDid(did: string): string {
+  return did.length > 24 ? `${did.slice(0, 12)}…${did.slice(-4)}` : did;
+}

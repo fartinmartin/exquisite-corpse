@@ -1,3 +1,4 @@
+import { atprotoNetwork } from "@loom-sdk/app";
 import { Drawing } from "@ecc/firestore";
 import { Collections, Pds } from "@ecc/core/server";
 import { describe, expect, it } from "vite-plus/test";
@@ -151,7 +152,9 @@ describe("the full import", () => {
     expect(recordsOf(env.club, Collections.SECTION_COLLECTION)).toHaveLength(IMPORTABLE_SECTIONS);
     expect(recordsOf(env.club, Collections.CORPSE_COLLECTION)).toHaveLength(IMPORTABLE_CORPSES + 1);
 
-    const detail = await env.client.Sections.detail(section(sectionId("top", 2)), true);
+    const detail = await env.client.Sections.detail(section(sectionId("top", 2)), {
+      includeHidden: true,
+    });
     expect(detail).toMatchObject({
       did: APP,
       rkey: sectionId("top", 2),
@@ -173,7 +176,7 @@ describe("the full import", () => {
       appDid: APP,
       appRepo: env.club.repo,
       pdsFor: async () => "https://pds.test",
-      fetch: fakePds(env.club.repo),
+      network: atprotoNetwork({ fetch: fakePds(env.club.repo) }),
     });
     expect(rebuilt).toMatchObject({ skipped: [], failed: [], removed: [] });
     expect({
@@ -188,15 +191,21 @@ describe("the full import", () => {
 
     // hidden by hand, and the corpse it took with it
     expect(await env.client.Sections.detail(section(sectionId("mid", 0)))).toBeNull();
-    expect(await env.client.Sections.detail(section(sectionId("mid", 0)), true)).toMatchObject({
+    expect(
+      await env.client.Sections.detail(section(sectionId("mid", 0)), { includeHidden: true }),
+    ).toMatchObject({
       hidden: true,
       hiddenBy: APP,
     });
-    expect(await env.client.Corpses.detail(corpse(corpseId(0)), true)).toMatchObject({
+    expect(
+      await env.client.Corpses.detail(corpse(corpseId(0)), { includeHidden: true }),
+    ).toMatchObject({
       hidden: true,
       hiddenBy: `section:${section(sectionId("mid", 0))}`,
     });
-    expect(await env.client.Corpses.detail(corpse(corpseId(50)), true)).toMatchObject({
+    expect(
+      await env.client.Corpses.detail(corpse(corpseId(50)), { includeHidden: true }),
+    ).toMatchObject({
       hidden: true,
       hiddenBy: APP,
       legacyLikes: 1,
@@ -264,7 +273,9 @@ describe("a corpse whose section cannot be imported", () => {
   it("is never written with nothing to show", async () => {
     const env = await boot();
     await write(env, archive);
-    expect(await env.client.Corpses.detail(corpse(corpseId(53)), true)).toBeNull();
+    expect(
+      await env.client.Corpses.detail(corpse(corpseId(53)), { includeHidden: true }),
+    ).toBeNull();
   });
 });
 
@@ -325,12 +336,8 @@ describe("the account guard", () => {
   });
 
   it("checks the PDS session is the configured account's", () => {
-    const token = (sub: string) =>
-      `h.${Buffer.from(JSON.stringify({ sub })).toString("base64url")}.s`;
-    expect(Config.tokenDid(token(APP))).toBe(APP);
-    expect(() => Config.assertSession(token(APP), APP)).not.toThrow();
-    expect(() => Config.assertSession(token("did:plc:other"), APP)).toThrow(/nothing was written/);
-    expect(() => Config.assertSession("not a jwt", APP)).toThrow(Config.ConfirmError);
+    expect(() => Config.assertSession(APP, APP)).not.toThrow();
+    expect(() => Config.assertSession("did:plc:other", APP)).toThrow(/nothing was written/);
   });
 });
 

@@ -1,10 +1,8 @@
-import { asId, nextTid, v } from "@loom-sdk/app";
+import { v } from "@loom-sdk/app";
 import type { LikeState } from "@ecc/lexicons";
-import { Collections } from "../collections.js";
 import { Model } from "../model.js";
-import { Records } from "../records.js";
 import { loadState } from "./item-state.js";
-import { rememberArtist, requireCid } from "./record-writes.js";
+import { rememberArtist } from "./record-writes.js";
 import type { Context } from "./types.js";
 
 export function likes(appDid: string, now: () => string) {
@@ -16,32 +14,12 @@ export function likes(appDid: string, now: () => string) {
         .where({ did: actor.did, subjectUri: input.subjectUri })
         .first();
       if (existing === undefined) {
-        const rkey = nextTid();
         const createdAt = now();
-        const record = {
-          $type: Collections.LIKE_COLLECTION,
+        await ctx.records.create("likes", {
           subject: { uri: input.subjectUri, cid: input.subjectCid },
           createdAt,
-        };
-        const published = await ctx.atproto.publish({
-          kind: "repo",
-          repo: actor.did,
-          collection: Collections.LIKE_COLLECTION,
-          rkey,
-          record,
-          lexicon: Records.RECORD_LEXICONS[Collections.LIKE_COLLECTION],
         });
-        await rememberArtist(ctx, actor.did, appDid, createdAt);
-        await ctx.db.likes.insert({
-          id: asId<"likes">(rkey),
-          did: actor.did,
-          rkey,
-          uri: published.uri,
-          cid: requireCid(published),
-          subjectUri: input.subjectUri,
-          subjectCid: input.subjectCid,
-          createdAt,
-        });
+        await rememberArtist(ctx, { did: actor.did, appDid, at: createdAt });
       }
       return likeStateFor(ctx, input.subjectUri, actor.did);
     },
@@ -55,17 +33,9 @@ export function likes(appDid: string, now: () => string) {
         .where({ did: actor.did, subjectUri: input.subjectUri })
         .collect();
       for (const row of rows) {
-        await ctx.atproto.publish({
-          kind: "repo",
-          repo: actor.did,
-          collection: Collections.LIKE_COLLECTION,
-          rkey: row.rkey,
-          operation: "delete",
-          record: {
-            $type: Collections.LIKE_COLLECTION,
-            subject: { uri: row.subjectUri, cid: row.subjectCid },
-          },
-        });
+        await ctx.records.delete("likes", row.rkey);
+        // Loom leaves a row without its mirror marker (one written before
+        // `ctx.records`, or by a rebuild), so remove it here.
         await ctx.db.likes.delete(row.id);
       }
       return likeStateFor(ctx, input.subjectUri, actor.did);
@@ -82,9 +52,12 @@ export function likes(appDid: string, now: () => string) {
 }
 
 async function likeStateFor(ctx: Context, subjectUri: string, liker: string): Promise<LikeState> {
-  const rows = await ctx.db.likes.where({ subjectUri }).collect();
+  const [rows, state] = await Promise.all([
+    ctx.db.likes.where({ subjectUri }).collect(),
+    loadState(ctx, subjectUri),
+  ]);
   return {
-    likes: (await loadState(ctx, subjectUri)).legacyLikes + rows.length,
+    likes: state.legacyLikes + rows.length,
     liked: liker !== "" && rows.some((row) => row.did === liker),
   };
 }

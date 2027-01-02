@@ -36,16 +36,16 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: var(--space-md);
     width: min(100%, 460px);
-    padding: 22px 26px 26px;
+    padding: var(--space-xl);
   }
 
   h1 {
     font-size: 1.5rem;
     font-weight: 600;
     letter-spacing: -0.01em;
-    margin: -4px 0 4px;
+    margin: 0 0 var(--space-xs);
   }
 
   p {

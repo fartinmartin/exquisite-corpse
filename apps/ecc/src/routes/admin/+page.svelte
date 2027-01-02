@@ -3,7 +3,7 @@
   import Seo from "#lib/seo.svelte";
   import type { SiteMode } from "#lib/site-mode.ts";
   import { browseHref } from "./admin-items.ts";
-  import { resetLikes, setSiteMode, siteMode, summaries } from "./admin.remote";
+  import { setSiteMode, siteMode, summaries } from "./admin.remote";
 
   const MODES: { mode: SiteMode; hint: string }[] = [
     { mode: "open", hint: "anyone can draw" },
@@ -48,20 +48,12 @@
       return `the site is ${mode} now`;
     });
   }
-
-  function reset() {
-    if (!confirm("reset likes on every corpse and section?")) return;
-    return run(async () => {
-      const { updated } = await resetLikes();
-      return `likes reset on ${updated} drawings`;
-    });
-  }
 </script>
 
 <Seo title="admin" noindex />
 
 <div class="desk">
-  <section class="paper rail">
+  <section class="rail">
     <div class="cell mode-cell" data-mode={site.mode}>
       <p class="mono eyebrow">site</p>
       <p class="state">{site.mode}</p>
@@ -106,10 +98,7 @@
         <a class="stat" href="/admin/browse"
           ><span class="n">{counts.sections}</span><span class="k">sections</span></a
         >
-        <a
-          class="stat"
-          data-attention={counts.hidden > 0 ? "" : undefined}
-          href="/admin/browse?v=hidden"
+        <a class="stat" href="/admin/browse?v=hidden"
           ><span class="n">{counts.hidden}</span><span class="k">hidden</span></a
         >
         <a class="stat" href="/admin/browse?s=likes"
@@ -120,23 +109,17 @@
   </section>
 
   {#if message}
-    <p class="paper message" role="status">{message}</p>
+    <p class="message" role="status">{message}</p>
   {/if}
 
   <DashboardCards {data} />
-  <details class="paper tools">
-    <summary class="mono">tools</summary>
-    <div class="tools-row">
-      <button class="stamp danger" onclick={reset}>reset all likes</button>
-    </div>
-  </details>
 </div>
 
 <style>
   .desk {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--space-2xl);
   }
 
   .eyebrow {
@@ -146,24 +129,24 @@
   /* one sheet, two jobs: where the site is, and what is in it */
   .rail {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    padding: 0;
+    /* the same three columns as the cards below, so the totals sit over "data check" */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xl) var(--space-2xl);
   }
 
   .cell {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding: 16px 18px;
+    gap: var(--space-xs);
     min-width: 0;
   }
 
-  .cell + .cell {
-    border-left: 1px dashed var(--sky-line);
+  .cell:first-child {
+    grid-column: span 2;
   }
 
   .state {
-    margin: 2px 0 2px;
+    margin: 0;
     font-size: 2.1rem;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -189,12 +172,12 @@
   .modes {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 10px;
+    gap: var(--space-md);
+    margin-top: var(--space-md);
   }
 
   .mode-stamp {
-    padding: 3px 12px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 0.8125rem;
     --r: -1.5deg;
     cursor: pointer;
@@ -222,10 +205,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px 10px;
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px dashed var(--sky-line);
+    gap: var(--space-sm) var(--space-md);
+    margin-top: var(--space-md);
   }
 
   .confirm p {
@@ -241,8 +222,8 @@
   .stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px 16px;
-    margin-top: 8px;
+    gap: var(--space-md) var(--space-lg);
+    margin-top: var(--space-sm);
   }
 
   .stat {
@@ -261,7 +242,7 @@
   }
 
   .stat .k {
-    margin-top: 2px;
+    margin-top: var(--space-xs);
     font-family: var(--mono);
     font-size: 0.6875rem;
     color: var(--ink-soft);
@@ -272,10 +253,6 @@
     color: var(--blue);
   }
 
-  .stat[data-attention] .n {
-    color: var(--red);
-  }
-
   .stat:focus-visible {
     outline: 2px dashed var(--blue);
     outline-offset: 3px;
@@ -283,26 +260,10 @@
 
   .message {
     margin: 0;
-    padding: 10px 16px;
+    padding: 0;
     font-family: var(--mono);
     font-size: 0.8125rem;
     color: var(--blue);
-  }
-
-  .tools {
-    padding: 14px 18px 16px;
-  }
-
-  .tools summary {
-    cursor: pointer;
-    font-size: 0.75rem;
-  }
-
-  .tools-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 12px;
   }
 
   .stamp.danger {
@@ -319,9 +280,8 @@
       grid-template-columns: 1fr;
     }
 
-    .cell + .cell {
-      border-left: 0;
-      border-top: 1px dashed var(--sky-line);
+    .cell:first-child {
+      grid-column: auto;
     }
   }
 </style>

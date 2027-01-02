@@ -35,15 +35,6 @@ export const setSiteMode = command(v.picklist(["open", "read-only", "closed"]), 
   return state;
 });
 
-export const resetLikes = command(async () => {
-  const { did } = await context();
-  const { client } = await getLoom();
-  const updated = await client.Admin.resetLegacyLikes(did);
-  await summaries().refresh();
-  await recentActions().refresh();
-  return { updated };
-});
-
 export const recentActions = query(async () => {
   await context();
   const { client } = await getLoom();

@@ -1,14 +1,15 @@
 import { getRequestEvent } from "$app/server";
+import { Collections } from "@ecc/core/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { requireAdmin } from "#lib/server/admin.ts";
 import { forgetThumbs } from "#lib/server/thumbs.ts";
-import { getLoom, warmHandles } from "#lib/server/loom.ts";
+import { getLoom, resolveHandles } from "#lib/server/loom.ts";
 import { corpseView, sectionView } from "#lib/server/loom-views.ts";
 import type { Corpse, Section } from "#lib/types.ts";
 
-export const rkeyOf = (uri: string): string => uri.split("/").at(-1) ?? "";
-const didOf = (uri: string): string => uri.split("/")[2] ?? "";
+export const rkeyOf = Collections.rkeyOf;
+const didOf = Collections.didOf;
 export const corpseTarget = (uri: string) => ({
   collection: "corpses" as const,
   id: rkeyOf(uri),
@@ -24,8 +25,8 @@ export async function context() {
 export async function allSections(includeHidden = true): Promise<Section[]> {
   const { client } = await getLoom();
   const page = await client.Sections.list({ limit: 1000, includeHidden });
-  await warmHandles(page.items.map((item) => item.did));
-  return page.items.map(sectionView);
+  const handles = await resolveHandles(page.items.map((item) => item.did));
+  return page.items.map((item) => sectionView(item, handles));
 }
 
 export async function allCorpses(includeHidden = true): Promise<Corpse[]> {
@@ -56,8 +57,7 @@ export const HideInput = v.object({
 
 export async function applyHidden(
   admin: string,
-  { collection, ids, hidden }: v.InferOutput<typeof HideInput>,
-  undoes = "",
+  { collection, ids, hidden, undoes = "" }: v.InferOutput<typeof HideInput> & { undoes?: string },
 ): Promise<string[]> {
   const { client } = await getLoom();
   const cascaded: string[] = [];
@@ -66,8 +66,8 @@ export async function applyHidden(
     const uri = await uriFor(collection, id);
     targets.push({ collection, id, did: didOf(uri) });
     const changed = hidden
-      ? await client.Admin.hide(admin, collection, uri, undoes)
-      : await client.Admin.unhide(admin, collection, uri, undoes);
+      ? await client.Admin.hide(admin, { collection, uri, undoes })
+      : await client.Admin.unhide(admin, { collection, uri, undoes });
     cascaded.push(...changed);
   }
 

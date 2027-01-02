@@ -1,6 +1,8 @@
+import { atprotoNetwork } from "@loom-sdk/app";
 import { describe, expect, it } from "vite-plus/test";
 import { Backend, Client, Fixtures, Pds } from "../src/server/index.js";
 import { fakePds } from "./support/fake-pds.js";
+import { drawSection } from "./support/draw.js";
 
 const APP = "did:plc:appexquisitecorpse000000";
 const ARTIST = "did:plc:artistexquisitecorpse00";
@@ -39,31 +41,31 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     const client = Client.create(env.backend, { appDid: APP, random: () => 0.5 });
 
     // guests draw into the app repo; an artist draws into their own
-    const guest = await client.Sections.draw(APP, {
+    const guest = await drawSection(client, APP, {
       type: "top",
       title: "guest top",
       artist: "Gus",
       drawingJson: drawing("top", 1),
     });
-    const hiddenOne = await client.Sections.draw(APP, {
+    const hiddenOne = await drawSection(client, APP, {
       type: "mid",
       title: "to hide",
       artist: "Gus",
       drawingJson: drawing("mid", 2),
     });
-    const bot = await client.Sections.draw(APP, {
+    const bot = await drawSection(client, APP, {
       type: "bot",
       title: "guest bottom",
       artist: "",
       drawingJson: drawing("bot", 3),
     });
-    const owned = await client.Sections.draw(ARTIST, {
+    const owned = await drawSection(client, ARTIST, {
       type: "mid",
       title: "artist middle",
       artist: "",
       drawingJson: drawing("mid", 4),
     });
-    const adminDeleted = await client.Sections.draw(ARTIST, {
+    const adminDeleted = await drawSection(client, ARTIST, {
       type: "bot",
       title: "artist bottom, deleted by admin",
       artist: "",
@@ -72,9 +74,12 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     await client.Likes.toggle(LIKER, guest.section.uri, guest.section.cid);
 
     // app-only data: moderation (with its cascade), legacy likes, a delete that leaves the record, the audit log
-    const cascaded = await client.Admin.hide(ADMIN, "sections", hiddenOne.section.uri);
+    const cascaded = await client.Admin.hide(ADMIN, {
+      collection: "sections",
+      uri: hiddenOne.section.uri,
+    });
     expect(cascaded.length).toBeGreaterThan(0);
-    await client.Admin.hide(ADMIN, "corpses", bot.corpse.uri);
+    await client.Admin.hide(ADMIN, { collection: "corpses", uri: bot.corpse.uri });
     await env.store.transaction(async (tx) => {
       for (const [uri, legacyLikes] of [
         [guest.section.uri, 7],
@@ -116,9 +121,9 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     const report = await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: env.repos.get(APP)!,
+      appRepo: env.repos.of(APP),
       pdsFor: async () => PDS,
-      fetch: fakePds(env),
+      network: atprotoNetwork({ fetch: fakePds(env) }),
     });
     expect(report.failed).toEqual([]);
     expect(report.sources.sort()).toEqual([APP, ARTIST, LIKER].sort());
@@ -142,16 +147,16 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
   it("keeps hidden and legacy likes across a rebuild into a store that was never populated", async () => {
     const source = await Backend.createMemory({ appDid: APP });
     const sourceClient = Client.create(source.backend, { appDid: APP });
-    const { section } = await sourceClient.Sections.draw(APP, {
+    const { section } = await drawSection(sourceClient, APP, {
       type: "top",
       title: "kept",
       artist: "Gus",
       drawingJson: drawing("top", 6),
     });
-    await sourceClient.Admin.hide(ADMIN, "sections", section.uri);
+    await sourceClient.Admin.hide(ADMIN, { collection: "sections", uri: section.uri });
 
     // a new index whose app-only table already has the state (restored from a backup, say)
-    const fresh = await Backend.createMemory({ appDid: APP, appRepo: source.repos.get(APP)! });
+    const fresh = await Backend.createMemory({ appDid: APP, appRepo: source.repos.of(APP) });
     await fresh.store.transaction(async (tx) => {
       await tx.put("itemState", {
         id: section.uri,
@@ -165,12 +170,12 @@ describe("app-only data survives a rebuild of the record-derived tables", () => 
     await Pds.rebuildIndex({
       client,
       appDid: APP,
-      appRepo: source.repos.get(APP)!,
+      appRepo: source.repos.of(APP),
       pdsFor: async () => PDS,
-      fetch: fakePds(source),
+      network: atprotoNetwork({ fetch: fakePds(source) }),
     });
     expect(await client.Sections.detail(section.uri)).toBeNull();
-    expect(await client.Sections.detail(section.uri, true)).toMatchObject({
+    expect(await client.Sections.detail(section.uri, { includeHidden: true })).toMatchObject({
       hidden: true,
       hiddenBy: ADMIN,
       legacyLikes: 4,

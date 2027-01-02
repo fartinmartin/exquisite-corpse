@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { actorFromCookies, postgresOAuthStores } from "@loom-sdk/app";
+import { postgresOAuthStores } from "@loom-sdk/app/node";
+import { sessionCookieName } from "@loom-sdk/app/sign-in";
 import { context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {
@@ -12,7 +13,8 @@ import {
 import { expect, it } from "vite-plus/test";
 import { Backend, Client, Collections, Fixtures, OAuth, Pds } from "../src/server/index.js";
 import { openPglite } from "./support/pglite.js";
-import { VIVARIUM_URL, approve, createAccount, vivariumFetch, xrpc } from "./support/vivarium.js";
+import { VIVARIUM_URL, approve, createAccount, network, xrpc } from "./support/vivarium.js";
+import { drawSection } from "./support/draw.js";
 
 it.skipIf(VIVARIUM_URL === undefined)(
   "refreshes an expired persisted grant and traces the signed-in draw after a restart",
@@ -33,7 +35,7 @@ it.skipIf(VIVARIUM_URL === undefined)(
     const config = {
       ...OAuth.configFromEnv({ ECC_PUBLISH_TELEMETRY: "1" }),
       secret,
-      fetch: vivariumFetch,
+      network,
     };
 
     const id = crypto.randomUUID().slice(0, 8);
@@ -43,21 +45,21 @@ it.skipIf(VIVARIUM_URL === undefined)(
     const first = await openPglite(dir);
     let cookie: string;
     try {
-      const oauth = OAuth.create({ ...config, db: first.db });
+      const { oauth } = OAuth.create({ ...config, db: first.db });
       const authorize = await oauth.authorize(artist.did, { binding });
       if (authorize instanceof Error) throw authorize;
       const { callback } = await approve(authorize, artist);
       const signedIn = await oauth.callback(callback.searchParams, { binding });
       if (signedIn instanceof Error) throw signedIn;
-      cookie = `${OAuth.SESSION_COOKIE}=${signedIn.sessionId}`;
+      cookie = `${sessionCookieName({ cookiePrefix: "ecc", secure: false })}=${signedIn.sessionId}`;
 
       // Expire the OAuth client's copy of the access token, not the browser session or
       // refresh token. The reopened app must use its normal cookie authentication path.
-      const { sessionStore } = postgresOAuthStores({ db: first.db, secret });
-      const saved = await sessionStore.get(artist.did);
+      const { grants } = postgresOAuthStores({ db: first.db, secret });
+      const saved = await grants.get(artist.did);
       if (saved === undefined) throw new Error("expected a saved OAuth grant");
       expect(Boolean(saved.tokenSet.refresh_token)).toBe(true);
-      await sessionStore.set(artist.did, {
+      await grants.set(artist.did, {
         ...saved,
         tokenSet: {
           ...saved.tokenSet,
@@ -71,29 +73,27 @@ it.skipIf(VIVARIUM_URL === undefined)(
 
     const reopened = await openPglite(dir);
     try {
-      const oauth = OAuth.create({ ...config, db: reopened.db });
+      const signIn = OAuth.create({ ...config, db: reopened.db });
       const appRepo = Pds.appRepo({
         service: VIVARIUM_URL!,
-        token: Pds.appPasswordSession({
-          service: VIVARIUM_URL!,
-          identifier: app.handle,
-          password: "vivarium",
-        }),
+        identifier: app.handle,
+        password: "vivarium",
+        network: network!,
         telemetry: config.telemetry,
       });
       const { backend } = await Backend.createPostgres({
         appDid: app.did,
         db: reopened.db,
-        auth: oauth,
-        personal: OAuth.personalRepos(oauth, config),
+        auth: signIn,
+        personal: signIn.repos,
         appRepo,
       });
       const client = Client.create(backend, { appDid: app.did });
       const { section, corpse } = await tracer.startActiveSpan("ecc.draw", async (span) => {
         try {
-          const actor = await actorFromCookies(backend, cookie, OAuth.SESSION_COOKIE);
+          const actor = await signIn.actor(cookie);
           expect(actor?.did).toBe(artist.did);
-          return await client.Sections.draw(actor!.did, {
+          return await drawSection(client, actor!.did, {
             type: "mid",
             title: "drawn after refresh",
             artist: "",

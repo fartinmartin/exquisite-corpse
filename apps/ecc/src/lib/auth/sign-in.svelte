@@ -28,6 +28,7 @@
       bind:field
       input={{
         ...login.fields.handle.as("text"),
+        class: "field",
         placeholder: "you.bsky.social",
         autocomplete: "off",
         autocapitalize: "off",
@@ -70,21 +71,6 @@
 
   /* the input lives in HandleInput, so reach it from here */
   label :global(input[name="handle"]) {
-    min-width: 14ch;
-    padding: 4px 0;
-    font: inherit;
-    font-size: 0.9375rem;
-    background: none;
-    border-bottom: 1.5px dashed var(--sky-line);
-    transition: border-color var(--duration-fast);
-  }
-
-  label :global(input[name="handle"]:focus) {
-    outline: none;
-    border-color: var(--blue);
-  }
-
-  label :global(input[name="handle"]::placeholder) {
-    color: var(--ink-soft);
+    min-width: 16ch;
   }
 </style>

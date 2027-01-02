@@ -73,7 +73,7 @@
     position: relative;
     display: inline-flex;
     align-items: baseline;
-    gap: 4px;
+    gap: var(--space-xs);
     max-width: 100%;
   }
 
@@ -92,7 +92,6 @@
     font-family: var(--mono);
     font-size: 0.6875rem;
     letter-spacing: 0.01em;
-    text-decoration: underline dotted var(--sky-line);
     /* ids are case-sensitive; the site lowercases everything else */
     text-transform: none;
     overflow-wrap: anywhere;

@@ -73,9 +73,9 @@ export interface AuditCandidate {
 }
 
 export const sectionUri = (appDid: string, id: string) =>
-  `at://${appDid}/${Collections.SECTION_COLLECTION}/${id}`;
+  Collections.uri(appDid, Collections.SECTION_COLLECTION, id);
 export const corpseUri = (appDid: string, id: string) =>
-  `at://${appDid}/${Collections.CORPSE_COLLECTION}/${id}`;
+  Collections.uri(appDid, Collections.CORPSE_COLLECTION, id);
 
 /** What a record key may be (atproto `key: any`); Firestore ids are 20 letters and digits. */
 export function validRkey(id: string): boolean {
@@ -91,7 +91,10 @@ export function fit(text: string): { text: string; cut: boolean } {
   return { text: kept.join(""), cut: kept.length < graphemes.length };
 }
 
-function clean(value: string, fallback: string, label: string, notes: string[]): string {
+function clean(
+  value: string,
+  { fallback, label, notes }: { fallback: string; label: string; notes: string[] },
+): string {
   const trimmed = value.trim();
   const { text, cut } = fit(trimmed === "" ? fallback : trimmed);
   if (cut) notes.push(`${label} cut to ${MAX_TEXT} characters`);
@@ -168,8 +171,8 @@ export async function section(
   const notes: string[] = [];
   const fields = {
     type: item.type,
-    title: clean(item.title, "untitled", "title", notes),
-    artist: clean(item.artist, "", "artist", notes),
+    title: clean(item.title, { fallback: "untitled", label: "title", notes }),
+    artist: clean(item.artist, { fallback: "", label: "artist", notes }),
     createdAt: dateOf(item.date, notes),
   };
   if (drawing.compact) notes.push("lossless compact legacy drawing");
@@ -201,7 +204,7 @@ export function corpse(
     id: item.id,
     rkey: item.id,
     uri: corpseUri(options.appDid, item.id),
-    title: clean(item.title, "untitled", "title", notes),
+    title: clean(item.title, { fallback: "untitled", label: "title", notes }),
     createdAt: dateOf(item.date, notes),
     sections: item.sections,
     state: stateOf(item, options.appDid),

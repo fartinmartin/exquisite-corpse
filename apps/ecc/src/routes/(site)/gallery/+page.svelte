@@ -106,7 +106,7 @@
             alt={item.title}
             loading="lazy"
             decoding="async"
-            data-paper={backFor(item.id, PAPERS)}
+            data-paper={backFor(item.id, { allowed: PAPERS })}
           />
           <span class="mono">{item.title}</span>
         </a>

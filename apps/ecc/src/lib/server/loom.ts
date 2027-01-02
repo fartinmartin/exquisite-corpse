@@ -1,4 +1,4 @@
-import { OAuth } from "@ecc/core/server";
+import { Collections, type Did } from "@ecc/core/server";
 import { APP_DID, APP_HANDLE, identity, openBackend, type AppLoom } from "./loom-backend.ts";
 
 export { APP_DID, APP_HANDLE, type AppLoom };
@@ -15,33 +15,22 @@ export function getLoom(): Promise<AppLoom> {
   return pending;
 }
 
-/** DID → handle for every DID seen so far, so views can link `/@handle` without awaiting. */
-const handles = new Map<string, string>([[APP_DID, APP_HANDLE]]);
+/** DID → verified handle. A DID without one is missing, and links as itself (D9). */
+export type Handles = ReadonlyMap<string, string>;
 
-/** Resolve (and remember) the handles of these DIDs. Call before mapping rows to views. */
-export async function warmHandles(dids: Iterable<string>): Promise<void> {
-  await Promise.all(
-    [...new Set(dids)]
-      .filter((did) => !handles.has(did))
-      .map(async (did) => {
-        const handle = await OAuth.handleOf(identity, did);
-        // An unresolved DID is not remembered, so a later request tries again.
-        if (handle !== did) handles.set(did, handle);
-      }),
-  );
-}
-
-/** The handle for a DID once warmed; the DID itself works wherever a handle does (D9). */
-export function handleForDid(did: string): string {
-  return handles.get(did) ?? did;
+/** The handles of these DIDs, for the views that link `/@handle`. */
+export async function resolveHandles(dids: Iterable<string>): Promise<Handles> {
+  const others = [...new Set(dids)].filter((did) => did !== APP_DID) as Did[];
+  const found = await identity.resolveHandles?.(others);
+  return new Map<string, string>([...(found ?? []), [APP_DID, APP_HANDLE]]);
 }
 
 /** Resolve a route's handle segment: the app's, a DID, or any handle that resolves (L9). */
 export async function didForHandle(handle: string): Promise<string | null> {
   if (handle === APP_HANDLE) return APP_DID;
-  const did = await OAuth.didOf(identity, handle);
-  if (did !== null && !handle.startsWith("did:")) handles.set(did, handle);
-  return did;
+  if (handle.startsWith("did:")) return handle;
+  const did = await identity.resolveHandle(handle);
+  return did instanceof Error ? null : did;
 }
 
 /** The record URI of a section or corpse in the app repo. */
@@ -49,5 +38,5 @@ export function appUri(
   collection: "club.exquisitecorpse.section" | "club.exquisitecorpse.corpse",
   rkey: string,
 ): string {
-  return `at://${APP_DID}/${collection}/${rkey}`;
+  return Collections.uri(APP_DID, collection, rkey);
 }

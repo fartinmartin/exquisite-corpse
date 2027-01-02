@@ -3,7 +3,7 @@
   import { recentActions } from "../admin.remote.ts";
   import { undoAction } from "./activity.remote.ts";
   import { browseHref } from "../admin-items.ts";
-  import { ACTION_LABELS } from "../labels.ts";
+  import { ACTION_LABELS, shortDid } from "../labels.ts";
   import CopyId from "../copy-id.svelte";
 
   /** How a "make-corpse" entry's detail names its source section. */
@@ -26,9 +26,14 @@
   }
 </script>
 
-<section class="paper activity" id="activity">
+<section class="activity" id="activity">
   <div class="activity">
-    <p class="mono eyebrow">recent activity ▪ {entries.length}</p>
+    {#if entries.length}
+      <p class="mono eyebrow">
+        {entries.length}
+        {entries.length === 1 ? "entry" : "entries"}, newest first
+      </p>
+    {/if}
     {#if message}<p class="mono status" role="status">{message}</p>{/if}
     <ol>
       {#each entries as entry (entry.id)}
@@ -46,7 +51,7 @@
               <CopyId
                 {id}
                 onopen={collection && entry.action !== "delete"
-                  ? () => goto(browseHref(collection, id))
+                  ? () => goto(browseHref(collection, { id }))
                   : undefined}
               />
             {/each}
@@ -56,7 +61,7 @@
               >
             {/if}
             {#if entry.undoneBy}<small>undone</small>{/if}
-            <small class="by" title={entry.by}>by {entry.by}</small>
+            <small class="by" title={entry.by}>by {shortDid(entry.by)}</small>
           </span>
           {#if entry.undoable}
             <button class="stamp undo" disabled={busy !== null} onclick={() => undo(entry.id)}>
@@ -65,7 +70,7 @@
           {/if}
         </li>
       {:else}
-        <li class="mono">nothing yet</li>
+        <li class="mono">nothing yet: hides, deletes and site-mode changes land here, with undo</li>
       {/each}
     </ol>
   </div>
@@ -73,15 +78,15 @@
 
 <style>
   .activity {
-    padding: 14px 16px 16px;
+    padding: 0;
   }
 
   .eyebrow {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-sm);
   }
 
   .status {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-sm);
     color: var(--red);
   }
 
@@ -89,23 +94,15 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-lg);
     font-size: 0.8125rem;
-    max-height: 320px;
-    overflow-y: auto;
   }
 
   li {
     display: grid;
     grid-template-columns: 10.5rem 1fr auto;
-    gap: 12px;
+    gap: var(--space-md);
     align-items: baseline;
-    padding-bottom: 6px;
-    border-bottom: 1px dashed var(--sky-line);
-  }
-
-  li:last-child {
-    border-bottom: none;
   }
 
   li[data-undone] span {
@@ -121,7 +118,7 @@
   span {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 6px;
+    gap: 0 var(--space-sm);
     overflow-wrap: anywhere;
   }
 
@@ -132,13 +129,13 @@
   }
 
   .by {
-    overflow-wrap: anywhere;
+    margin-left: auto;
   }
 
   .undo {
     --r: 0deg;
     flex: none;
-    padding: 0 8px;
+    padding: 0 var(--space-sm);
     font-size: 0.6875rem;
     cursor: pointer;
   }

@@ -1,17 +1,13 @@
 import { Shapes } from "@ecc/core";
 import { error } from "@sveltejs/kit";
-import { OAuth } from "@ecc/core/server";
-import { getLoom, handleForDid, warmHandles } from "#lib/server/loom.ts";
+import { getLoom, resolveHandles } from "#lib/server/loom.ts";
 import { setViewerHint } from "#lib/auth/cookies.server.ts";
 import { safeReturn } from "#lib/auth/return-path.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ url, cookies }) => {
-  const { oauth } = await getLoom();
-  const signedIn = await OAuth.browserFlow(oauth).complete(cookies, {
-    url,
-    params: url.searchParams,
-  });
+  const { signIn } = await getLoom();
+  const signedIn = await signIn.complete(cookies, url.searchParams);
   if (signedIn instanceof Error) {
     if (signedIn.code === "not_started")
       error(400, "this sign-in didn't start in this browser. try again");
@@ -21,9 +17,9 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 
   // The browser only ever holds a loom session token, never an atproto token.
   // A UI hint so the header can show the account on first paint (see `setViewerHint`).
-  await warmHandles([signedIn.did]).catch(() => {});
-  const handle = handleForDid(signedIn.did);
-  if (handle !== signedIn.did) setViewerHint(cookies, url, handle);
+  const handle = (await resolveHandles([signedIn.did])).get(signedIn.did);
+  if (handle !== undefined)
+    setViewerHint(cookies, url, { handle, maxAge: signIn.oauth.sessionMaxAge });
   return landOn(safeReturn(signedIn.returnTo));
 };
 

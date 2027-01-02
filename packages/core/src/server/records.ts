@@ -1,6 +1,7 @@
 export * as Records from "./records.js";
 
-import { assertValidRecord, cidForBlob, cidForRecord, strongRefLexicon } from "@loom-sdk/app";
+import { assertValidRecord, strongRefLexicon } from "@loom-sdk/app/lexicons";
+import { cidForBlob, cidForRecord } from "@loom-sdk/app/repo";
 import corpse from "@ecc/lexicons/generated/club.exquisitecorpse.corpse.json" with { type: "json" };
 import like from "@ecc/lexicons/generated/club.exquisitecorpse.like.json" with { type: "json" };
 import section from "@ecc/lexicons/generated/club.exquisitecorpse.section.json" with { type: "json" };
@@ -23,7 +24,9 @@ export const RECORD_LEXICONS: Record<string, unknown> = {
  * @throws ValidationError
  */
 export function assertValidEccRecord(collection: string, record: unknown): void {
-  assertValidRecord(RECORD_LEXICONS[collection], collection, record, {
+  assertValidRecord(RECORD_LEXICONS[collection], {
+    collection,
+    record,
     lexicons: [strongRefLexicon],
   });
 }

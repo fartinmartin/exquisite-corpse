@@ -2,6 +2,7 @@ export * as Archive from "./archive.js";
 
 import { open, readFile } from "node:fs/promises";
 import * as v from "valibot";
+import * as errore from "errore";
 
 /**
  * The Firestore export archive: one JSON document, written by
@@ -80,9 +81,10 @@ export type AdminAction = v.InferOutput<typeof AdminActionSchema>;
 export type Manifest = v.InferOutput<typeof ManifestSchema>;
 export type Data = v.InferOutput<typeof DataSchema>;
 
-export class ArchiveError extends Error {
-  override readonly name = "ArchiveError";
-}
+export class ArchiveError extends errore.createTaggedError({
+  name: "ArchiveError",
+  message: "$reason",
+}) {}
 
 /**
  * Reads and checks an archive: the shape, the schema version and that every
@@ -94,7 +96,8 @@ export async function read(path: string): Promise<Data> {
   try {
     text = await readFile(path, "utf8");
   } catch (cause) {
-    throw new ArchiveError(`cannot read the archive ${path}: ${(cause as Error).message}`, {
+    throw new ArchiveError({
+      reason: `cannot read the archive ${path}: ${(cause as Error).message}`,
       cause,
     });
   }
@@ -102,23 +105,23 @@ export async function read(path: string): Promise<Data> {
   try {
     json = JSON.parse(text);
   } catch (cause) {
-    throw new ArchiveError(`${path} is not valid JSON (a truncated export?)`, { cause });
+    throw new ArchiveError({ reason: `${path} is not valid JSON (a truncated export?)`, cause });
   }
   const parsed = v.safeParse(DataSchema, json);
   if (!parsed.success) {
     const issue = parsed.issues[0]!;
     const where = (issue.path ?? []).map((part) => String(part.key)).join(".");
-    throw new ArchiveError(
-      `${path} is not an ecc-firestore-export v${SCHEMA_VERSION}: ${where} ${issue.message}`,
-    );
+    throw new ArchiveError({
+      reason: `${path} is not an ecc-firestore-export v${SCHEMA_VERSION}: ${where} ${issue.message}`,
+    });
   }
   const { manifest, ...collections } = parsed.output;
   for (const [name, items] of Object.entries(collections)) {
     const expected = manifest.counts[name as keyof Manifest["counts"]];
     if (items.length !== expected)
-      throw new ArchiveError(
-        `${path}: the manifest says ${expected} ${name} but the file holds ${items.length}`,
-      );
+      throw new ArchiveError({
+        reason: `${path}: the manifest says ${expected} ${name} but the file holds ${items.length}`,
+      });
   }
   return parsed.output;
 }

@@ -50,7 +50,7 @@
       <h2 class="mono">more by <Artist name={section.artist} handle={section.handle} /></h2>
       <ul class="sections">
         {#each result.moreBy as other (other.id)}
-          <li style:--tilt="{tiltFor(other.id, 2)}deg">
+          <li style:--tilt="{tiltFor(other.id, { range: 2 })}deg">
             <a href={other.href}>
               <img
                 src={thumbUrl("sections", other)}

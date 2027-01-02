@@ -17,19 +17,28 @@ export interface RenderSource {
  * public sees them, even for admins, because the result is shared; admins also
  * get hidden items.
  */
-export async function renderSource(
-  collection: Collection,
-  did: string,
-  rkey: string,
-  admin: boolean,
-): Promise<RenderSource | null> {
+export async function renderSource({
+  collection,
+  did,
+  rkey,
+  admin,
+}: {
+  collection: Collection;
+  did: string;
+  rkey: string;
+  admin: boolean;
+}): Promise<RenderSource | null> {
   const { client } = await getLoom();
-  const uri = `at://${did}/${collection === "sections" ? Collections.SECTION_COLLECTION : Collections.CORPSE_COLLECTION}/${rkey}`;
+  const uri = Collections.uri(
+    did,
+    collection === "sections" ? Collections.SECTION_COLLECTION : Collections.CORPSE_COLLECTION,
+    rkey,
+  );
 
   if (collection === "sections") {
     const section =
       (await client.Sections.detail(uri)) ??
-      (admin ? await client.Sections.detail(uri, true) : null);
+      (admin ? await client.Sections.detail(uri, { includeHidden: true }) : null);
     if (section === null) return null;
     return {
       panels: [{ kind: "drawing", drawing: section.drawing }],
@@ -39,7 +48,8 @@ export async function renderSource(
   }
 
   const corpse =
-    (await client.Corpses.detail(uri)) ?? (admin ? await client.Corpses.detail(uri, true) : null);
+    (await client.Corpses.detail(uri)) ??
+    (admin ? await client.Corpses.detail(uri, { includeHidden: true }) : null);
   if (corpse === null) return null;
   return {
     panels: (["top", "mid", "bot"] as const).map((type) => {

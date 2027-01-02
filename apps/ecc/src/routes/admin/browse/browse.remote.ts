@@ -35,7 +35,7 @@ export const sectionDeletePreview = query(v.string(), async (id) => {
   const section = await findSection(id);
   if (section === undefined) error(404, "section not found");
   const { client } = await getLoom();
-  const featured = await client.Corpses.forSection(section.uri, true);
+  const featured = await client.Corpses.forSection(section.uri, { includeHidden: true });
   return { section, corpses: featured.map(corpseView) };
 });
 
@@ -52,7 +52,7 @@ export const deleteSection = command(v.string(), async (id) => {
   const section = await findSection(id);
   if (section === undefined) error(404, "section not found");
   // Their renders show this drawing too, hidden ones included.
-  const featured = await client.Corpses.forSection(section.uri, true);
+  const featured = await client.Corpses.forSection(section.uri, { includeHidden: true });
   await client.Admin.remove(did, "sections", section.uri);
   await forgetThumbs([
     { collection: "sections", id, did: section.did },
@@ -100,7 +100,7 @@ export const downloadPaths = command(v.string(), async (id) => {
   const { client } = await getLoom();
   const section = await findSection(id);
   if (section === undefined) error(404, "section not found");
-  const detail = await client.Sections.detail(section.uri, true);
+  const detail = await client.Sections.detail(section.uri, { includeHidden: true });
   if (detail === null) error(404, "section not found");
   return { drawing: detail.drawing };
 });

@@ -1,8 +1,11 @@
 export * as Backend from "./backend.js";
 export * as Client from "./client.js";
 export * as Collections from "./collections.js";
+export * as Thrown from "./thrown.js";
 export * as Fixtures from "./fixtures.js";
 export * as OAuth from "./oauth.js";
 export * as Pds from "./pds.js";
 export * as Records from "./records.js";
-export { createGuestSessions } from "@loom-sdk/app";
+export { atprotoIdentity, type Did, type Identity } from "@loom-sdk/app";
+export { createGuestSessions } from "@loom-sdk/app/sign-in";
+export type { DrainResult } from "@loom-sdk/app/node";

@@ -156,3 +156,34 @@
 .site a:hover {
   color: var(--blue);
 }
+
+/*
+ * A text field: a boxed input you can see and hit. The underline-only input it
+ * replaces read as a line on the page, not as somewhere to type.
+ */
+.field {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--light-blue);
+  border-radius: 3px;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.field::placeholder {
+  color: var(--ink-soft);
+}
+
+.field:hover {
+  border-color: var(--blue);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(0, 100, 255, 0.14);
+}

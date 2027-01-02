@@ -1,7 +1,7 @@
 // No `#lib` aliases or `$app` imports here: the scheduled flush function
 // (`netlify/functions/flush.ts`) imports this file directly.
 import pg from "pg";
-import { Backend, Client, Fixtures, OAuth, Pds } from "@ecc/core/server";
+import { Backend, Client, Fixtures, OAuth, Pds, atprotoIdentity } from "@ecc/core/server";
 
 export const APP_HANDLE = process.env.ECC_SERVICE_HANDLE ?? "exquisitecorpse.club";
 export const APP_DID = process.env.ECC_SERVICE_DID ?? Backend.DEFAULT_APP_DID;
@@ -10,7 +10,7 @@ export interface AppLoom extends Backend.Instance {
   readonly client: Client.Instance;
   readonly appDid: string;
   readonly appHandle: string;
-  readonly oauth: OAuth.Instance;
+  readonly signIn: OAuth.Instance;
 }
 
 /**
@@ -20,9 +20,15 @@ export interface AppLoom extends Backend.Instance {
  */
 export type BootMode = "serve" | "flush";
 
+/** How every adapter reaches ATProto: the public network, or the box `ECC_PLC_URL` names. */
+const network = OAuth.networkFromEnv(process.env);
+
+/** Cached handle and DID lookups (L9). */
+export const identity = atprotoIdentity({ network });
+
 /**
  * One pool, and one pinned-connection wrapper over it, per function instance
- * (L2): the Store, the outbox and the OAuth stores all share it.
+ * (L2): the Store, the publish queue and the OAuth stores all share it.
  */
 let database: { readonly url: string; readonly db: Backend.PoolDatabase } | undefined;
 
@@ -45,23 +51,19 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
   // With `ECC_SERVICE_PDS` the app's records live on a real PDS (Vivarium
   // locally), written with the server's own credential (L1).
   const service = process.env.ECC_SERVICE_PDS;
-  const appRepo = service
-    ? Pds.appRepo({
-        service,
-        telemetry: config.telemetry,
-        token: Pds.appPasswordSession({
-          service,
-          identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
-          password: process.env.ECC_SERVICE_PASSWORD ?? "",
-          ...(process.env.ECC_PLC_URL
-            ? { fetch: OAuth.vivariumTransport(process.env.ECC_PLC_URL) }
-            : {}),
-        }),
-      })
-    : undefined;
+  let appRepo: ReturnType<typeof Pds.appRepo> | undefined;
+  if (service) {
+    appRepo = Pds.appRepo({
+      service,
+      identifier: process.env.ECC_SERVICE_IDENTIFIER ?? APP_HANDLE,
+      password: process.env.ECC_SERVICE_PASSWORD ?? "",
+      network,
+      telemetry: config.telemetry,
+    });
+  }
 
   const keyset = await OAuth.keysetFromEnv(process.env);
-  const oauth = OAuth.create({
+  const signIn = OAuth.create({
     ...config,
     ...(keyset ? { keyset } : {}),
     ...(db ? { db } : {}),
@@ -71,14 +73,14 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
       ? await Backend.createPostgres({
           appDid: APP_DID,
           db,
-          auth: oauth,
-          personal: OAuth.personalRepos(oauth, config),
+          auth: signIn,
+          personal: signIn.repos,
           appRepo,
         })
       : await Backend.createMemory({
           appDid: APP_DID,
-          auth: oauth,
-          personal: OAuth.personalRepos(oauth, config),
+          auth: signIn,
+          personal: signIn.repos,
           ...(appRepo ? { appRepo } : {}),
         });
   const client = Client.create(backend.backend, { appDid: APP_DID });
@@ -94,14 +96,13 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
           client,
           appDid: APP_DID,
           appRepo,
-          pdsFor: (did) => OAuth.pdsOf(identity, did),
+          pdsFor: async (did) =>
+            (await identity.resolvePds?.(did)) ?? new Error("this resolver cannot name a PDS"),
           extraDids: (process.env.ECC_REBUILD_DIDS ?? "")
             .split(",")
             .map((did) => did.trim())
             .filter(Boolean),
-          ...(process.env.ECC_PLC_URL
-            ? { fetch: OAuth.vivariumTransport(process.env.ECC_PLC_URL) }
-            : {}),
+          network,
         });
         console.log(
           `index rebuilt from ${report.sources.length} repos: ${report.sections} sections, ${report.corpses} corpses, ${report.likes} likes` +
@@ -114,15 +115,5 @@ export async function openBackend(mode: BootMode): Promise<AppLoom> {
       await Fixtures.seed(backend.store, { appDid: APP_DID });
     }
   }
-  return { ...backend, client, appDid: APP_DID, appHandle: APP_HANDLE, oauth };
+  return { ...backend, client, appDid: APP_DID, appHandle: APP_HANDLE, signIn };
 }
-
-export const identity = OAuth.createIdentity({
-  development: !process.env.ECC_OAUTH_CLIENT_ID,
-  ...(process.env.ECC_PLC_URL
-    ? {
-        fetch: OAuth.vivariumTransport(process.env.ECC_PLC_URL),
-        plcDirectoryUrl: process.env.ECC_PLC_URL,
-      }
-    : {}),
-});
