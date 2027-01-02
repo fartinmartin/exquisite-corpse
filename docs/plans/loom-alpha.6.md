@@ -1,10 +1,10 @@
 # Deploying on loom alpha.6
 
-**Status (2026-12-31):** on the published `0.1.0-alpha.6`: `pnpm build`, `pnpm ready` and the tests with Vivarium pass. The sign-in smoke test and `flush.ts` against PGlite over a socket were last run on 2026-12-30 against packed tarballs. Nothing is pushed or deployed and no hosted database has been looked at.
+**Status (2026-12-31):** on the published `0.1.0-alpha.7`: `pnpm build`, `pnpm ready` and the tests with Vivarium pass. The sign-in smoke test and `flush.ts` against PGlite over a socket were last run on 2026-12-30 against packed tarballs. Nothing is pushed or deployed and no hosted database has been looked at.
 
 ## Resume here
 
-The pins and lockfile are on `0.1.0-alpha.6`. Build before `pnpm ready` (`pnpm build && pnpm ready`): `ready` type-checks before it builds, so a `dist` left from an older version fails it. Run the check below before the first deploy.
+The pins and lockfile are on `0.1.0-alpha.7`. Build before `pnpm ready` (`pnpm build && pnpm ready`): `ready` type-checks before it builds, so a `dist` left from an older version fails it. Run the check below before the first deploy.
 
 ## Before deploying: the old outbox must be empty
 
